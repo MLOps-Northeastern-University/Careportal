@@ -15,7 +15,7 @@ The clinician web portal for our Parkinson's monitoring system. Neurologists use
 
 | Repo | Role |
 |---|---|
-| [AndroidApp](https://github.com/MLOps-Northeastern-University/AndroidApp) | Patient app (Flutter) |
+| [AndroidApp](https://github.com/MLOps-Northeastern-University/AndroidApp) | Patient app (native Android, Java) |
 | [Backend](https://github.com/MLOps-Northeastern-University/Backend) | API this portal reads from |
 | **Careportal** | This repo |
 | [MLModel](https://github.com/MLOps-Northeastern-University/MLModel) | Data and model pipelines |
@@ -76,6 +76,7 @@ Newest first. One row per merged PR.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
+| 2026-10-12 | Sam Selvaraj | Updated docs: AndroidApp is native Android (Java), and the wording no longer assumes the repos are public | — |
 | 2026-10-12 | Sam Selvaraj | Updated CI actions: actions/checkout v7, actions/setup-node v7 | — |
 | 2026-10-12 | Sam Selvaraj | Added a tests line to the PR template | — |
 | 2026-10-12 | Sam Selvaraj | Added `dev` branch flow: PRs go to `dev`, release PRs move `dev` into `main` | — |
