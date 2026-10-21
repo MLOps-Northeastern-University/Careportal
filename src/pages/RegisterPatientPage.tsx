@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { PageHeader } from '@/components/PageHeader';
@@ -40,7 +41,14 @@ export function RegisterPatientPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-6xl space-y-6">
+      <Link
+        to="/patients"
+        className="-mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon aria-hidden="true" className="size-4" />
+        Patients
+      </Link>
       <PageHeader
         title="Register patient"
         description="At discharge. They get a one-time code to enroll in the MedNova app."
