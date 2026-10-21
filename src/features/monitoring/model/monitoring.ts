@@ -1,0 +1,94 @@
+/**
+ * The portal's own monitoring types. Screens use these, never the Backend's
+ * shapes, so a change there is absorbed in ../api/mappers.ts.
+ *
+ * Scales: the tremor estimate is the MDS-UPDRS 0–4 scale; likelihoods and
+ * shares are 0–1 fractions; durations are hours. Days are "YYYY-MM-DD" in the
+ * patient's own time zone.
+ */
+
+export type Wrist = 'left' | 'right';
+
+/** Headline numbers over the last `periodDays` days. Null means not enough data yet. */
+export interface MonitoringSummary {
+  periodDays: number;
+  offHoursPerDay: number | null;
+  /** OFF hours a day over the first week of monitoring, to compare against. */
+  offHoursBaseline: number | null;
+  dyskinesiaHoursPerDay: number | null;
+  doseAdherence: number | null;
+  wearTime: number | null;
+  watchWrist: Wrist | null;
+  lastSyncedAt: Date | null;
+  timezone: string;
+  firstDay: string | null;
+  lastDay: string | null;
+}
+
+/** The model's estimate for one interval while the watch was worn. */
+export interface SymptomInterval {
+  start: Date;
+  tremor: number;
+  tremorLow: number;
+  tremorHigh: number;
+  dyskinesia: number;
+}
+
+export interface DoseEvent {
+  medicineName: string;
+  /** "HH:MM", or null for a dose taken outside the schedule. */
+  scheduledFor: string | null;
+  /** Null when it wasn't logged (yet). */
+  takenAt: Date | null;
+}
+
+export interface CheckIn {
+  requestedAt: Date;
+  answeredAt: Date | null;
+}
+
+/** Everything the watch and app recorded through one day. */
+export interface MonitoringDay {
+  day: string;
+  timezone: string;
+  intervalMinutes: number;
+  offThreshold: number;
+  symptoms: SymptomInterval[];
+  doses: DoseEvent[];
+  checkIns: CheckIn[];
+  /** False while the day is still going. */
+  complete: boolean;
+}
+
+export interface TrendDay {
+  day: string;
+  /** Null when the watch was worn too little to tell. */
+  offHours: number | null;
+  dyskinesiaHours: number | null;
+  wearTime: number;
+}
+
+export interface MonitoringTrend {
+  timezone: string;
+  offHoursBaseline: number | null;
+  days: TrendDay[];
+}
+
+export interface DoseResponsePoint {
+  /** From the dose: negative before it. */
+  minutes: number;
+  tremor: number;
+  tremorLow: number;
+  tremorHigh: number;
+}
+
+/** The average tremor estimate in the hours around a levodopa dose. */
+export interface DoseResponse {
+  medicineName: string | null;
+  periodDays: number;
+  dosesCounted: number;
+  offThreshold: number;
+  points: DoseResponsePoint[];
+  /** The same over the first week, to compare against. Null until a week has passed. */
+  baselinePoints: DoseResponsePoint[] | null;
+}

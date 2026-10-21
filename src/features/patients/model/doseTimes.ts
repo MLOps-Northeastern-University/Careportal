@@ -1,3 +1,5 @@
+import { formatTimeOfDay } from '@/lib/format';
+
 /*
  * Dose times. The Backend stores them as 24-hour "HH:MM" in the patient's own
  * time of day ("07:00" means 7 am wherever the patient is), and shows them as
@@ -11,11 +13,7 @@ const TYPED_TIME = /^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/i;
 export function formatDoseTime(time: string): string {
   const match = STORED_TIME.exec(time);
   if (!match) return time;
-  const hours = Number(match[1]);
-  const minutes = match[2] ?? '00';
-  const suffix = hours < 12 ? 'am' : 'pm';
-  const hour12 = hours % 12 || 12;
-  return minutes === '00' ? `${hour12} ${suffix}` : `${hour12}:${minutes} ${suffix}`;
+  return formatTimeOfDay(Number(match[1]) * 60 + Number(match[2]));
 }
 
 /** "7 am, 11 am, 3 pm, 7 pm" */

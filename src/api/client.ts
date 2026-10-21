@@ -2,6 +2,7 @@ import createClient from 'openapi-fetch';
 import { config } from '@/config';
 import { ApiError, messageFromErrorBody } from './errors';
 import type { paths } from './generated/backend';
+import type { paths as proposedPaths } from './generated/proposed';
 
 /**
  * The one client for the Backend API. Every path, parameter and response is
@@ -12,6 +13,17 @@ export const backend = createClient<paths>({
   baseUrl: config.apiBaseUrl,
   // Look up fetch on every call instead of capturing it once at startup, so anything that
   // wraps fetch later (the fake API in tests and development, monitoring tools) is used.
+  fetch: (request) => globalThis.fetch(request),
+});
+
+/**
+ * The same Backend, for endpoints Careportal has proposed but the Backend doesn't
+ * have yet (openapi/proposed.json, explained in openapi/PROPOSED.md). Typed the
+ * same way. Once the Backend builds one, its path moves to backend.json and its
+ * call switches to `backend`: the compiler then checks it against what was built.
+ */
+export const proposedBackend = createClient<proposedPaths>({
+  baseUrl: config.apiBaseUrl,
   fetch: (request) => globalThis.fetch(request),
 });
 

@@ -1,4 +1,5 @@
 import type { components } from './generated/backend';
+import type { components as proposedComponents } from './generated/proposed';
 
 /**
  * The Backend's data shapes, as generated from the contract.
@@ -6,3 +7,6 @@ import type { components } from './generated/backend';
  * types, so a Backend change stays contained there.
  */
 export type BackendSchemas = components['schemas'];
+
+/** Shapes of the endpoints Careportal has proposed (openapi/proposed.json). Same rules. */
+export type ProposedSchemas = proposedComponents['schemas'];

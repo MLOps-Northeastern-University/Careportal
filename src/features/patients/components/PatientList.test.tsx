@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
@@ -95,7 +95,10 @@ describe('PatientList', () => {
 
     await user.click(screen.getByRole('link', { name: /Maria Alvarez/ }));
 
-    expect(router.state.location.pathname).toBe(`/patients/${patientFixtures[0]?.id}`);
+    // The patient page loads on first use, so the address changes once it has.
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/patients/${patientFixtures[0]?.id}`),
+    );
     expect(screen.getByRole('link', { name: /Maria Alvarez/ })).toHaveAttribute(
       'aria-current',
       'page',

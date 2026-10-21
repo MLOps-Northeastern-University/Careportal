@@ -27,3 +27,5 @@ CI checks that `src/api/generated/backend.ts` matches `backend.json`, so the two
 ## Fields the portal uses before the Backend has them
 
 Some screens need data the Backend doesn't send yet. Those fields are optional in the portal and listed in [PROPOSED.md](PROPOSED.md), so they can be agreed with the Backend team. Against today's Backend, the portal works without them.
+
+Whole endpoints the Backend doesn't have yet are defined in `proposed.json`, also OpenAPI. `npm run gen:api` generates `src/api/generated/proposed.ts` from it, and CI checks that file too. Edit `proposed.json` by hand; when the Backend builds an endpoint, delete it from there.

@@ -39,6 +39,11 @@ export default defineConfig(({ command }) => ({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    // The chart library (ECharts) is one chunk of about 550 kB, 190 kB gzipped, loaded only
+    // with the first chart. Everything the app needs to start is well under this.
+    chunkSizeWarningLimit: 600,
+  },
   define: {
     __APP_VERSION__: JSON.stringify(version),
     __GIT_COMMIT__: JSON.stringify(gitCommit()),

@@ -1,0 +1,375 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MedNova API: endpoints proposed by Careportal",
+    "version": "0.1.0",
+    "description": "Endpoints the portal is built against but the Backend doesn't have yet. See PROPOSED.md. Once one is built, it moves to backend.json and this file loses it."
+  },
+  "paths": {
+    "/v1/staff/patients/{patient_id}/monitoring/summary": {
+      "get": {
+        "summary": "Headline monitoring numbers for one patient",
+        "operationId": "getMonitoringSummary",
+        "parameters": [{ "$ref": "#/components/parameters/PatientId" }],
+        "responses": {
+          "200": {
+            "description": "Averages over the last `period_days` days of monitoring.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MonitoringSummary" } }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/days/{day}": {
+      "get": {
+        "summary": "Symptoms, doses and check-ins through one day",
+        "operationId": "getMonitoringDay",
+        "parameters": [
+          { "$ref": "#/components/parameters/PatientId" },
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "description": "A date in the patient's own time zone.",
+            "schema": { "type": "string", "format": "date" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The day so far, or all of it once it's over.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MonitoringDay" } }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/trend": {
+      "get": {
+        "summary": "Daily OFF and dyskinesia time over the monitoring period",
+        "operationId": "getMonitoringTrend",
+        "parameters": [
+          { "$ref": "#/components/parameters/PatientId" },
+          { "$ref": "#/components/parameters/Days" }
+        ],
+        "responses": {
+          "200": {
+            "description": "One entry per day of monitoring, oldest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MonitoringTrend" } }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/dose-response": {
+      "get": {
+        "summary": "Average symptoms in the hours around a levodopa dose",
+        "operationId": "getDoseResponse",
+        "parameters": [
+          { "$ref": "#/components/parameters/PatientId" },
+          { "$ref": "#/components/parameters/Days" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The average curve over the last `period_days` days, and over the first week for comparison.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/DoseResponse" } }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "PatientId": {
+        "name": "patient_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "Days": {
+        "name": "days",
+        "in": "query",
+        "required": false,
+        "description": "How many of the most recent days to cover.",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 90 }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "description": "No such patient, the patient hasn't started monitoring, or no data for that day.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ErrorDetail" } }
+        }
+      },
+      "ValidationFailed": {
+        "description": "Invalid parameters, in FastAPI's format.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/HTTPValidationError" } }
+        }
+      }
+    },
+    "schemas": {
+      "ErrorDetail": {
+        "type": "object",
+        "properties": { "detail": { "type": "string" } },
+        "required": ["detail"]
+      },
+      "HTTPValidationError": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "loc": {
+                  "type": "array",
+                  "items": { "anyOf": [{ "type": "string" }, { "type": "integer" }] }
+                },
+                "msg": { "type": "string" },
+                "type": { "type": "string" }
+              },
+              "required": ["loc", "msg", "type"]
+            }
+          }
+        }
+      },
+      "MonitoringSummary": {
+        "type": "object",
+        "description": "Null numbers mean there isn't enough data yet, e.g. in the first days.",
+        "properties": {
+          "period_days": {
+            "type": "integer",
+            "description": "How many recent days the averages cover (14)."
+          },
+          "off_hours_per_day": {
+            "type": ["number", "null"],
+            "description": "Average hours a day with the tremor estimate above the OFF threshold, in waking hours."
+          },
+          "off_hours_baseline": {
+            "type": ["number", "null"],
+            "description": "The same, over the first 7 days of monitoring."
+          },
+          "dyskinesia_hours_per_day": {
+            "type": ["number", "null"],
+            "description": "Average hours a day with dyskinesia likelihood above 0.5."
+          },
+          "dose_adherence": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of scheduled doses logged within an hour of their time."
+          },
+          "wear_time": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of waking hours (06:00 to 23:00) the watch was worn."
+          },
+          "watch_wrist": { "type": ["string", "null"], "enum": ["left", "right", null] },
+          "last_synced_at": { "type": ["string", "null"], "format": "date-time" },
+          "timezone": {
+            "type": "string",
+            "description": "The patient's IANA time zone, e.g. America/New_York. Days and dose times are in it."
+          },
+          "first_day": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "The first day with data, in the patient's time zone."
+          },
+          "last_day": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "The latest day with data: today while monitoring runs."
+          }
+        },
+        "required": [
+          "period_days",
+          "off_hours_per_day",
+          "off_hours_baseline",
+          "dyskinesia_hours_per_day",
+          "dose_adherence",
+          "wear_time",
+          "watch_wrist",
+          "last_synced_at",
+          "timezone",
+          "first_day",
+          "last_day"
+        ]
+      },
+      "SymptomInterval": {
+        "type": "object",
+        "description": "The model's estimate for one interval while the watch was worn. Intervals without the watch are left out.",
+        "properties": {
+          "start": { "type": "string", "format": "date-time" },
+          "tremor": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Tremor estimate on the MDS-UPDRS 0 to 4 scale."
+          },
+          "tremor_low": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Lower end of the model's 80% interval."
+          },
+          "tremor_high": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Upper end of the model's 80% interval."
+          },
+          "dyskinesia": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Likelihood of dyskinesia in this interval."
+          }
+        },
+        "required": ["start", "tremor", "tremor_low", "tremor_high", "dyskinesia"]
+      },
+      "DoseEvent": {
+        "type": "object",
+        "description": "A scheduled dose (taken or not), or a dose taken outside the schedule.",
+        "properties": {
+          "medicine_name": {
+            "type": "string",
+            "description": "As prescribed at the time, so it survives prescription changes."
+          },
+          "scheduled_for": {
+            "type": ["string", "null"],
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "Null for a dose outside the schedule."
+          },
+          "taken_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Null if not logged (yet)."
+          }
+        },
+        "required": ["medicine_name", "scheduled_for", "taken_at"]
+      },
+      "CheckIn": {
+        "type": "object",
+        "description": "A short symptom question the app asked the patient.",
+        "properties": {
+          "requested_at": { "type": "string", "format": "date-time" },
+          "answered_at": { "type": ["string", "null"], "format": "date-time" }
+        },
+        "required": ["requested_at", "answered_at"]
+      },
+      "MonitoringDay": {
+        "type": "object",
+        "properties": {
+          "day": { "type": "string", "format": "date" },
+          "timezone": { "type": "string" },
+          "interval_minutes": {
+            "type": "integer",
+            "description": "Length of each symptom interval (10)."
+          },
+          "off_threshold": {
+            "type": "number",
+            "description": "Tremor estimate above which the patient counts as OFF."
+          },
+          "symptoms": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SymptomInterval" }
+          },
+          "doses": { "type": "array", "items": { "$ref": "#/components/schemas/DoseEvent" } },
+          "check_ins": { "type": "array", "items": { "$ref": "#/components/schemas/CheckIn" } },
+          "complete": {
+            "type": "boolean",
+            "description": "False while the day is still going, or the watch hasn't synced all of it."
+          }
+        },
+        "required": [
+          "day",
+          "timezone",
+          "interval_minutes",
+          "off_threshold",
+          "symptoms",
+          "doses",
+          "check_ins",
+          "complete"
+        ]
+      },
+      "TrendDay": {
+        "type": "object",
+        "properties": {
+          "day": { "type": "string", "format": "date" },
+          "off_hours": {
+            "type": ["number", "null"],
+            "description": "Null when the watch was worn too little to tell."
+          },
+          "dyskinesia_hours": { "type": ["number", "null"] },
+          "wear_time": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "required": ["day", "off_hours", "dyskinesia_hours", "wear_time"]
+      },
+      "MonitoringTrend": {
+        "type": "object",
+        "properties": {
+          "timezone": { "type": "string" },
+          "off_hours_baseline": { "type": ["number", "null"] },
+          "days": { "type": "array", "items": { "$ref": "#/components/schemas/TrendDay" } }
+        },
+        "required": ["timezone", "off_hours_baseline", "days"]
+      },
+      "DoseResponsePoint": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "description": "Minutes from the dose: negative before it."
+          },
+          "tremor": { "type": "number" },
+          "tremor_low": { "type": "number" },
+          "tremor_high": { "type": "number" }
+        },
+        "required": ["minutes", "tremor", "tremor_low", "tremor_high"]
+      },
+      "DoseResponse": {
+        "type": "object",
+        "properties": {
+          "medicine_name": {
+            "type": ["string", "null"],
+            "description": "The levodopa medicine the doses are of. Null with no levodopa prescribed."
+          },
+          "period_days": { "type": "integer" },
+          "doses_counted": { "type": "integer" },
+          "off_threshold": { "type": "number" },
+          "points": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/DoseResponsePoint" }
+          },
+          "baseline_points": {
+            "type": ["array", "null"],
+            "description": "The same curve over the first 7 days, for comparison. Null until a week has passed.",
+            "items": { "$ref": "#/components/schemas/DoseResponsePoint" }
+          }
+        },
+        "required": [
+          "medicine_name",
+          "period_days",
+          "doses_counted",
+          "off_threshold",
+          "points",
+          "baseline_points"
+        ]
+      }
+    }
+  }
+}

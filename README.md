@@ -2,7 +2,7 @@
 
 The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
 
-> **Status:** in development. The patient list and the patient page (details, monitoring period and editable medicines) work, against the fake API with synthetic patients. Every staff patient endpoint in the Backend (list, details, register, prescription) is connected and faked, plus fields proposed in [openapi/PROPOSED.md](openapi/PROPOSED.md). Monitoring charts come next.
+> **Status:** in development. The patient list and the patient page work against the fake API with synthetic patients: details, editable medicines, the summary tiles, symptom timeline, dose response and OFF time trend. Every staff patient endpoint in the Backend (list, details, register, prescription) is connected and faked. The monitoring endpoints and a few extra fields are proposed to the Backend team in [openapi/PROPOSED.md](openapi/PROPOSED.md).
 
 ## What this repo does
 

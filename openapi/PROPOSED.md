@@ -57,3 +57,26 @@ Until then the portal filters and sorts the page it loaded. That's fine up to th
 ## 3. Patient list: search without the name in the URL
 
 **Endpoint:** `GET /v1/staff/patients?search=…` puts patient names in the URL, and so in server and proxy logs. A `POST /v1/staff/patients/search` with the search text in the body would keep names out of logs. See "Patient data in the browser" in [../ARCHITECTURE.md](../ARCHITECTURE.md).
+
+## 4. Monitoring endpoints
+
+**Endpoints:** four new `GET` endpoints under `/v1/staff/patients/{patient_id}/monitoring/`, one per part of the patient page. Each part loads and fails on its own, so one slow query doesn't hold up the page.
+
+The full definitions, with every field, are in **[proposed.json](proposed.json)**, an OpenAPI file in the same format FastAPI produces. The portal's types for these endpoints are generated from it, exactly as for `backend.json`. When the Backend builds an endpoint, its definition moves into the Backend's own spec, the portal's call switches from `proposedBackend` to `backend` in `src/features/monitoring/api/monitoringApi.ts`, and the compiler checks the two agree.
+
+| Endpoint | Returns | Shown as |
+|---|---|---|
+| `…/monitoring/summary` | 14-day averages: OFF hours a day and the first-week baseline, dyskinesia hours a day, dose adherence, wear time; watch wrist, last sync, the patient's time zone, first and last day with data | The four tiles, and the watch and sync badges |
+| `…/monitoring/days/{day}` | One day: the tremor estimate with an 80% interval and the dyskinesia likelihood per 10-minute interval while the watch was worn; every scheduled dose, taken or not; check-ins | The symptom timeline, today and the two days before |
+| `…/monitoring/trend?days=30` | OFF hours, dyskinesia hours and wear time for each day | OFF time trend |
+| `…/monitoring/dose-response?days=14` | The average tremor estimate from an hour before a levodopa dose to five hours after, now and over the first week | Dose response |
+
+**Conventions the portal relies on:**
+
+- **Scales.** The tremor estimate is on the MDS-UPDRS 0–4 scale. The OFF threshold comes with the data (`off_threshold`), so the Backend or the model can change it. Likelihoods and shares are 0–1 fractions, durations are hours.
+- **Time zones.** `day` is a date in the **patient's** time zone, and every response says which (`timezone`, IANA). Times are ISO 8601 with an offset. A clinician in another time zone still sees "OFF at 6 am" in the patient's day.
+- **Missing data stays missing.** Intervals without the watch are left out, not sent as zero. A day with too little wear has `off_hours: null`. Not enough data yet (the first days) is `null`, never `0`.
+- **Doses carry the medicine's name** as prescribed at the time, since replacing a prescription gives medicines new ids.
+- **Errors.** 404 with a message for an unknown patient, a patient who hasn't enrolled, or a day without data. 422 in FastAPI's format for bad parameters.
+
+The summary's numbers should come from the same rules as the list's `flag` (item 1), so a patient flagged "Off time up 1.3 h a day" shows +1.3 h on their page.

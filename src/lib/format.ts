@@ -35,3 +35,34 @@ export function formatDate(date: Date, now = new Date()): string {
 export function formatDateTime(date: Date, now = new Date()): string {
   return `${formatDate(date, now)}, ${timeOfDay.format(date)}`;
 }
+
+/** Minutes since midnight as a clock time: 420 → "7 am", 930 → "3:30 pm", 0 → "12 am". */
+export function formatTimeOfDay(minutesIntoDay: number): string {
+  const total = ((Math.round(minutesIntoDay) % 1440) + 1440) % 1440;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  const suffix = hours < 12 ? 'am' : 'pm';
+  const hour12 = hours % 12 || 12;
+  return minutes === 0
+    ? `${hour12} ${suffix}`
+    : `${hour12}:${String(minutes).padStart(2, '0')} ${suffix}`;
+}
+
+const relative = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto', style: 'short' });
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['minute', 60],
+  ['hour', 24],
+  ['day', 7],
+  ['week', Number.POSITIVE_INFINITY],
+];
+
+/** How long ago: "just now", "6 min ago", "2 hr ago", "yesterday", "3 days ago". */
+export function formatTimeAgo(date: Date, now = new Date()): string {
+  let amount = (now.getTime() - date.getTime()) / 60_000;
+  if (amount < 1) return 'just now';
+  for (const [unit, perNext] of RELATIVE_STEPS) {
+    if (amount < perNext) return relative.format(-Math.floor(amount), unit);
+    amount /= perNext;
+  }
+  return relative.format(-Math.floor(amount), 'week');
+}

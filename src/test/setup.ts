@@ -1,8 +1,13 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { cleanup, configure } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { resetFakeData } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
+
+// Pages load their code on first use. The first test to open one waits for that, which
+// takes longer than the default 1 second when the whole suite runs in parallel.
+configure({ asyncUtilTimeout: 3000 });
 
 // Every request in tests goes to the fake API. A request with no handler fails
 // the test, so a missing mock can never silently reach a real server.
@@ -43,3 +48,10 @@ class ResizeObserverStub {
   disconnect() {}
 }
 window.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+
+// jsdom has no layout, so a real chart would draw nothing measurable. Tests check the
+// chart's summary (its label) and its table view instead; EChart.test.tsx tests the wrapper.
+vi.mock('@/components/charts/EChart', () => ({
+  default: ({ label }: { label: string }) =>
+    createElement('div', { role: 'img', 'aria-label': label }),
+}));

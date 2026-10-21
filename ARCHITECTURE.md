@@ -64,10 +64,10 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Patient list flags | Filters **All / Needs review / Data issues**. Each patient shows their most important flag, e.g. "Off time up 1.3 h a day", "Dyskinesia 3.1 h a day", "29% of doses not logged", "Watch worn 54% this week" or "Stable against baseline". | `GET /v1/staff/patients` (adds flag and severity) |
 | Patient header details | Age, sex, years since diagnosis, predominant side, watch and wrist, last sync, next visit | `GET /v1/staff/patients/{id}` (extended) |
 | Clinical scores | MDS-UPDRS Part III OFF and ON from the last visit, Hoehn and Yahr stage, levodopa schedule, NMSQ result and date | `GET /v1/staff/patients/{id}/clinical` |
-| Summary tiles | Daily OFF time, daily dyskinesia, dose adherence and wear time, each against the patient's 14-day baseline | `GET /v1/staff/patients/{id}/summary` |
-| Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line | `GET /v1/staff/patients/{id}/timeline?date=` |
-| Dose response | How symptoms change in the hours after each levodopa dose | `GET /v1/staff/patients/{id}/dose-response` |
-| OFF time trend | Daily OFF time over weeks, against the baseline | `GET /v1/staff/patients/{id}/trends` |
+| Summary tiles | Daily OFF time, daily dyskinesia, dose adherence and wear time, each against the patient's 14-day baseline | `GET /v1/staff/patients/{id}/monitoring/summary` |
+| Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line | `GET /v1/staff/patients/{id}/monitoring/days/{day}` |
+| Dose response | How symptoms change in the hours after each levodopa dose | `GET /v1/staff/patients/{id}/monitoring/dose-response` |
+| OFF time trend | Daily OFF time over weeks, against the baseline | `GET /v1/staff/patients/{id}/monitoring/trend` |
 | Record clinician rating | The doctor's in-clinic ratings (tremor, dyskinesia, ON/OFF state) with the time of rating | `POST /v1/staff/patients/{id}/ratings` |
 | Visit summary | A one-page summary for the next visit, built from the data above (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
 | Edit patient and care plan | Correct contact details. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
@@ -326,6 +326,13 @@ _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 **Decision:** Apache ECharts, loaded only with the patient view.
 **Why:** The symptom timeline combines a tremor line with a shaded uncertainty band, a second dyskinesia panel, dose and check-in markers, a threshold line and a "now" line, over a day of 10-second estimates. ECharts does all of that in one chart and stays smooth at that size. Loading it only with the patient view keeps the first page fast.
 
+_Update · 2026-10-21:_ Built, with these details:
+
+- **ECharts 6, only the parts used** (line, bar, scatter, grid, tooltip, mark lines), drawn as **SVG**. It's one chunk of 186 KB gzipped, loaded with the first chart. The patient list's JavaScript is about 175 KB gzipped, under the 300 KB target. The patient and account pages load on first use too.
+- **Each chart's options are built by a plain function** (`src/features/monitoring/charts/`) from the portal's own types, so they're tested as data. A small wrapper (`src/components/charts/EChart.tsx`) creates, resizes and disposes the chart.
+- **Colours are fixed hex values per light and dark mode** (`src/components/charts/theme.ts`), checked for colour-blind separation. ECharts can't read the CSS variables (`oklch()`).
+- **Every chart has a legend, a one-sentence summary for screen readers and a "Show as table" view.** Reference lines (OFF threshold, first-week average) are named in the legend rather than labelled on the chart, where labels collided with the data.
+
 ### 3. Hosting
 
 _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
@@ -370,6 +377,8 @@ _Update · 2026-10-21:_ Built, with these details:
 - **The client looks up `fetch` on every call**, so the fake API and any monitoring tools that wrap `fetch` are always used, even if they start after the client is created.
 - **openapi-typescript runs through `npx`, pinned to 7.13.0, instead of being installed.** It only supports TypeScript 5, and installing it would mean switching off peer-dependency checks for the whole project. It's only a code generator, and our TypeScript 6 compiler checks what it produces.
 - **The fake API is MSW 3**, working at the network level, so app code is identical with fake and real data. Tests fail on any request without a fake handler. In development it starts before the first render, gives up after 5 seconds with a clear console message, and never blocks the page. The worker script is served only by the development server and never copied into a production build.
+- **Endpoints the Backend doesn't have yet are typed too.** They're defined in `openapi/proposed.json` and called through a second client, `proposedBackend`, with the same checks. When the Backend builds one, its call moves to `backend` and the compiler checks the real endpoint against the proposal. See `openapi/PROPOSED.md`.
+- **The fake monitoring data is simulated** from a small model of levodopa doses: OFF before the first dose, ON after about 40 minutes, wearing off, peak-dose dyskinesia, gaps when the watch is off. It's seeded per patient and day, so it's the same on every load, and each patient's numbers match their flag in the list. Tests run in UTC, so dates and times come out the same on every machine.
 - **Settings live in `src/config.ts`.** It's the only place that reads `import.meta.env`, and a production build without `VITE_API_BASE_URL` fails at startup with a clear message.
 
 ### 6. CI checks
@@ -430,6 +439,8 @@ _Replaced · 2026-10-21 · Owner: Sam Selvaraj_
 
 **Decision:** react-hook-form with zod schemas, through shadcn's form components, added with the first form. Schemas mirror the Backend's rules.
 **Why:** Mantine is gone (see decision 7). react-hook-form and zod are what shadcn's form components are built on, and a zod schema keeps each form's rules in one typed place.
+
+_Update · 2026-10-21:_ The first form (editing medicines) is built without them, for now. Its rules are one plain, typed function (`src/features/patients/model/prescriptionForm.ts`) with its own unit tests, and React state holds the rows. That covered everything the form needed without two new libraries. Revisit with the register-patient form: if a second form repeats the same plumbing (touched fields, error focus, submit state), add react-hook-form and zod then and move this form over.
 
 ### 9. Error tracking
 

@@ -13,6 +13,7 @@ import {
   usePatient,
   type PatientDetail,
 } from '@/features/patients';
+import { MonitoringSection, WatchBadges } from '@/features/monitoring';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useNow } from '@/hooks/use-now';
 import { userFacingMessage } from '@/lib/errors';
@@ -57,13 +58,33 @@ export function PatientPage() {
 function PatientView({ patient }: { patient: PatientDetail }) {
   const now = useNow();
   const headingId = useId();
+  // Patients who haven't enrolled have no watch yet, so there's nothing to ask for.
+  const enrolled = patient.status !== 'pending';
 
   return (
     <article aria-labelledby={headingId} className="space-y-6">
-      <PatientHeader patient={patient} now={now} headingId={headingId} />
+      <PatientHeader
+        patient={patient}
+        now={now}
+        headingId={headingId}
+        badges={
+          <WatchBadges
+            patientId={patient.id}
+            enabled={enrolled}
+            monitoringActive={patient.status === 'active'}
+            now={now}
+          />
+        }
+      />
       <Separator />
       <PatientFacts patient={patient} now={now} />
       <Separator />
+      {enrolled && (
+        <>
+          <MonitoringSection patientId={patient.id} now={now} />
+          <Separator />
+        </>
+      )}
       <PrescriptionSection patient={patient} />
     </article>
   );

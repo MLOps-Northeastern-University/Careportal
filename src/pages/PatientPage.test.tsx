@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { delay } from 'msw';
 import { http } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakePatientsDb } from '@/features/patients/mocks/fakeDb';
@@ -37,13 +38,19 @@ describe('PatientPage', () => {
   it('shows who the patient is and where they are in monitoring', async () => {
     renderRoute(`/patients/${MARIA}`);
 
-    expect(screen.getByRole('status', { name: 'Loading patient' })).toBeInTheDocument();
     expect(await screen.findByRole('article', { name: 'Maria Alvarez' })).toBeInTheDocument();
     expect(screen.getByText("68 F · Parkinson's disease")).toBeInTheDocument();
     expect(screen.getByText('Day 23 of 30')).toBeInTheDocument();
     expect(screen.getByText('Day 23 of 30 · ends 29 Oct')).toBeInTheDocument();
     expect(screen.getByText('+1 555 0101')).toBeInTheDocument();
     expect(document.title).toBe('Patient · MedNova');
+  });
+
+  it('shows a placeholder while the patient loads', async () => {
+    server.use(http.get(apiUrl('/v1/staff/patients/:patientId'), () => delay('infinite')));
+    renderRoute(`/patients/${MARIA}`);
+
+    expect(await screen.findByRole('status', { name: 'Loading patient' })).toBeInTheDocument();
   });
 
   it('lists the medicines with their times', async () => {
