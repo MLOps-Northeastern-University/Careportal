@@ -1,6 +1,5 @@
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { flushSync } from 'react-dom';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +21,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { userFacingMessage } from '@/lib/errors';
+import { showErrorsAndFocus } from '@/lib/forms';
 import { useReplacePrescription } from '../api/queries';
 import type { Medicine } from '../model/medicine';
 import {
@@ -92,10 +92,7 @@ function PrescriptionForm({ patientId, prescription, onSaved, onCancel }: Prescr
     event.preventDefault();
     const check = checkPrescription(drafts);
     if (!check.ok) {
-      const form = event.currentTarget;
-      // Show the errors now, then move to the first one, so keyboard and screen reader users find it.
-      flushSync(() => setErrors(check.errors));
-      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      showErrorsAndFocus(event.currentTarget, () => setErrors(check.errors));
       return;
     }
     setErrors([]);

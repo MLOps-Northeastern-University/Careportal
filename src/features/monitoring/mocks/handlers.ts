@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 import type { FakePatient } from '@/features/patients/mocks/fixtures';
 import { fakePatientsDb } from '@/features/patients/mocks/fakeDb';
+import { requireClinician } from '@/mocks/auth';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, validationFailed } from '@/mocks/validation';
 import { monitoringProfile } from './profiles';
@@ -48,8 +49,10 @@ function daysParam(request: Request, fallback: number): number | Response {
 
 const getSummary = http.get<{ patientId: string }>(
   apiUrl('/v1/staff/patients/:patientId/monitoring/summary'),
-  async ({ params }) => {
+  async ({ params, request }) => {
     await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
     const now = new Date();
     const found = findMonitoredPatient(params.patientId, now);
     if (found instanceof Response) return found;
@@ -60,8 +63,10 @@ const getSummary = http.get<{ patientId: string }>(
 
 const getDay = http.get<{ patientId: string; day: string }>(
   apiUrl('/v1/staff/patients/:patientId/monitoring/days/:day'),
-  async ({ params }) => {
+  async ({ params, request }) => {
     await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
     const found = findMonitoredPatient(params.patientId, new Date());
     if (found instanceof Response) return found;
     if (!DAY_PATTERN.test(params.day) || Number.isNaN(Date.parse(params.day))) {
@@ -85,6 +90,8 @@ const getTrend = http.get<{ patientId: string }>(
   apiUrl('/v1/staff/patients/:patientId/monitoring/trend'),
   async ({ params, request }) => {
     await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
     const found = findMonitoredPatient(params.patientId, new Date());
     if (found instanceof Response) return found;
     const days = daysParam(request, DEFAULT_DAYS.trend);
@@ -98,6 +105,8 @@ const getDoseResponse = http.get<{ patientId: string }>(
   apiUrl('/v1/staff/patients/:patientId/monitoring/dose-response'),
   async ({ params, request }) => {
     await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
     const found = findMonitoredPatient(params.patientId, new Date());
     if (found instanceof Response) return found;
     const days = daysParam(request, DEFAULT_DAYS.doseResponse);

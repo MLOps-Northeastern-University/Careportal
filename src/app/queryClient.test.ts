@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/errors';
 import { createQueryClient, shouldRetry } from './queryClient';
 
@@ -27,5 +27,32 @@ describe('shouldRetry', () => {
 describe('createQueryClient', () => {
   it('never retries writes', () => {
     expect(createQueryClient().getDefaultOptions().mutations?.retry).toBe(false);
+  });
+
+  it('reports a missing or expired sign-in, from reads and writes', async () => {
+    const onUnauthorized = vi.fn<() => void>();
+    const client = createQueryClient({ onUnauthorized });
+
+    await client
+      .fetchQuery({ queryKey: ['x'], queryFn: () => Promise.reject(new ApiError(401, 'No')) })
+      .catch(() => undefined);
+    await client
+      .getMutationCache()
+      .build(client, { mutationFn: () => Promise.reject(new ApiError(401, 'No')) })
+      .execute(undefined)
+      .catch(() => undefined);
+
+    expect(onUnauthorized).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves other errors to the screen that made the call', async () => {
+    const onUnauthorized = vi.fn<() => void>();
+    const client = createQueryClient({ onUnauthorized });
+
+    await client
+      .fetchQuery({ queryKey: ['x'], queryFn: () => Promise.reject(new ApiError(403, 'No')) })
+      .catch(() => undefined);
+
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 });

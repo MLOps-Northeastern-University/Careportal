@@ -6,4 +6,5 @@ declare const __GIT_COMMIT__: string;
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
   readonly VITE_USE_FAKE_API?: string;
+  readonly VITE_STAFF_EMAIL_DOMAINS?: string;
 }

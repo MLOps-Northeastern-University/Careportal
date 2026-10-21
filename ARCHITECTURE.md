@@ -357,6 +357,15 @@ _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 **Decision:** Firebase Auth web SDK with email and password, session-only persistence and idle sign-out. Hospital single sign-on and multi-factor authentication come later.
 **Why:** The Backend already verifies Firebase tokens and staff rules (sign-in method, hospital domain, role), so the portal only has to sign people in. Adding hospital single sign-on later is a configuration change in Firebase and the Backend, not a rewrite. Multi-factor authentication needs Firebase's paid Identity Platform upgrade, so it's planned for real deployment, starting with admins.
 
+_Update · 2026-10-21:_ Sign-in is built against an interface, with a fake behind it for now:
+
+- **The app depends on an `AuthClient` interface** (`src/features/auth/model/authClient.ts`), never on Firebase. Development and tests use a fake one (`src/mocks/fakeAuthClient.ts`) with demo accounts; it never ships. **The Firebase client is the next step**: it needs the Firebase project's web app settings (API key, auth domain, project and app IDs), which aren't in any repo yet. Until then a build without the fake API refuses sign-in with a clear message.
+- **Every API call sends the token**, read fresh from the client each time (`src/api/accessToken.ts`, an openapi-fetch middleware).
+- **The fake API checks tokens like the Backend's `current_staff`**: 401 "Missing or invalid sign-in.", then 403 for a non-hospital email or a missing role, with the same messages. A 401 anywhere signs the user out and says the session ended.
+- **The portal checks the hospital domain and the role at sign-in** too, so a personal address or an account without a role gets a clear message instead of a portal whose every call fails.
+- **Roles decide what's shown:** clinicians get the patient pages; admins only the admin area, and a plain explanation if they open a patient page. Routes are guarded, and the navigation shows only what the role can use.
+- **Idle sign-out** after 15 minutes (10 for admins) with a warning and countdown 2 minutes before. Signing out, for any reason, clears the data cache.
+
 ### 5. API client
 
 _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_

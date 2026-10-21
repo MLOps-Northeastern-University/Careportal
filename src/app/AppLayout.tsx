@@ -1,10 +1,12 @@
-import { CircleUserIcon, UsersIcon, type LucideIcon } from 'lucide-react';
+import { LogOutIcon } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -15,50 +17,78 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { canUse, ROLE_LABELS, useAuth, useSignedInUser } from '@/features/auth';
 import { BrandMark } from './BrandMark';
-
-interface NavItem {
-  to: string;
-  label: string;
-  icon: LucideIcon;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { to: '/patients', label: 'Patients', icon: UsersIcon },
-  { to: '/account', label: 'Account', icon: CircleUserIcon },
-];
+import { NAV_GROUPS, type NavItem } from './navigation';
 
 function isCurrent(pathname: string, to: string) {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
 function MainNav() {
+  const user = useSignedInUser();
+  const groups = NAV_GROUPS.filter((group) => !group.area || canUse(user, group.area));
+
+  return (
+    <nav aria-label="Main">
+      {groups.map((group, index) => (
+        <SidebarGroup key={group.items[0]?.to ?? index}>
+          {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+          <NavItems items={group.items} />
+        </SidebarGroup>
+      ))}
+    </nav>
+  );
+}
+
+function NavItems({ items }: { items: NavItem[] }) {
   const { pathname } = useLocation();
   const { isMobile, setOpenMobile } = useSidebar();
 
   return (
-    <nav aria-label="Main">
-      <SidebarMenu>
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
-          const current = isCurrent(pathname, to);
-          return (
-            <SidebarMenuItem key={to}>
-              <SidebarMenuButton asChild isActive={current} tooltip={label}>
-                <Link
-                  to={to}
-                  aria-current={current ? 'page' : undefined}
-                  // On phones the sidebar is a panel over the page, so close it after choosing.
-                  onClick={() => isMobile && setOpenMobile(false)}
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{label}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          );
-        })}
-      </SidebarMenu>
-    </nav>
+    <SidebarMenu>
+      {items.map(({ to, label, icon: Icon }) => {
+        const current = isCurrent(pathname, to);
+        return (
+          <SidebarMenuItem key={to}>
+            <SidebarMenuButton asChild isActive={current} tooltip={label}>
+              <Link
+                to={to}
+                aria-current={current ? 'page' : undefined}
+                // On phones the sidebar is a panel over the page, so close it after choosing.
+                onClick={() => isMobile && setOpenMobile(false)}
+              >
+                <Icon aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        );
+      })}
+    </SidebarMenu>
+  );
+}
+
+/** Who's signed in, at the foot of the sidebar, with the way out. */
+function SignedInAs() {
+  const user = useSignedInUser();
+  const { signOut } = useAuth();
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <div className="grid px-2 py-1 text-sm leading-tight group-data-[collapsible=icon]:hidden">
+          <span className="truncate font-medium">{user.displayName}</span>
+          <span className="truncate text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</span>
+        </div>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="Sign out" onClick={() => void signOut()}>
+          <LogOutIcon aria-hidden="true" />
+          <span>Sign out</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
 
@@ -83,10 +113,11 @@ export function AppLayout() {
             </div>
           </SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
-              <MainNav />
-            </SidebarGroup>
+            <MainNav />
           </SidebarContent>
+          <SidebarFooter>
+            <SignedInAs />
+          </SidebarFooter>
           <SidebarRail />
         </Sidebar>
 

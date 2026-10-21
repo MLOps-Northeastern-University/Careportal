@@ -66,7 +66,8 @@ Settings come from `VITE_*` environment variables, listed in [.env.example](.env
 | Setting | Default | What it does |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8000` in development | The Backend's address. Required for production builds. |
-| `VITE_USE_FAKE_API` | `true` in development | Answers API calls with the fake API in `src/mocks`, so no Backend is needed. Set to `false` to use a real Backend. Production builds never include the fake API. |
+| `VITE_USE_FAKE_API` | `true` in development | Answers API calls with the fake API in `src/mocks`, so no Backend is needed, and signs in with demo accounts: `nurse@`, `doctor@` or `admin@mednova-hospital.org`, password `mednova-demo`. Set to `false` to use a real Backend. Production builds never include the fake API. |
+| `VITE_STAFF_EMAIL_DOMAINS` | `mednova-hospital.org` | Email domains staff sign in with, separated by commas. Must match the Backend's `STAFF_EMAIL_DOMAINS`. |
 
 ## API client
 

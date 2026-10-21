@@ -13,6 +13,18 @@ function readApiBaseUrl(): string {
   throw new Error('VITE_API_BASE_URL must be set for production builds.');
 }
 
+/** The Backend's default; keep the two in line (Backend app/config.py, STAFF_EMAIL_DOMAINS). */
+const DEFAULT_STAFF_EMAIL_DOMAINS = ['mednova-hospital.org'];
+
+function readStaffEmailDomains(): string[] {
+  const value = import.meta.env.VITE_STAFF_EMAIL_DOMAINS?.trim();
+  if (!value) return DEFAULT_STAFF_EMAIL_DOMAINS;
+  return value
+    .split(',')
+    .map((domain) => domain.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 export const config = {
   /** The Backend's address, without a trailing slash. */
   apiBaseUrl: readApiBaseUrl(),
@@ -22,4 +34,6 @@ export const config = {
    * Production builds never include the fake API.
    */
   useFakeApi: import.meta.env.DEV && import.meta.env.VITE_USE_FAKE_API !== 'false',
+  /** Email domains staff may sign in with, lower case. */
+  staffEmailDomains: readStaffEmailDomains(),
 } as const;

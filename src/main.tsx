@@ -2,7 +2,10 @@ import './index.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
+import { createAuthClient } from '@/app/authClient';
+import { createQueryClient } from '@/app/queryClient';
 import { config } from '@/config';
+import { connectAuthToApi } from '@/features/auth';
 
 const FAKE_API_START_TIMEOUT_MS = 5000;
 
@@ -41,8 +44,15 @@ if (!rootElement) throw new Error('index.html is missing the #root element');
 
 await startFakeApi();
 
+const authClient = await createAuthClient();
+connectAuthToApi(authClient);
+// A 401 from the Backend means the session is over, wherever it happens.
+const queryClient = createQueryClient({
+  onUnauthorized: () => void authClient.signOut('session_expired'),
+});
+
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <App queryClient={queryClient} authClient={authClient} />
   </StrictMode>,
 );

@@ -1,8 +1,18 @@
-import createClient from 'openapi-fetch';
+import createClient, { type Middleware } from 'openapi-fetch';
 import { config } from '@/config';
+import { getAccessToken } from './accessToken';
 import { ApiError, messageFromErrorBody } from './errors';
 import type { paths } from './generated/backend';
 import type { paths as proposedPaths } from './generated/proposed';
+
+/** Sends the signed-in user's token with every call, read fresh each time so it's never stale. */
+const signIn: Middleware = {
+  async onRequest({ request }) {
+    const token = await getAccessToken();
+    if (token) request.headers.set('Authorization', `Bearer ${token}`);
+    return request;
+  },
+};
 
 /**
  * The one client for the Backend API. Every path, parameter and response is
@@ -15,6 +25,7 @@ export const backend = createClient<paths>({
   // wraps fetch later (the fake API in tests and development, monitoring tools) is used.
   fetch: (request) => globalThis.fetch(request),
 });
+backend.use(signIn);
 
 /**
  * The same Backend, for endpoints Careportal has proposed but the Backend doesn't
@@ -26,6 +37,7 @@ export const proposedBackend = createClient<proposedPaths>({
   baseUrl: config.apiBaseUrl,
   fetch: (request) => globalThis.fetch(request),
 });
+proposedBackend.use(signIn);
 
 interface CallResult<T> {
   data?: T;

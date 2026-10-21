@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
+import { setAccessTokenSource } from '@/api/accessToken';
+import { fakeIdToken } from '@/mocks/fakeAccounts';
 import { resetFakeData } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
@@ -13,6 +15,12 @@ configure({ asyncUtilTimeout: 3000 });
 // the test, so a missing mock can never silently reach a real server.
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
+});
+
+// API calls made outside a rendered app (the api/ tests) go as the demo nurse.
+// renderRoute() signs in its own account.
+beforeEach(() => {
+  setAccessTokenSource(() => Promise.resolve(fakeIdToken('fake-staff-nurse')));
 });
 
 afterEach(() => {

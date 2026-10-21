@@ -1,0 +1,26 @@
+/**
+ * Sign-in and who may see what. Code outside the feature imports from here only.
+ */
+export { AuthProvider } from './AuthProvider';
+export { connectAuthToApi } from './connectAuthToApi';
+export { HomeRedirect } from './components/HomeRedirect';
+export { useAuth, useSignedInUser, type Auth } from './useAuth';
+export { RequireArea, RequireSignIn, type SignInRedirect } from './components/RequireSignIn';
+export { createUnavailableAuthClient } from './unavailableAuthClient';
+export {
+  SIGN_IN_MESSAGES,
+  SignInError,
+  type AuthClient,
+  type AuthSnapshot,
+  type DemoAccount,
+} from './model/authClient';
+export {
+  canUse,
+  homePath,
+  ROLE_LABELS,
+  type PortalArea,
+  type PortalUser,
+  type SignOutReason,
+  type StaffRole,
+  type StaffUser,
+} from './model/session';

@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import type { BackendSchemas } from '@/api/schemas';
+import { requireClinician } from '@/mocks/auth';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
 import { fakePatientsDb, toDetail, toSummaryRow } from './fakeDb';
@@ -42,6 +43,8 @@ function intParam(params: URLSearchParams, name: string, fallback: number): numb
 /** GET /v1/staff/patients: status filter, case-insensitive name search, newest first. */
 const listPatients = http.get(apiUrl('/v1/staff/patients'), async ({ request }) => {
   await fakeLatency();
+  const staff = requireClinician(request);
+  if (staff instanceof Response) return staff;
   const params = new URL(request.url).searchParams;
 
   const status = params.get('status');
@@ -78,8 +81,10 @@ const listPatients = http.get(apiUrl('/v1/staff/patients'), async ({ request }) 
 /** GET /v1/staff/patients/{id}: one patient with their current medicines, by name. */
 const getPatient = http.get<{ patientId: string }>(
   apiUrl('/v1/staff/patients/:patientId'),
-  async ({ params }) => {
+  async ({ params, request }) => {
     await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
     const badId = invalidUuid(params.patientId, 'patient_id');
     if (badId) return badId;
 
@@ -92,6 +97,8 @@ const getPatient = http.get<{ patientId: string }>(
 /** POST /v1/staff/patients: register a patient and return their one-time code. */
 const registerPatient = http.post(apiUrl('/v1/staff/patients'), async ({ request }) => {
   await fakeLatency();
+  const staff = requireClinician(request);
+  if (staff instanceof Response) return staff;
   const body = await readJson(request);
   const check = new IssueList();
   if (!check.object(body, [])) return validationFailed(check.issues);
@@ -110,12 +117,15 @@ const registerPatient = http.post(apiUrl('/v1/staff/patients'), async ({ request
   if (check.issues.length > 0) return validationFailed(check.issues);
 
   const input = body as BackendSchemas['CreatePatientRequest'];
-  const { patient, code } = fakePatientsDb.register({
-    ...input,
-    // Like the Backend's remove_repeats: same order, no duplicates.
-    conditions: [...new Set(input.conditions)],
-    monitoring_days: monitoringDays as number,
-  });
+  const { patient, code } = fakePatientsDb.register(
+    {
+      ...input,
+      // Like the Backend's remove_repeats: same order, no duplicates.
+      conditions: [...new Set(input.conditions)],
+      monitoring_days: monitoringDays as number,
+    },
+    staff.uid,
+  );
 
   const created: BackendSchemas['CreatePatientResponse'] = {
     patient_id: patient.id,
@@ -132,6 +142,8 @@ const replacePrescription = http.put<{ patientId: string }>(
   apiUrl('/v1/staff/patients/:patientId/prescription'),
   async ({ params, request }) => {
     await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
     const badId = invalidUuid(params.patientId, 'patient_id');
     if (badId) return badId;
 

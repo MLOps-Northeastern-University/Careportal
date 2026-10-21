@@ -1,15 +1,20 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import type { AuthClient } from '@/features/auth';
 import { Providers } from './Providers';
-import { createQueryClient } from './queryClient';
 import { routes } from './routes';
 
 const router = createBrowserRouter(routes);
-const queryClient = createQueryClient();
 
-export function App() {
+interface AppProps {
+  queryClient: QueryClient;
+  authClient: AuthClient;
+}
+
+export function App({ queryClient, authClient }: AppProps) {
   return (
-    <Providers queryClient={queryClient}>
+    <Providers queryClient={queryClient} authClient={authClient}>
       <RouterProvider router={router} />
     </Providers>
   );

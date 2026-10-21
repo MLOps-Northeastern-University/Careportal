@@ -71,6 +71,7 @@ export const fakePatientsDb = {
   /** Register a patient, as POST /v1/staff/patients does. Returns them and their code. */
   register(
     input: BackendSchemas['CreatePatientRequest'],
+    createdBy: string,
     now = new Date(),
   ): { patient: FakePatient; code: string } {
     const patient: FakePatient = {
@@ -81,7 +82,7 @@ export const fakePatientsDb = {
       sex: input.sex,
       conditions: input.conditions,
       created_at: now.toISOString(),
-      created_by: 'fake-staff-nurse',
+      created_by: createdBy,
       status: 'pending',
       code_expires_at: new Date(now.getTime() + CODE_VALID_HOURS * 60 * 60 * 1000).toISOString(),
       enrolled_at: null,

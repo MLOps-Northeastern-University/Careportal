@@ -1,30 +1,48 @@
-import { Navigate, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { LoadingState } from '@/components/states/LoadingState';
+import { HomeRedirect, RequireArea, RequireSignIn } from '@/features/auth';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PatientsLayout } from '@/pages/PatientsLayout';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { SelectPatientPrompt } from '@/pages/SelectPatientPrompt';
+import { SignInPage } from '@/pages/SignInPage';
 import { AppLayout } from './AppLayout';
 import { RouteError } from './RouteError';
 
-/** Every page of the portal. URLs carry only random patient IDs, never names. */
+/**
+ * Every page of the portal. URLs carry only random patient IDs, never names.
+ * Pages other than the patient list load their code when first opened.
+ */
 export const routes: RouteObject[] = [
+  { path: '/sign-in', element: <SignInPage />, errorElement: <RouteError /> },
+  { path: '/sign-in/reset', element: <ResetPasswordPage />, errorElement: <RouteError /> },
   {
     path: '/',
-    element: <AppLayout />,
+    element: (
+      <RequireSignIn>
+        <AppLayout />
+      </RequireSignIn>
+    ),
     errorElement: <RouteError />,
     // Shown for a moment on a first visit straight to a page that loads on demand.
     hydrateFallbackElement: <LoadingState />,
     children: [
-      { index: true, element: <Navigate to="/patients" replace /> },
+      { index: true, element: <HomeRedirect /> },
       {
-        path: 'patients',
-        element: <PatientsLayout />,
+        element: <RequireArea area="patients" />,
         children: [
-          { index: true, element: <SelectPatientPrompt /> },
-          // Loaded when first opened, so the patient list shows sooner.
           {
-            path: ':patientId',
-            lazy: async () => ({ Component: (await import('@/pages/PatientPage')).PatientPage }),
+            path: 'patients',
+            element: <PatientsLayout />,
+            children: [
+              { index: true, element: <SelectPatientPrompt /> },
+              {
+                path: ':patientId',
+                lazy: async () => ({
+                  Component: (await import('@/pages/PatientPage')).PatientPage,
+                }),
+              },
+            ],
           },
         ],
       },
