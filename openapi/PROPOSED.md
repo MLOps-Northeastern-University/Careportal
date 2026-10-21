@@ -174,4 +174,3 @@ The portal stores totals and scores, never the scales' item wording, which belon
 - **Read-only.** It answers; it changes nothing. Drafting notes or replies would be a later, separate decision.
 - **Grounded, with sources.** Every claim comes from the patient's data, and the answer lists where, so a clinician can check before acting. When the data can't answer, it says so.
 - **Audited.** Each question adds an `assistant.asked` entry with who asked about whom. Never the question: it may hold anything.
-
