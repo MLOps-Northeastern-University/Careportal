@@ -1,4 +1,6 @@
+import { PlusIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Button } from '@/components/ui/button';
@@ -40,10 +42,18 @@ export function PatientList({ selectedId }: PatientListProps) {
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <h2 id={headingId} className="text-lg font-semibold tracking-tight">
-        Patients{' '}
-        {data && <span className="font-normal text-muted-foreground">({patients.length})</span>}
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id={headingId} className="text-lg font-semibold tracking-tight">
+          Patients{' '}
+          {data && <span className="font-normal text-muted-foreground">({patients.length})</span>}
+        </h2>
+        <Button asChild size="sm" variant="outline">
+          <Link to="/patients/new">
+            <PlusIcon aria-hidden="true" data-icon="inline-start" />
+            Register patient
+          </Link>
+        </Button>
+      </div>
 
       <PatientFilters
         filter={filter}
@@ -83,7 +93,12 @@ export function PatientList({ selectedId }: PatientListProps) {
             ) : (
               <EmptyState
                 title="No patients yet"
-                description="Registered patients will appear here."
+                description="Register a patient at discharge to start monitoring them."
+                action={
+                  <Button asChild size="sm">
+                    <Link to="/patients/new">Register patient</Link>
+                  </Button>
+                }
               />
             )
           ) : (

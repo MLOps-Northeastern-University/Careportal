@@ -39,11 +39,16 @@ export function usePatient(patientId: string) {
   });
 }
 
-/** Register a patient. On success the patient list refreshes, so they appear in it. */
+/**
+ * Register a patient. On success the patient list refreshes, so they appear in it.
+ * The result holds the one-time code, so it's dropped from memory as soon as the
+ * screen showing it closes (gcTime 0), rather than kept for minutes like other results.
+ */
 export function useRegisterPatient() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (patient: NewPatient) => registerPatient(patient),
+    gcTime: 0,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: patientKeys.lists() }),
   });
 }

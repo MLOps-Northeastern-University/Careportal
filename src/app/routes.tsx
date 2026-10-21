@@ -32,6 +32,12 @@ export const routes: RouteObject[] = [
         element: <RequireArea area="patients" />,
         children: [
           {
+            path: 'patients/new',
+            lazy: async () => ({
+              Component: (await import('@/pages/RegisterPatientPage')).RegisterPatientPage,
+            }),
+          },
+          {
             path: 'patients',
             element: <PatientsLayout />,
             children: [

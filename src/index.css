@@ -134,3 +134,22 @@
     color-scheme: light dark;
   }
 }
+
+/* Printing a page with a [data-print-only] part (the discharge sheet) prints only that
+   part, in black on white, without the sidebar or buttons around it. */
+@media print {
+  body:has([data-print-only]) * {
+    visibility: hidden;
+  }
+  /* Same prefix as the rule above, so these win over it. */
+  body:has([data-print-only]) [data-print-only],
+  body:has([data-print-only]) [data-print-only] * {
+    visibility: visible;
+    color: #000 !important;
+  }
+  body:has([data-print-only]) [data-print-only] {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+  }
+}

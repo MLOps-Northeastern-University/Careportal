@@ -2,10 +2,12 @@
  * The patients feature's public entry point. Code outside the feature imports
  * from here only, so the feature's internals can change freely.
  */
+export { DischargeSheet } from './components/DischargeSheet';
 export { PatientFacts } from './components/PatientFacts';
 export { PatientHeader } from './components/PatientHeader';
 export { PatientList } from './components/PatientList';
 export { PrescriptionSection } from './components/PrescriptionSection';
+export { RegisterPatientForm } from './components/RegisterPatientForm';
 export {
   patientKeys,
   usePatient,

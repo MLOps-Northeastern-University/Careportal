@@ -451,6 +451,8 @@ _Replaced · 2026-10-21 · Owner: Sam Selvaraj_
 
 _Update · 2026-10-21:_ The first form (editing medicines) is built without them, for now. Its rules are one plain, typed function (`src/features/patients/model/prescriptionForm.ts`) with its own unit tests, and React state holds the rows. That covered everything the form needed without two new libraries. Revisit with the register-patient form: if a second form repeats the same plumbing (touched fields, error focus, submit state), add react-hook-form and zod then and move this form over.
 
+_Update · 2026-10-21:_ The register-patient and sign-in forms are built the same way. The shared part turned out to be one small helper (`src/lib/forms.ts`: show the errors, then focus the first one), so the libraries still aren't needed. Each form's rules stay in one typed function with unit tests (`model/registrationForm.ts`, `model/prescriptionForm.ts`). Revisit if a form needs field-level touched state or async validation.
+
 ### 9. Error tracking
 
 _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
