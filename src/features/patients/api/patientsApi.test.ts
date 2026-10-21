@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/api/errors';
 import { apiError, apiUrl } from '@/mocks/http';
 import { server } from '@/mocks/server';
-import { patientFixtures } from '../mocks/fixtures';
+import { fakePatientsDb } from '../mocks/fakeDb';
 import { listPatients, MAX_PAGE_SIZE } from './patientsApi';
+
+const patientFixtures = fakePatientsDb.all();
 
 describe('listPatients', () => {
   it('returns every patient, newest first, mapped to the portal types', async () => {

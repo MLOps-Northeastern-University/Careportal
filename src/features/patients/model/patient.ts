@@ -1,3 +1,5 @@
+import type { Medicine } from './medicine';
+
 /**
  * The portal's own patient types. Screens use these, never the Backend's shapes,
  * so a Backend change is absorbed in one mapper (../api/mappers.ts).
@@ -30,6 +32,29 @@ export interface PatientSummary {
   age?: number;
   sex?: Sex;
   flag?: PatientFlag;
+}
+
+/** Everything about one patient, for their page. */
+export interface PatientDetail {
+  id: string;
+  fullName: string;
+  phone: string;
+  age: number;
+  sex: Sex;
+  conditions: string[];
+  createdAt: Date;
+  /** The staff account that registered them. */
+  createdBy: string | null;
+  status: EnrollmentStatus;
+  codeExpired: boolean;
+  codeExpiresAt: Date | null;
+  enrolledAt: Date | null;
+  monitoringDays: number;
+  /** Known once they've enrolled. */
+  monitoringEndsAt: Date | null;
+  pushNotificationsOn: boolean;
+  /** Current medicines, by name. */
+  prescription: Medicine[];
 }
 
 /** One page of the patient list, plus how many patients match in total. */

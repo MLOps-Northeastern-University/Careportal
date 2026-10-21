@@ -256,7 +256,9 @@ features/patients/
 | Things that grow (flag kinds, filters, nav items) are **registries**: a list or object with one entry per item. | Adding one means adding an entry, not editing `if` statements across components. |
 | Unknown values from the Backend get a safe fallback (e.g. an unknown flag kind shows as "Needs review"). | The Backend can add things before the portal supports them, without breaking it. |
 | Fields the Backend doesn't send yet are **optional**, live in `Proposed…Fields` types, and are listed in `openapi/PROPOSED.md`. | The same code works against the fake API and today's real Backend. |
-| Fixtures are typed with the Backend's generated types, and handlers copy the real endpoint's behaviour, including its errors. | The fake API can't quietly drift from the real one. |
+| Fixtures are typed with the Backend's generated types, and handlers copy the real endpoint's behaviour, including its validation errors (same wording as FastAPI). | The fake API can't quietly drift from the real one. |
+| The fake API keeps its data in an in-memory store (`mocks/fakeDb.ts`), so writes show up in later reads. Tests reset it after each test; a page reload resets it in development. | Forms and the screens that read their results can be built and tested end to end. |
+| After a write, mutation hooks update or invalidate the affected queries (`patientKeys`). | Screens never show data older than the user's own change. |
 | Components take only the props they use (`patient: Pick<PatientSummary, 'flag' \| 'status'>`). | They stay reusable and their tests stay small. |
 | No speculative abstractions: no base classes, containers or one-implementation interfaces. | Every layer has to earn its place. |
 

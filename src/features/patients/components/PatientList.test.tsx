@@ -6,8 +6,9 @@ import type { BackendSchemas } from '@/api/schemas';
 import { apiError, apiUrl } from '@/mocks/http';
 import { server } from '@/mocks/server';
 import { renderRoute } from '@/test/render';
-import { patientFixtures } from '../mocks/fixtures';
+import { fakePatientsDb, toSummaryRow } from '../mocks/fakeDb';
 
+const patientFixtures = fakePatientsDb.all();
 const fixtureNames = patientFixtures.map((p) => p.full_name);
 
 /** The names in the patient list, in order. Waits for the list to load. */
@@ -103,15 +104,18 @@ describe('PatientList', () => {
 
   it("works with today's Backend, which doesn't send flags, age or sex yet", async () => {
     // Exactly the fields today's Backend sends, nothing proposed.
-    const todaysRow = (p: (typeof patientFixtures)[number]): BackendSchemas['PatientSummary'] => ({
-      id: p.id,
-      full_name: p.full_name,
-      conditions: p.conditions,
-      status: p.status,
-      code_expired: p.code_expired,
-      created_at: p.created_at,
-      enrolled_at: p.enrolled_at,
-    });
+    const todaysRow = (p: (typeof patientFixtures)[number]): BackendSchemas['PatientSummary'] => {
+      const row = toSummaryRow(p);
+      return {
+        id: row.id,
+        full_name: row.full_name,
+        conditions: row.conditions,
+        status: row.status,
+        code_expired: row.code_expired,
+        created_at: row.created_at,
+        enrolled_at: row.enrolled_at,
+      };
+    };
     const plain: BackendSchemas['PatientList'] = {
       total: 2,
       patients: patientFixtures.slice(6, 8).map(todaysRow),
@@ -146,7 +150,10 @@ describe('PatientList', () => {
   it('says when there are more patients than one page', async () => {
     server.use(
       http.get(apiUrl('/v1/staff/patients'), () =>
-        HttpResponse.json({ total: 250, patients: patientFixtures.slice(0, 2) }),
+        HttpResponse.json({
+          total: 250,
+          patients: patientFixtures.slice(0, 2).map((p) => toSummaryRow(p)),
+        }),
       ),
     );
     renderRoute('/patients');

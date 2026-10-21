@@ -1,4 +1,4 @@
-import { patientHandlers } from '@/features/patients/mocks/handlers';
+import { patientHandlers, resetPatientData } from '@/features/patients/mocks/handlers';
 import { systemHandlers } from './systemHandlers';
 
 /**
@@ -6,3 +6,8 @@ import { systemHandlers } from './systemHandlers';
  * code (src/features/<feature>/mocks) and adds them here.
  */
 export const handlers = [...systemHandlers, ...patientHandlers];
+
+/** Puts every feature's fake data back to its starting state. */
+export function resetFakeData() {
+  resetPatientData();
+}

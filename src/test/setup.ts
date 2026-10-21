@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
+import { resetFakeData } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
 // Every request in tests goes to the fake API. A request with no handler fails
@@ -11,6 +12,8 @@ beforeAll(() => {
 
 afterEach(() => {
   server.resetHandlers();
+  // Each test starts with the same fake patients, whatever the last one changed.
+  resetFakeData();
   cleanup();
 });
 
