@@ -6,7 +6,6 @@ import { userFacingMessage } from '@/lib/errors';
 import { useMonitoringSummary } from '../api/queries';
 import { DoseResponsePanel } from './DoseResponsePanel';
 import { OffTimeTrendPanel } from './OffTimeTrendPanel';
-import { SummaryTiles } from './SummaryTiles';
 import { SymptomTimeline } from './SymptomTimeline';
 
 interface MonitoringSectionProps {
@@ -14,7 +13,10 @@ interface MonitoringSectionProps {
   now: Date;
 }
 
-/** Everything the watch and app have recorded: headline numbers, the day's timeline, trends. */
+/**
+ * What the watch and app have recorded, in detail: the day's timeline and the trends.
+ * The headline numbers are in the patient's overview (MonitoringSnapshot).
+ */
 export function MonitoringSection({ patientId, now }: MonitoringSectionProps) {
   const { data: summary, error, isPending, refetch } = useMonitoringSummary(patientId);
 
@@ -43,7 +45,6 @@ export function MonitoringSection({ patientId, now }: MonitoringSectionProps) {
 
   return (
     <div className="space-y-10">
-      <SummaryTiles summary={summary} />
       <SymptomTimeline patientId={patientId} summary={summary} now={now} />
       <div className="grid gap-10 xl:grid-cols-2">
         <DoseResponsePanel patientId={patientId} />

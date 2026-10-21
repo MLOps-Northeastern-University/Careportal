@@ -5,6 +5,7 @@
 export { DetailsSection } from './components/DetailsSection';
 export { DischargeSheet } from './components/DischargeSheet';
 export { EndMonitoringSection } from './components/EndMonitoringSection';
+export { MedicinesNow } from './components/MedicinesNow';
 export { PatientFacts } from './components/PatientFacts';
 export { PatientHeader } from './components/PatientHeader';
 export { PatientList } from './components/PatientList';

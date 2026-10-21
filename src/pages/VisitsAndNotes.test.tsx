@@ -32,6 +32,21 @@ async function openPatient(as: 'doctor' | 'nurse' = 'doctor') {
   return { user, ...view };
 }
 
+describe('Overview', () => {
+  it('briefs before the visit: the watch numbers, medicines now and the last plan', async () => {
+    await openPatient();
+    const overview = within(await screen.findByRole('region', { name: 'Overview' }));
+
+    expect(
+      await overview.findByRole('region', { name: 'Averages over the last 14 days' }),
+    ).toBeInTheDocument();
+    expect(overview.getByRole('region', { name: 'Medicines now' })).toHaveTextContent(
+      'Levodopa/Carbidopa',
+    );
+    expect(await overview.findByText(/Consider a fifth daily dose/)).toBeInTheDocument();
+  });
+});
+
 describe('Last visit on the patient page', () => {
   it('sums up the latest visit, and what changed since the one before', async () => {
     await openPatient();

@@ -14,8 +14,9 @@ import {
 } from '../model/visit';
 
 /**
- * The clinician's side at a glance, under the patient's details: the latest visit's
- * motor score, stage, falls, blood pressure on standing, concerns and next visit.
+ * The clinician's side at a glance, in the patient's overview: the latest visit's
+ * motor score, stage, falls, blood pressure on standing, concerns, next visit, and
+ * the plan made then, which is where the next visit picks up.
  */
 export function LastVisitSummary({ patientId, now }: { patientId: string; now: Date }) {
   const headingId = useId();
@@ -29,9 +30,9 @@ export function LastVisitSummary({ patientId, now }: { patientId: string; now: D
   if (!last) {
     return (
       <section aria-labelledby={headingId} className="space-y-1">
-        <h2 id={headingId} className="text-sm text-muted-foreground">
+        <h3 id={headingId} className="text-sm text-muted-foreground">
           Last visit
-        </h2>
+        </h3>
         <p>No visits recorded yet.</p>
       </section>
     );
@@ -43,10 +44,10 @@ export function LastVisitSummary({ patientId, now }: { patientId: string; now: D
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
-      <h2 id={headingId} className="text-sm text-muted-foreground">
+      <h3 id={headingId} className="text-sm text-muted-foreground">
         Last visit · {formatDate(last.visitedAt, now)}, {SETTING_LABELS[last.setting].toLowerCase()}
         , {MEDICATION_STATE_LABELS[last.medicationState]} · {last.clinicianName}
-      </h2>
+      </h3>
       <dl className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-8 gap-y-4">
         <Item label="MDS-UPDRS Part III">
           {describeMotorScore(last) ?? 'Not rated'}
@@ -74,6 +75,12 @@ export function LastVisitSummary({ patientId, now }: { patientId: string; now: D
             : 'Not booked'}
         </Item>
       </dl>
+      {last.plan && (
+        <figure className="space-y-1 border-l-2 border-primary/50 pl-3">
+          <figcaption className="text-sm text-muted-foreground">Plan from that visit</figcaption>
+          <blockquote className="text-pretty">{last.plan}</blockquote>
+        </figure>
+      )}
     </section>
   );
 }

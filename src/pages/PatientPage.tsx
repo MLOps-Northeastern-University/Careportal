@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  MedicinesNow,
   PatientFacts,
   PatientHeader,
   PrescriptionSection,
@@ -15,7 +16,7 @@ import {
   type PatientDetail,
 } from '@/features/patients';
 import { useSignedInUser } from '@/features/auth';
-import { MonitoringSection, WatchBadges } from '@/features/monitoring';
+import { MonitoringSection, MonitoringSnapshot, WatchBadges } from '@/features/monitoring';
 import { LastVisitSummary, NotesSection, VisitsSection } from '@/features/visits';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useNow } from '@/hooks/use-now';
@@ -61,6 +62,7 @@ export function PatientPage() {
 function PatientView({ patient }: { patient: PatientDetail }) {
   const now = useNow();
   const headingId = useId();
+  const overviewId = useId();
   const user = useSignedInUser();
   const { hash } = useLocation();
   // Patients who haven't enrolled have no watch yet, so there's nothing to ask for.
@@ -114,6 +116,7 @@ function PatientView({ patient }: { patient: PatientDetail }) {
       />
       <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {[
+          ['overview', 'Overview'],
           ...(enrolled ? [['monitoring', 'Monitoring']] : []),
           ['visits', 'Visits'],
           ['notes', 'Notes'],
@@ -128,10 +131,34 @@ function PatientView({ patient }: { patient: PatientDetail }) {
           </a>
         ))}
       </nav>
-      <Separator />
-      <PatientFacts patient={patient} now={now} />
-      <LastVisitSummary patientId={patient.id} now={now} />
-      <Separator />
+      {/* What a clinician reads before seeing them: the brief. The detail follows. */}
+      <section
+        id="overview"
+        aria-labelledby={overviewId}
+        className="scroll-mt-6 rounded-xl border bg-card"
+      >
+        <h2 id={overviewId} className="px-5 pt-5 text-lg font-semibold tracking-tight">
+          Overview
+        </h2>
+        <div className="divide-y">
+          <div className="p-5">
+            <PatientFacts patient={patient} now={now} />
+          </div>
+          <div className="grid gap-8 p-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            {enrolled ? (
+              <MonitoringSnapshot patientId={patient.id} />
+            ) : (
+              <p className="text-muted-foreground">
+                Watch data starts once they enroll with their code.
+              </p>
+            )}
+            <MedicinesNow patient={patient} />
+          </div>
+          <div className="p-5">
+            <LastVisitSummary patientId={patient.id} now={now} />
+          </div>
+        </div>
+      </section>
       {enrolled && (
         <>
           <div id="monitoring" className="scroll-mt-6">

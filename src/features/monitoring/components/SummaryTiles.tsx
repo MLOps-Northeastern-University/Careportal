@@ -20,23 +20,37 @@ const TONES: Record<TileTone, { className: string; icon?: LucideIcon; spoken?: s
   },
 };
 
-/** The four headline numbers: OFF time, dyskinesia, dose adherence and wear time. */
-export function SummaryTiles({ summary }: { summary: MonitoringSummary }) {
+/**
+ * The four headline numbers: OFF time, dyskinesia, dose adherence and wear time.
+ * Compact, two to a row, for the patient's overview.
+ */
+export function SummaryTiles({
+  summary,
+  compact = false,
+}: {
+  summary: MonitoringSummary;
+  compact?: boolean;
+}) {
   const headingId = useId();
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
-      <h2 id={headingId} className="text-sm text-muted-foreground">
+      <h3 id={headingId} className="text-sm text-muted-foreground">
         Averages over the last {summary.periodDays} days
-      </h2>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+      </h3>
+      <dl
+        className={cn(
+          'grid grid-cols-2 gap-x-6 gap-y-5',
+          compact ? 'sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4' : 'lg:grid-cols-4',
+        )}
+      >
         {summaryTiles(summary).map((tile) => {
           const tone = TONES[tile.tone];
           const Icon = tone.icon;
           return (
             <div key={tile.id} className="min-w-0 space-y-1">
               <dt className="text-sm text-muted-foreground">{tile.label}</dt>
-              <dd className="text-3xl font-semibold tracking-tight">
+              <dd className={cn('font-semibold tracking-tight', compact ? 'text-2xl' : 'text-3xl')}>
                 {tile.value ?? (
                   <span className="text-base font-normal text-muted-foreground">—</span>
                 )}
