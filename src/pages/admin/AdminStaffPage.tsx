@@ -10,7 +10,7 @@ export function AdminStaffPage() {
   const [invited, setInvited] = useState<string | null>(null);
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader
         title="Staff"
         description="Who can use the portal, and as what. Changes apply at their next sign-in."

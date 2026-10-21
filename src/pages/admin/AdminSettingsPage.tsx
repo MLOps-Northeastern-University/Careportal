@@ -8,7 +8,7 @@ export function AdminSettingsPage() {
   const now = useNow();
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader
         title="Settings"
         description="The clinic's details and the defaults new patients start with."

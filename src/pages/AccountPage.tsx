@@ -28,7 +28,7 @@ export function AccountPage() {
   const { signOut } = useAuth();
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader title="Account" />
       <div className="grid max-w-3xl gap-6 md:grid-cols-2">
         <Card>

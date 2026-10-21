@@ -8,7 +8,7 @@ export function InboxPage() {
   const now = useNow();
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6">
       <PageHeader
         title="Inbox"
         description="Messages from patients, those waiting for an answer first."

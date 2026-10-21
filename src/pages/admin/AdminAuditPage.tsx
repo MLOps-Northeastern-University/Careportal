@@ -8,7 +8,7 @@ export function AdminAuditPage() {
   const now = useNow();
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHeader
         title="Audit log"
         description="Who viewed or changed what, and when. Nobody can edit it. Patients appear by ID only."

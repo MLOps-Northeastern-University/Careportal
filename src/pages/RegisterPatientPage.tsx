@@ -20,7 +20,7 @@ export function RegisterPatientPage() {
 
   if (registered) {
     return (
-      <div className="space-y-6">
+      <div className="mx-auto w-full max-w-6xl space-y-6">
         <PageHeader title="Discharge sheet" />
         <DischargeSheet
           code={registered.code}
@@ -41,7 +41,7 @@ export function RegisterPatientPage() {
   }
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <Link
         to="/patients"
         className="-mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
