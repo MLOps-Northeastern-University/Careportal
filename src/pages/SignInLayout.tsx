@@ -28,7 +28,8 @@ export function SignInLayout({ title, description, children }: SignInLayoutProps
     <main className="relative isolate flex min-h-svh flex-col overflow-hidden bg-[#073a27] text-white">
       <Backdrop />
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-5 py-8 sm:px-10 lg:px-14 lg:py-12">
+      {/* The page margin grows with the screen, and the logo and the words keep to it. */}
+      <div className="flex w-full flex-1 flex-col gap-10 px-5 py-8 sm:px-10 lg:px-16 lg:py-12 xl:px-24 2xl:px-32">
         <div className="flex items-center gap-4">
           {/* An outline, as the tile is the same green as the page. */}
           <span className="inline-flex rounded-[11px] shadow-lg ring-1 ring-white/25">
@@ -40,16 +41,17 @@ export function SignInLayout({ title, description, children }: SignInLayoutProps
           </div>
         </div>
 
-        <div className="grid flex-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_26rem] xl:gap-20">
+        {/* Two equal halves: the words on the left, the card in the middle of the right. */}
+        <div className="grid flex-1 items-center gap-12 lg:grid-cols-2">
           <About />
 
           <div
             data-theme="light"
-            className="w-full max-w-[26rem] animate-in space-y-6 justify-self-center rounded-2xl bg-card p-6 text-card-foreground shadow-[0_32px_80px_-24px_rgb(0_0_0/0.6),0_8px_24px_-12px_rgb(0_0_0/0.35)] ring-1 ring-black/5 duration-700 fade-in-0 slide-in-from-bottom-4 motion-reduce:animate-none sm:p-8 lg:justify-self-end"
+            className="w-full max-w-[30rem] animate-in space-y-7 justify-self-center rounded-2xl bg-card p-6 text-card-foreground shadow-[0_32px_80px_-24px_rgb(0_0_0/0.6),0_8px_24px_-12px_rgb(0_0_0/0.35)] ring-1 ring-black/5 duration-700 fade-in-0 slide-in-from-bottom-4 motion-reduce:animate-none sm:p-10"
           >
             <div className="space-y-1.5">
-              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-              <p className="text-sm text-pretty text-muted-foreground">{description}</p>
+              <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+              <p className="text-pretty text-muted-foreground">{description}</p>
             </div>
             {children}
           </div>
@@ -65,12 +67,12 @@ export function SignInLayout({ title, description, children }: SignInLayoutProps
 /** What the portal is for, beside the form on wide screens. */
 function About() {
   return (
-    <section aria-label="About MedNova Careportal" className="hidden max-w-xl space-y-10 lg:block">
+    <section aria-label="About MedNova Careportal" className="hidden max-w-2xl space-y-10 lg:block">
       <div className="space-y-5">
         <p className="text-xs font-semibold tracking-[0.18em] text-[#8ee6bd] uppercase">
           Parkinson&apos;s monitoring
         </p>
-        <p className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance xl:text-5xl">
+        <p className="text-4xl leading-[1.08] font-semibold tracking-tight text-balance xl:text-5xl 2xl:text-6xl">
           See how each patient&apos;s days go between visits.
         </p>
         <p className="max-w-lg text-base text-pretty text-white/75">
