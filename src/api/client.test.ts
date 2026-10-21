@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { apiError, apiUrl } from '@/mocks/http';
 import { server } from '@/mocks/server';
 import { backend, unwrap } from './client';
-import { ApiError } from './errors';
+import { ApiError, NetworkError } from './errors';
 
 const healthz = () => unwrap(backend.GET('/healthz'));
 
@@ -44,11 +44,11 @@ describe('unwrap', () => {
     await expect(healthz()).rejects.toMatchObject({ status: 502 });
   });
 
-  it('leaves network failures as they are, so they can be retried', async () => {
+  it('turns a failure to reach the Backend into a NetworkError, so it can be retried', async () => {
     server.use(http.get(apiUrl('/healthz'), () => HttpResponse.error()));
 
     const error = await healthz().catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(TypeError);
+    expect(error).toBeInstanceOf(NetworkError);
     expect(error).not.toBeInstanceOf(ApiError);
   });
 });

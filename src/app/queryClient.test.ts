@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError } from '@/api/errors';
+import { ApiError, NetworkError } from '@/api/errors';
 import { createQueryClient, shouldRetry } from './queryClient';
 
 describe('shouldRetry', () => {
   it('retries network failures', () => {
-    expect(shouldRetry(0, new TypeError('Failed to fetch'))).toBe(true);
+    expect(shouldRetry(0, new NetworkError(new TypeError('Failed to fetch')))).toBe(true);
   });
 
   it('retries server errors and rate limits', () => {
@@ -54,5 +54,13 @@ describe('createQueryClient', () => {
       .catch(() => undefined);
 
     expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+});
+
+describe('a fault in the portal', () => {
+  it("isn't retried, as trying again gives the same result", () => {
+    expect(
+      shouldRetry(0, new TypeError("Cannot read properties of undefined (reading 'id')")),
+    ).toBe(false);
   });
 });

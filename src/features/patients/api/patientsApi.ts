@@ -14,7 +14,7 @@ import {
 
 /*
  * The Backend's staff endpoints for patients. The only code that knows these paths.
- * Errors arrive as ApiError (with the Backend's message), network failures as TypeError.
+ * Errors arrive as ApiError (with the Backend's message), network failures as NetworkError.
  */
 
 export interface PatientListQuery {

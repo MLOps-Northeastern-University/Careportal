@@ -1,16 +1,18 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
-import { ApiError } from '@/api/errors';
+import { ApiError, isAbort, NetworkError } from '@/api/errors';
 
 const MAX_RETRIES = 2;
 
 /**
  * Retry network failures, server errors (5xx) and rate limits (429), at most twice.
- * Other 4xx errors mean the request itself is wrong, so repeating it can't help.
+ * Other 4xx errors mean the request itself is wrong, and any other error is a bug in
+ * the portal, so repeating either can't help.
  */
 export function shouldRetry(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_RETRIES) return false;
+  if (error instanceof NetworkError) return true;
   if (error instanceof ApiError) return error.status >= 500 || error.status === 429;
-  return true;
+  return false;
 }
 
 interface QueryClientOptions {
@@ -23,6 +25,11 @@ export function createQueryClient({ onUnauthorized }: QueryClientOptions = {}): 
   // screen showing its own error.
   const onError = (error: unknown) => {
     if (error instanceof ApiError && error.status === 401) onUnauthorized?.();
+    // A fault in the portal, not the Backend or the network: log it to be found and
+    // fixed. Errors hold code details, never the data being shown.
+    if (!(error instanceof ApiError || error instanceof NetworkError || isAbort(error))) {
+      console.error('[MedNova] Unexpected error loading or saving data:', error);
+    }
   };
   return new QueryClient({
     queryCache: new QueryCache({ onError }),

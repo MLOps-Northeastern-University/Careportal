@@ -1,7 +1,7 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import { config } from '@/config';
 import { getAccessToken } from './accessToken';
-import { ApiError, messageFromErrorBody } from './errors';
+import { ApiError, isAbort, messageFromErrorBody, NetworkError } from './errors';
 import type { paths } from './generated/backend';
 import type { paths as proposedPaths } from './generated/proposed';
 
@@ -15,15 +15,28 @@ const signIn: Middleware = {
 };
 
 /**
+ * Every request goes through here. fetch is looked up on each call rather than
+ * captured at startup, so anything that wraps it later (the fake API in tests and
+ * development, monitoring tools) is used. A request that can't reach the Backend
+ * becomes a NetworkError; a cancelled one stays as it is.
+ */
+async function send(request: Request): Promise<Response> {
+  try {
+    return await globalThis.fetch(request);
+  } catch (error) {
+    if (isAbort(error)) throw error;
+    throw new NetworkError(error);
+  }
+}
+
+/**
  * The one client for the Backend API. Every path, parameter and response is
  * type-checked against the generated contract, so a Backend change that breaks
  * a call fails the build. Feature API modules use it; screens never do.
  */
 export const backend = createClient<paths>({
   baseUrl: config.apiBaseUrl,
-  // Look up fetch on every call instead of capturing it once at startup, so anything that
-  // wraps fetch later (the fake API in tests and development, monitoring tools) is used.
-  fetch: (request) => globalThis.fetch(request),
+  fetch: send,
 });
 backend.use(signIn);
 
@@ -35,7 +48,7 @@ backend.use(signIn);
  */
 export const proposedBackend = createClient<proposedPaths>({
   baseUrl: config.apiBaseUrl,
-  fetch: (request) => globalThis.fetch(request),
+  fetch: send,
 });
 proposedBackend.use(signIn);
 
@@ -47,8 +60,8 @@ interface CallResult<T> {
 
 /**
  * The data of a successful call, or an ApiError carrying the status and the
- * Backend's own message. Network failures are left as they are (a TypeError),
- * so the retry policy can tell them apart.
+ * Backend's own message. Network failures arrive as NetworkError (from send), so
+ * the retry policy and the messages can tell them apart.
  */
 export async function unwrap<T>(call: Promise<CallResult<T>>): Promise<T> {
   const { data, error, response } = await call;
