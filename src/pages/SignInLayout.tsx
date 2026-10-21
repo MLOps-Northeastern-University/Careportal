@@ -147,12 +147,88 @@ const DOSES = [
 const WIDTH = 480;
 const NOW = { x: 404, y: 44 };
 
+// One loop of the recording: draw the day, hold it, fade, start again.
+const DRAW_MS = 9000;
+const HOLD_MS = 3000;
+const FADE_MS = 600;
+const LOOP_MS = DRAW_MS + HOLD_MS + FADE_MS;
+
+const percentAcross = (x: number) => `${(x / WIDTH) * 100}%`;
+
+/**
+ * The day drawing itself as if being recorded: the line runs left to right with
+ * "now" at its tip, and each dose lights up as the line reaches it. Drawn by moving
+ * the elements directly each frame, without re-rendering. With reduced motion (or
+ * no SVG geometry, as in tests) it stays as rendered: the whole day.
+ */
+function useRecording() {
+  const content = useRef<SVGGElement>(null);
+  const line = useRef<SVGPathElement>(null);
+  const reveal = useRef<SVGRectElement>(null);
+  const tip = useRef<SVGGElement>(null);
+  const rest = useRef<SVGLineElement>(null);
+  const nowLabel = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const path = line.current;
+    if (!path || typeof path.getTotalLength !== 'function') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const doses = content.current?.querySelectorAll<SVGLineElement>('[data-dose]') ?? [];
+    const length = path.getTotalLength();
+    path.style.strokeDasharray = `${length}`;
+    let frame = 0;
+    let start: number | undefined;
+
+    const draw = (time: number) => {
+      start ??= time;
+      const t = (time - start) % LOOP_MS;
+      const drawn = Math.min(t / DRAW_MS, 1);
+      const point = path.getPointAtLength(drawn * length);
+
+      path.style.strokeDashoffset = `${length * (1 - drawn)}`;
+      reveal.current?.setAttribute('width', String(point.x));
+      tip.current?.setAttribute('transform', `translate(${point.x} ${point.y})`);
+      rest.current?.setAttribute('x1', String(point.x));
+      rest.current?.setAttribute('y1', String(point.y));
+      rest.current?.setAttribute('y2', String(point.y));
+      if (nowLabel.current) nowLabel.current.style.left = percentAcross(point.x);
+      doses.forEach((dose, i) => {
+        const reached = point.x >= (DOSES[i]?.x ?? 0);
+        dose.style.opacity = reached ? '1' : '0.15';
+      });
+      const fadingOut = t > DRAW_MS + HOLD_MS;
+      if (content.current) {
+        content.current.style.opacity = fadingOut
+          ? String(1 - (t - DRAW_MS - HOLD_MS) / FADE_MS)
+          : '1';
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return { content, line, reveal, tip, rest, nowLabel };
+}
+
 /** A glass card with the shape of a monitored day, showing what the portal is for. */
 function DayGlimpse() {
+  const { content, line, reveal, tip, rest, nowLabel } = useRecording();
+
   return (
     <figure className="max-w-xl rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/12 backdrop-blur-sm">
       <figcaption className="mb-3 flex items-center justify-between text-xs text-white/70">
-        <span className="font-medium text-white/90">An example day</span>
+        <span className="flex items-center gap-2.5">
+          <span className="font-medium text-white/90">An example day</span>
+          <span className="flex items-center gap-1.5 rounded-full bg-white/8 px-2 py-0.5 text-[0.7rem] text-[#8ee6bd] ring-1 ring-white/10">
+            <span className="relative flex size-1.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#8ee6bd] opacity-75 motion-reduce:animate-none" />
+              <span className="relative inline-flex size-1.5 rounded-full bg-[#8ee6bd]" />
+            </span>
+            Recording
+          </span>
+        </span>
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-3 rounded bg-[#8ee6bd]" /> Tremor
@@ -168,62 +244,83 @@ function DayGlimpse() {
             <stop offset="0%" stopColor="#8ee6bd" stopOpacity="0.35" />
             <stop offset="100%" stopColor="#8ee6bd" stopOpacity="0" />
           </linearGradient>
+          {/* Shows the shading only up to where the line has been drawn. */}
+          <clipPath id="glimpse-reveal">
+            <rect ref={reveal} x="0" y="0" width={NOW.x} height="100" />
+          </clipPath>
         </defs>
         {[25, 50, 75].map((y) => (
           <line key={y} x1="0" x2="480" y1={y} y2={y} stroke="#fff" strokeOpacity="0.08" />
         ))}
-        {DOSES.map(({ x }) => (
-          <line
-            key={x}
-            x1={x}
-            x2={x}
-            y1="6"
-            y2="96"
-            stroke="#f5b544"
-            strokeWidth="2"
-            strokeLinecap="round"
+        <g ref={content}>
+          {DOSES.map(({ x }) => (
+            <line
+              key={x}
+              data-dose
+              x1={x}
+              x2={x}
+              y1="6"
+              y2="96"
+              stroke="#f5b544"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="transition-opacity duration-500"
+            />
+          ))}
+          <path
+            d={`${DAY_LINE}L404 100L0 100Z`}
+            fill="url(#glimpse-fill)"
+            clipPath="url(#glimpse-reveal)"
           />
-        ))}
-        <path d={`${DAY_LINE}L404 100L0 100Z`} fill="url(#glimpse-fill)" />
-        <path
-          d={DAY_LINE}
-          fill="none"
-          stroke="#8ee6bd"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* The rest of the day, still to come. */}
-        <line
-          x1={NOW.x}
-          x2="480"
-          y1={NOW.y}
-          y2={NOW.y}
-          stroke="#fff"
-          strokeOpacity="0.25"
-          strokeDasharray="3 5"
-        />
-        <circle
-          cx={NOW.x}
-          cy={NOW.y}
-          r="9"
-          fill="#8ee6bd"
-          className="origin-center animate-ping [transform-box:fill-box] motion-reduce:animate-none"
-          opacity="0.5"
-        />
-        <circle cx={NOW.x} cy={NOW.y} r="4.5" fill="#fff" />
+          <path
+            ref={line}
+            d={DAY_LINE}
+            fill="none"
+            stroke="#8ee6bd"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {/* The rest of the day, still to come. */}
+          <line
+            ref={rest}
+            x1={NOW.x}
+            x2="480"
+            y1={NOW.y}
+            y2={NOW.y}
+            stroke="#fff"
+            strokeOpacity="0.25"
+            strokeDasharray="3 5"
+          />
+          <g ref={tip} transform={`translate(${NOW.x} ${NOW.y})`}>
+            <circle
+              r="9"
+              fill="#8ee6bd"
+              className="origin-center animate-ping [transform-box:fill-box] motion-reduce:animate-none"
+              opacity="0.5"
+            />
+            <circle r="4.5" fill="#fff" />
+          </g>
+        </g>
       </svg>
-      {/* Each label under its own mark. */}
+      {/* Each label under its own mark; "Now" rides along with the line. */}
       <div className="relative mt-2 h-4 text-[0.7rem] text-white/55 tabular-nums">
-        {[...DOSES, { x: NOW.x, label: 'Now' }].map(({ x, label }) => (
+        {DOSES.map(({ x, label }) => (
           <span
             key={label}
             className="absolute -translate-x-1/2"
-            style={{ left: `${(x / WIDTH) * 100}%` }}
+            style={{ left: percentAcross(x) }}
           >
             {label}
           </span>
         ))}
+        <span
+          ref={nowLabel}
+          className="absolute -translate-x-1/2 font-medium text-[#8ee6bd]"
+          style={{ left: percentAcross(NOW.x) }}
+        >
+          Now
+        </span>
       </div>
     </figure>
   );
