@@ -47,7 +47,7 @@ function NavItems({ items }: { items: NavItem[] }) {
 
   return (
     <SidebarMenu>
-      {items.map(({ to, label, icon: Icon }) => {
+      {items.map(({ to, label, icon: Icon, badge: Badge }) => {
         const current = isCurrent(pathname, to);
         return (
           <SidebarMenuItem key={to}>
@@ -62,6 +62,7 @@ function NavItems({ items }: { items: NavItem[] }) {
                 <span>{label}</span>
               </Link>
             </SidebarMenuButton>
+            {Badge && <Badge />}
           </SidebarMenuItem>
         );
       })}

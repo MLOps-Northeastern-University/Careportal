@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
  * On phones it shows one at a time: the list, or the patient with a way back.
  */
 export function PatientsLayout() {
-  const match = useMatch('/patients/:patientId');
+  // Also on a patient's own sub-pages, like their messages.
+  const match = useMatch({ path: '/patients/:patientId', end: false });
   const selectedId = match?.params.patientId;
 
   return (

@@ -71,7 +71,7 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Record clinician rating | The doctor's in-clinic ratings (tremor, dyskinesia, ON/OFF state) with the time of rating | `POST /v1/staff/patients/{id}/ratings` |
 | Visit summary | A one-page summary for the next visit, built from the data above (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
 | Edit patient and care plan | Correct contact details. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
-| Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/requests`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
+| Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
 | End monitoring | Close the monitoring window early | `POST /v1/staff/patients/{id}/end-monitoring` |
 
 ### Phase 3: admin area

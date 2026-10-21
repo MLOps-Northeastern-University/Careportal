@@ -80,3 +80,19 @@ The full definitions, with every field, are in **[proposed.json](proposed.json)*
 - **Errors.** 404 with a message for an unknown patient, a patient who hasn't enrolled, or a day without data. 422 in FastAPI's format for bad parameters.
 
 The summary's numbers should come from the same rules as the list's `flag` (item 1), so a patient flagged "Off time up 1.3 h a day" shows +1.3 h on their page.
+
+## 5. Messages and check-in requests
+
+**Endpoints:** in [proposed.json](proposed.json), faked in `src/features/messages/mocks/`.
+
+| Endpoint | Does |
+|---|---|
+| `GET /v1/staff/inbox` | Every patient with messages: name, unread count and the last message. Unread first, then most recent. |
+| `GET /v1/staff/patients/{id}/messages` | The conversation, oldest first, and `can_message`: false before enrollment and after monitoring ends. |
+| `POST /v1/staff/patients/{id}/messages` | Send `{ "body": "…" }` (1 to 1000 characters). 409 if the patient can't receive messages. |
+| `POST /v1/staff/patients/{id}/messages/read` | Mark the patient's messages read by the care team. Separate from the `GET`, so reading the list has no side effects. |
+| `POST /v1/staff/patients/{id}/check-in-requests` | Ask the patient to answer a check-in now. 409 while one is still waiting. |
+
+A message is `{ id, sender: "patient" | "staff", sender_name, kind: "text" | "check_in_request", body, sent_at, answered_at }`. Check-in requests sit in the same conversation, so the care team sees what was asked and when it was answered. The app side (`/v1/me/messages`) would mirror these for patients.
+
+Until the Backend can push, the portal checks for new messages every minute while the inbox or a conversation is open.

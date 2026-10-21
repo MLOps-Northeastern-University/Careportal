@@ -10,16 +10,28 @@
       "get": {
         "summary": "Headline monitoring numbers for one patient",
         "operationId": "getMonitoringSummary",
-        "parameters": [{ "$ref": "#/components/parameters/PatientId" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Averages over the last `period_days` days of monitoring.",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/MonitoringSummary" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringSummary"
+                }
+              }
             }
           },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "422": { "$ref": "#/components/responses/ValidationFailed" }
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
         }
       }
     },
@@ -28,24 +40,37 @@
         "summary": "Symptoms, doses and check-ins through one day",
         "operationId": "getMonitoringDay",
         "parameters": [
-          { "$ref": "#/components/parameters/PatientId" },
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
           {
             "name": "day",
             "in": "path",
             "required": true,
             "description": "A date in the patient's own time zone.",
-            "schema": { "type": "string", "format": "date" }
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "The day so far, or all of it once it's over.",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/MonitoringDay" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringDay"
+                }
+              }
             }
           },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "422": { "$ref": "#/components/responses/ValidationFailed" }
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
         }
       }
     },
@@ -54,18 +79,30 @@
         "summary": "Daily OFF and dyskinesia time over the monitoring period",
         "operationId": "getMonitoringTrend",
         "parameters": [
-          { "$ref": "#/components/parameters/PatientId" },
-          { "$ref": "#/components/parameters/Days" }
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "$ref": "#/components/parameters/Days"
+          }
         ],
         "responses": {
           "200": {
             "description": "One entry per day of monitoring, oldest first.",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/MonitoringTrend" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringTrend"
+                }
+              }
             }
           },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "422": { "$ref": "#/components/responses/ValidationFailed" }
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
         }
       }
     },
@@ -74,18 +111,192 @@
         "summary": "Average symptoms in the hours around a levodopa dose",
         "operationId": "getDoseResponse",
         "parameters": [
-          { "$ref": "#/components/parameters/PatientId" },
-          { "$ref": "#/components/parameters/Days" }
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "$ref": "#/components/parameters/Days"
+          }
         ],
         "responses": {
           "200": {
             "description": "The average curve over the last `period_days` days, and over the first week for comparison.",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/DoseResponse" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoseResponse"
+                }
+              }
             }
           },
-          "404": { "$ref": "#/components/responses/NotFound" },
-          "422": { "$ref": "#/components/responses/ValidationFailed" }
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/inbox": {
+      "get": {
+        "summary": "Conversations with patients, those waiting for an answer first",
+        "operationId": "getInbox",
+        "responses": {
+          "200": {
+            "description": "Every patient with messages, unread first, then the most recent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/messages": {
+      "get": {
+        "summary": "The conversation with one patient",
+        "operationId": "getMessages",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageThread"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      },
+      "post": {
+        "summary": "Send the patient a message",
+        "operationId": "sendMessage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The message as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The patient hasn't enrolled, or monitoring has ended, so the app can't receive it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/messages/read": {
+      "post": {
+        "summary": "Mark the patient's messages as read by the care team",
+        "operationId": "markMessagesRead",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nothing left unread.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/check-in-requests": {
+      "post": {
+        "summary": "Ask the patient to answer a check-in now",
+        "operationId": "requestCheckIn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The request, as it appears in the conversation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Not enrolled, monitoring has ended, or a check-in is already waiting for an answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
         }
       }
     }
@@ -96,34 +307,53 @@
         "name": "patient_id",
         "in": "path",
         "required": true,
-        "schema": { "type": "string", "format": "uuid" }
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
       },
       "Days": {
         "name": "days",
         "in": "query",
         "required": false,
         "description": "How many of the most recent days to cover.",
-        "schema": { "type": "integer", "minimum": 1, "maximum": 90 }
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        }
       }
     },
     "responses": {
       "NotFound": {
         "description": "No such patient, the patient hasn't started monitoring, or no data for that day.",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/ErrorDetail" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            }
+          }
         }
       },
       "ValidationFailed": {
         "description": "Invalid parameters, in FastAPI's format.",
         "content": {
-          "application/json": { "schema": { "$ref": "#/components/schemas/HTTPValidationError" } }
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
         }
       }
     },
     "schemas": {
       "ErrorDetail": {
         "type": "object",
-        "properties": { "detail": { "type": "string" } },
+        "properties": {
+          "detail": {
+            "type": "string"
+          }
+        },
         "required": ["detail"]
       },
       "HTTPValidationError": {
@@ -136,10 +366,23 @@
               "properties": {
                 "loc": {
                   "type": "array",
-                  "items": { "anyOf": [{ "type": "string" }, { "type": "integer" }] }
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ]
+                  }
                 },
-                "msg": { "type": "string" },
-                "type": { "type": "string" }
+                "msg": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
               },
               "required": ["loc", "msg", "type"]
             }
@@ -178,8 +421,14 @@
             "maximum": 1,
             "description": "Share of waking hours (06:00 to 23:00) the watch was worn."
           },
-          "watch_wrist": { "type": ["string", "null"], "enum": ["left", "right", null] },
-          "last_synced_at": { "type": ["string", "null"], "format": "date-time" },
+          "watch_wrist": {
+            "type": ["string", "null"],
+            "enum": ["left", "right", null]
+          },
+          "last_synced_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
           "timezone": {
             "type": "string",
             "description": "The patient's IANA time zone, e.g. America/New_York. Days and dose times are in it."
@@ -213,7 +462,10 @@
         "type": "object",
         "description": "The model's estimate for one interval while the watch was worn. Intervals without the watch are left out.",
         "properties": {
-          "start": { "type": "string", "format": "date-time" },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
           "tremor": {
             "type": "number",
             "minimum": 0,
@@ -266,16 +518,27 @@
         "type": "object",
         "description": "A short symptom question the app asked the patient.",
         "properties": {
-          "requested_at": { "type": "string", "format": "date-time" },
-          "answered_at": { "type": ["string", "null"], "format": "date-time" }
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answered_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
         },
         "required": ["requested_at", "answered_at"]
       },
       "MonitoringDay": {
         "type": "object",
         "properties": {
-          "day": { "type": "string", "format": "date" },
-          "timezone": { "type": "string" },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
           "interval_minutes": {
             "type": "integer",
             "description": "Length of each symptom interval (10)."
@@ -286,10 +549,22 @@
           },
           "symptoms": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/SymptomInterval" }
+            "items": {
+              "$ref": "#/components/schemas/SymptomInterval"
+            }
           },
-          "doses": { "type": "array", "items": { "$ref": "#/components/schemas/DoseEvent" } },
-          "check_ins": { "type": "array", "items": { "$ref": "#/components/schemas/CheckIn" } },
+          "doses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoseEvent"
+            }
+          },
+          "check_ins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckIn"
+            }
+          },
           "complete": {
             "type": "boolean",
             "description": "False while the day is still going, or the watch hasn't synced all of it."
@@ -309,22 +584,40 @@
       "TrendDay": {
         "type": "object",
         "properties": {
-          "day": { "type": "string", "format": "date" },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
           "off_hours": {
             "type": ["number", "null"],
             "description": "Null when the watch was worn too little to tell."
           },
-          "dyskinesia_hours": { "type": ["number", "null"] },
-          "wear_time": { "type": "number", "minimum": 0, "maximum": 1 }
+          "dyskinesia_hours": {
+            "type": ["number", "null"]
+          },
+          "wear_time": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         },
         "required": ["day", "off_hours", "dyskinesia_hours", "wear_time"]
       },
       "MonitoringTrend": {
         "type": "object",
         "properties": {
-          "timezone": { "type": "string" },
-          "off_hours_baseline": { "type": ["number", "null"] },
-          "days": { "type": "array", "items": { "$ref": "#/components/schemas/TrendDay" } }
+          "timezone": {
+            "type": "string"
+          },
+          "off_hours_baseline": {
+            "type": ["number", "null"]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrendDay"
+            }
+          }
         },
         "required": ["timezone", "off_hours_baseline", "days"]
       },
@@ -335,9 +628,15 @@
             "type": "integer",
             "description": "Minutes from the dose: negative before it."
           },
-          "tremor": { "type": "number" },
-          "tremor_low": { "type": "number" },
-          "tremor_high": { "type": "number" }
+          "tremor": {
+            "type": "number"
+          },
+          "tremor_low": {
+            "type": "number"
+          },
+          "tremor_high": {
+            "type": "number"
+          }
         },
         "required": ["minutes", "tremor", "tremor_low", "tremor_high"]
       },
@@ -348,17 +647,27 @@
             "type": ["string", "null"],
             "description": "The levodopa medicine the doses are of. Null with no levodopa prescribed."
           },
-          "period_days": { "type": "integer" },
-          "doses_counted": { "type": "integer" },
-          "off_threshold": { "type": "number" },
+          "period_days": {
+            "type": "integer"
+          },
+          "doses_counted": {
+            "type": "integer"
+          },
+          "off_threshold": {
+            "type": "number"
+          },
           "points": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/DoseResponsePoint" }
+            "items": {
+              "$ref": "#/components/schemas/DoseResponsePoint"
+            }
           },
           "baseline_points": {
             "type": ["array", "null"],
             "description": "The same curve over the first 7 days, for comparison. Null until a week has passed.",
-            "items": { "$ref": "#/components/schemas/DoseResponsePoint" }
+            "items": {
+              "$ref": "#/components/schemas/DoseResponsePoint"
+            }
           }
         },
         "required": [
@@ -369,6 +678,116 @@
           "points",
           "baseline_points"
         ]
+      },
+      "Message": {
+        "type": "object",
+        "description": "One entry in a conversation: a text message, or a check-in the care team asked for.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sender": {
+            "type": "string",
+            "enum": ["patient", "staff"]
+          },
+          "sender_name": {
+            "type": "string",
+            "description": "The patient's or staff member's name, as it was when sent."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["text", "check_in_request"]
+          },
+          "body": {
+            "type": ["string", "null"],
+            "description": "Null for a check-in request."
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answered_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "For a check-in request: when the patient answered it. Null until then, and for text."
+          }
+        },
+        "required": ["id", "sender", "sender_name", "kind", "body", "sent_at", "answered_at"]
+      },
+      "NewMessage": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": ["body"]
+      },
+      "MessageThread": {
+        "type": "object",
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "can_message": {
+            "type": "boolean",
+            "description": "False before the patient enrolls and after monitoring ends: the app can't receive messages."
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
+          }
+        },
+        "required": ["patient_id", "can_message", "messages"]
+      },
+      "ConversationSummary": {
+        "type": "object",
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patient_name": {
+            "type": "string"
+          },
+          "unread_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Patient messages the care team hasn't read."
+          },
+          "last_message": {
+            "$ref": "#/components/schemas/Message"
+          }
+        },
+        "required": ["patient_id", "patient_name", "unread_count", "last_message"]
+      },
+      "Inbox": {
+        "type": "object",
+        "properties": {
+          "conversations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationSummary"
+            }
+          }
+        },
+        "required": ["conversations"]
+      },
+      "MessagesRead": {
+        "type": "object",
+        "properties": {
+          "unread_count": {
+            "type": "integer",
+            "const": 0
+          }
+        },
+        "required": ["unread_count"]
       }
     }
   }

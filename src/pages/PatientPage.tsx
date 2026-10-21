@@ -1,3 +1,4 @@
+import { MessageSquareIcon } from 'lucide-react';
 import { useId } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '@/api/errors';
@@ -67,6 +68,16 @@ function PatientView({ patient }: { patient: PatientDetail }) {
         patient={patient}
         now={now}
         headingId={headingId}
+        actions={
+          enrolled && (
+            <Button asChild variant="outline">
+              <Link to={`/patients/${patient.id}/messages`}>
+                <MessageSquareIcon aria-hidden="true" data-icon="inline-start" />
+                Messages
+              </Link>
+            </Button>
+          )
+        }
         badges={
           <WatchBadges
             patientId={patient.id}
