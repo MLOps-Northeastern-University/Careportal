@@ -1,6 +1,6 @@
-import { MessageSquareIcon, SlidersHorizontalIcon } from 'lucide-react';
-import { useId } from 'react';
-import { Link, useParams } from 'react-router';
+import { ClipboardPlusIcon, MessageSquareIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { useEffect, useId } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 import { ApiError } from '@/api/errors';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
@@ -14,7 +14,9 @@ import {
   usePatient,
   type PatientDetail,
 } from '@/features/patients';
+import { useSignedInUser } from '@/features/auth';
 import { MonitoringSection, WatchBadges } from '@/features/monitoring';
+import { LastVisitSummary, NotesSection, VisitsSection } from '@/features/visits';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useNow } from '@/hooks/use-now';
 import { userFacingMessage } from '@/lib/errors';
@@ -59,8 +61,15 @@ export function PatientPage() {
 function PatientView({ patient }: { patient: PatientDetail }) {
   const now = useNow();
   const headingId = useId();
+  const user = useSignedInUser();
+  const { hash } = useLocation();
   // Patients who haven't enrolled have no watch yet, so there's nothing to ask for.
   const enrolled = patient.status !== 'pending';
+
+  // Arriving at #visits or #notes (e.g. after recording a visit), go to that section.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' });
+  }, [hash]);
 
   return (
     <article aria-labelledby={headingId} className="space-y-6">
@@ -70,6 +79,14 @@ function PatientView({ patient }: { patient: PatientDetail }) {
         headingId={headingId}
         actions={
           <>
+            {user.role === 'doctor' && (
+              <Button asChild>
+                <Link to={`/patients/${patient.id}/visits/new`}>
+                  <ClipboardPlusIcon aria-hidden="true" data-icon="inline-start" />
+                  Record visit
+                </Link>
+              </Button>
+            )}
             {enrolled && (
               <Button asChild variant="outline">
                 <Link to={`/patients/${patient.id}/messages`}>
@@ -95,16 +112,41 @@ function PatientView({ patient }: { patient: PatientDetail }) {
           />
         }
       />
+      <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {[
+          ...(enrolled ? [['monitoring', 'Monitoring']] : []),
+          ['visits', 'Visits'],
+          ['notes', 'Notes'],
+          ['medicines', 'Medicines'],
+        ].map(([id, label]) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className="rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
       <Separator />
       <PatientFacts patient={patient} now={now} />
+      <LastVisitSummary patientId={patient.id} now={now} />
       <Separator />
       {enrolled && (
         <>
-          <MonitoringSection patientId={patient.id} now={now} />
+          <div id="monitoring" className="scroll-mt-6">
+            <MonitoringSection patientId={patient.id} now={now} />
+          </div>
           <Separator />
         </>
       )}
-      <PrescriptionSection patient={patient} />
+      <VisitsSection patientId={patient.id} now={now} />
+      <Separator />
+      <NotesSection patientId={patient.id} now={now} />
+      <Separator />
+      <div id="medicines" className="scroll-mt-6">
+        <PrescriptionSection patient={patient} />
+      </div>
     </article>
   );
 }

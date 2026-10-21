@@ -76,7 +76,10 @@ export type AuditAction =
   | 'staff.updated'
   | 'model.rollout'
   | 'model.rollback'
-  | 'settings.replaced';
+  | 'settings.replaced'
+  | 'visit.recorded'
+  | 'note.signed'
+  | 'note.addendum';
 
 /** Every action, as admins read it. Unknown ones (added by the Backend later) show their id. */
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
@@ -94,6 +97,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'model.rollout': 'Rolled out a model',
   'model.rollback': 'Rolled back a model',
   'settings.replaced': 'Changed clinic settings',
+  'visit.recorded': 'Recorded a visit',
+  'note.signed': 'Signed a note',
+  'note.addendum': 'Added to a note',
 };
 
 export function describeAction(action: string): string {

@@ -5,3 +5,5 @@
 export { MonitoringSection } from './components/MonitoringSection';
 export { WatchBadges } from './components/WatchBadges';
 export { monitoringKeys } from './api/queries';
+export { useWatchEstimateAt, type WatchEstimate } from './api/useWatchEstimateAt';
+export { minutesIntoDay } from './model/days';

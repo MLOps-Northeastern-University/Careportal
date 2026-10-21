@@ -915,6 +915,325 @@
           }
         }
       }
+    },
+    "/v1/staff/patients/{patient_id}/visits": {
+      "get": {
+        "summary": "The patient's clinic and video visits, newest first",
+        "operationId": "listVisits",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every recorded visit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitList"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      },
+      "post": {
+        "summary": "Record a visit: the clinician ratings and checks from one consultation",
+        "description": "Doctors only. Saved under the signed-in clinician and recorded in the audit log. A recorded visit is not edited; corrections go in a note.",
+        "operationId": "recordVisit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The visit as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visit"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only doctors can record clinical ratings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/notes": {
+      "get": {
+        "summary": "The care team's notes about the patient, newest first",
+        "operationId": "listNotes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed notes, and the signed-in clinician’s own drafts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteList"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      },
+      "post": {
+        "summary": "Write a note, as a draft or signed straight away",
+        "operationId": "createNote",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The note as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/notes/{note_id}": {
+      "patch": {
+        "summary": "Change or sign a draft",
+        "description": "Only the author, and only while it is a draft. Once signed a note is never changed; add an addendum instead.",
+        "operationId": "updateNote",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The note as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the author can change a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "This note is signed. Add an addendum instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Throw away a draft",
+        "operationId": "deleteNote",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "403": {
+            "description": "Only the author can delete a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Signed notes are kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/notes/{note_id}/addenda": {
+      "post": {
+        "summary": "Add an addendum to a signed note",
+        "operationId": "addAddendum",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddendumInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The note with its addenda.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Drafts are edited, not added to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1623,7 +1942,10 @@
           "staff.updated",
           "model.rollout",
           "model.rollback",
-          "settings.replaced"
+          "settings.replaced",
+          "visit.recorded",
+          "note.signed",
+          "note.addendum"
         ]
       },
       "AuditEntry": {
@@ -1838,6 +2160,716 @@
           }
         },
         "required": ["clinic_name", "default_monitoring_days", "default_alert_thresholds"]
+      },
+      "BloodPressure": {
+        "type": "object",
+        "properties": {
+          "systolic": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 260
+          },
+          "diastolic": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 160
+          }
+        },
+        "required": ["systolic", "diastolic"]
+      },
+      "VisitInput": {
+        "type": "object",
+        "properties": {
+          "visited_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setting": {
+            "type": "string",
+            "enum": ["clinic", "video"]
+          },
+          "medication_state": {
+            "type": "string",
+            "enum": ["on", "off"],
+            "description": "ON or OFF during the exam."
+          },
+          "last_dose_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "The last levodopa dose before the exam."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updrs_part3_total": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 132,
+                "description": "MDS-UPDRS Part III (motor examination) total."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rest_tremor_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4,
+                "description": "MDS-UPDRS 3.17, rest tremor amplitude, most affected limb. Compared with the watch."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dyskinesia_during_exam": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["none", "present", "interfered"],
+                "description": "From Part III: whether dyskinesia was present, and whether it interfered with the ratings."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "off_hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "description": "From Part IV: time spent OFF, as hours a day."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dyskinesia_hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "description": "From Part IV: time with dyskinesia, as hours a day."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hoehn_yahr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [1, 1.5, 2, 2.5, 3, 4, 5],
+                "description": "Modified Hoehn and Yahr stage."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falls_since_last_visit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freezing_of_gait": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bp_lying": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "systolic": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 260
+                  },
+                  "diastolic": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 160
+                  }
+                },
+                "required": ["systolic", "diastolic"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bp_standing": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "systolic": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 260
+                  },
+                  "diastolic": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 160
+                  }
+                },
+                "required": ["systolic", "diastolic"],
+                "description": "After 3 minutes standing."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "screening": {
+            "type": "object",
+            "description": "What was asked about, after the AAN Parkinson disease quality measures.",
+            "properties": {
+              "mood": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "psychosis": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "impulse_control": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "sleep": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "cognition": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              }
+            },
+            "required": ["mood", "psychosis", "impulse_control", "sleep", "cognition"]
+          },
+          "moca_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30,
+                "description": "Montreal Cognitive Assessment, if done."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exercise_advised": {
+            "type": "boolean"
+          },
+          "referrals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["physiotherapy", "occupational_therapy", "speech_therapy"]
+            },
+            "uniqueItems": true
+          },
+          "plan": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "next_visit_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "visited_at",
+          "setting",
+          "medication_state",
+          "last_dose_at",
+          "updrs_part3_total",
+          "rest_tremor_score",
+          "dyskinesia_during_exam",
+          "off_hours_per_day",
+          "dyskinesia_hours_per_day",
+          "hoehn_yahr",
+          "falls_since_last_visit",
+          "freezing_of_gait",
+          "bp_lying",
+          "bp_standing",
+          "screening",
+          "moca_score",
+          "exercise_advised",
+          "referrals",
+          "plan",
+          "next_visit_on"
+        ]
+      },
+      "Visit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "visited_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setting": {
+            "type": "string",
+            "enum": ["clinic", "video"]
+          },
+          "medication_state": {
+            "type": "string",
+            "enum": ["on", "off"],
+            "description": "ON or OFF during the exam."
+          },
+          "last_dose_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "The last levodopa dose before the exam."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updrs_part3_total": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 132,
+                "description": "MDS-UPDRS Part III (motor examination) total."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rest_tremor_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4,
+                "description": "MDS-UPDRS 3.17, rest tremor amplitude, most affected limb. Compared with the watch."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dyskinesia_during_exam": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["none", "present", "interfered"],
+                "description": "From Part III: whether dyskinesia was present, and whether it interfered with the ratings."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "off_hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "description": "From Part IV: time spent OFF, as hours a day."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dyskinesia_hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "description": "From Part IV: time with dyskinesia, as hours a day."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hoehn_yahr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [1, 1.5, 2, 2.5, 3, 4, 5],
+                "description": "Modified Hoehn and Yahr stage."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falls_since_last_visit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freezing_of_gait": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bp_lying": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "systolic": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 260
+                  },
+                  "diastolic": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 160
+                  }
+                },
+                "required": ["systolic", "diastolic"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bp_standing": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "systolic": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 260
+                  },
+                  "diastolic": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 160
+                  }
+                },
+                "required": ["systolic", "diastolic"],
+                "description": "After 3 minutes standing."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "screening": {
+            "type": "object",
+            "description": "What was asked about, after the AAN Parkinson disease quality measures.",
+            "properties": {
+              "mood": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "psychosis": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "impulse_control": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "sleep": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "cognition": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              }
+            },
+            "required": ["mood", "psychosis", "impulse_control", "sleep", "cognition"]
+          },
+          "moca_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30,
+                "description": "Montreal Cognitive Assessment, if done."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exercise_advised": {
+            "type": "boolean"
+          },
+          "referrals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["physiotherapy", "occupational_therapy", "speech_therapy"]
+            },
+            "uniqueItems": true
+          },
+          "plan": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "next_visit_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clinician_name": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "visited_at",
+          "setting",
+          "medication_state",
+          "last_dose_at",
+          "updrs_part3_total",
+          "rest_tremor_score",
+          "dyskinesia_during_exam",
+          "off_hours_per_day",
+          "dyskinesia_hours_per_day",
+          "hoehn_yahr",
+          "falls_since_last_visit",
+          "freezing_of_gait",
+          "bp_lying",
+          "bp_standing",
+          "screening",
+          "moca_score",
+          "exercise_advised",
+          "referrals",
+          "plan",
+          "next_visit_on",
+          "clinician_name",
+          "recorded_at"
+        ]
+      },
+      "VisitList": {
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Visit"
+            }
+          }
+        },
+        "required": ["visits"]
+      },
+      "Addendum": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["id", "body", "author_name", "created_at"]
+      },
+      "Note": {
+        "type": "object",
+        "description": "Care team only: never shown to the patient and never used to train models.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["visit", "phone", "general"]
+          },
+          "body": {
+            "type": "string"
+          },
+          "author_uid": {
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "author_role": {
+            "type": "string",
+            "enum": ["nurse", "doctor"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "signed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "Null for a draft."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addenda": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Addendum"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "body",
+          "author_uid",
+          "author_name",
+          "author_role",
+          "created_at",
+          "updated_at",
+          "signed_at",
+          "addenda"
+        ]
+      },
+      "NoteList": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            }
+          }
+        },
+        "required": ["notes"]
+      },
+      "NoteInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["visit", "phone", "general"]
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          },
+          "sign": {
+            "type": "boolean",
+            "description": "True to sign straight away; false keeps it as a draft."
+          }
+        },
+        "required": ["kind", "body", "sign"]
+      },
+      "NoteUpdate": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          },
+          "sign": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "minProperties": 1
+      },
+      "AddendumInput": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": ["body"]
       }
     }
   }

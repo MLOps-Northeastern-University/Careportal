@@ -1,0 +1,140 @@
+/**
+ * A visit: what a clinician rates and checks in one consultation, in clinic or by
+ * video. The portal's own types; the Backend's shapes stay in ../api.
+ *
+ * Built from the MDS-UPDRS (Goetz et al., 2008) and the AAN Parkinson disease
+ * quality measures (2020). The MDS-UPDRS is © the International Parkinson and
+ * Movement Disorder Society: the portal records scores, not its item wording.
+ */
+
+export type VisitSetting = 'clinic' | 'video';
+export type MedicationState = 'on' | 'off';
+export type DyskinesiaDuringExam = 'none' | 'present' | 'interfered';
+export type Concern = 'not_asked' | 'no_concern' | 'concern';
+export type Referral = 'physiotherapy' | 'occupational_therapy' | 'speech_therapy';
+export type ScreeningTopic = 'mood' | 'psychosis' | 'impulse_control' | 'sleep' | 'cognition';
+
+export interface BloodPressure {
+  systolic: number;
+  diastolic: number;
+}
+
+export interface VisitInput {
+  visitedAt: Date;
+  setting: VisitSetting;
+  medicationState: MedicationState;
+  lastDoseAt: Date | null;
+  updrsPart3Total: number | null;
+  restTremorScore: number | null;
+  dyskinesiaDuringExam: DyskinesiaDuringExam | null;
+  offHoursPerDay: number | null;
+  dyskinesiaHoursPerDay: number | null;
+  hoehnYahr: number | null;
+  fallsSinceLastVisit: number | null;
+  freezingOfGait: boolean | null;
+  bpLying: BloodPressure | null;
+  bpStanding: BloodPressure | null;
+  screening: Record<ScreeningTopic, Concern>;
+  mocaScore: number | null;
+  exerciseAdvised: boolean;
+  referrals: Referral[];
+  plan: string;
+  nextVisitOn: string | null;
+}
+
+export interface Visit extends VisitInput {
+  id: string;
+  clinicianName: string;
+  recordedAt: Date;
+}
+
+export const SETTING_LABELS: Record<VisitSetting, string> = {
+  clinic: 'In clinic',
+  video: 'Video',
+};
+
+export const MEDICATION_STATE_LABELS: Record<MedicationState, string> = {
+  on: 'ON',
+  off: 'OFF',
+};
+
+/** MDS-UPDRS rating words, 0 to 4. */
+export const RATING_WORDS = ['Normal', 'Slight', 'Mild', 'Moderate', 'Severe'] as const;
+
+export const DYSKINESIA_LABELS: Record<DyskinesiaDuringExam, string> = {
+  none: 'None',
+  present: 'Present',
+  interfered: 'Interfered with ratings',
+};
+
+/** Modified Hoehn and Yahr stages, with what each means in a few words. */
+export const HOEHN_YAHR_STAGES: { value: number; label: string }[] = [
+  { value: 1, label: '1 · One side only' },
+  { value: 1.5, label: '1.5 · One side and the trunk' },
+  { value: 2, label: '2 · Both sides, balance intact' },
+  { value: 2.5, label: '2.5 · Both sides, recovers on pull test' },
+  { value: 3, label: '3 · Balance impaired, independent' },
+  { value: 4, label: '4 · Severe disability, can stand and walk' },
+  { value: 5, label: '5 · Wheelchair or bed unless helped' },
+];
+
+/** What a clinician should ask about each year (AAN 2020), in the order asked. */
+export const SCREENING_TOPICS: { key: ScreeningTopic; label: string; short: string }[] = [
+  { key: 'mood', label: 'Mood: depression, anxiety, apathy', short: 'Mood' },
+  { key: 'psychosis', label: 'Hallucinations or psychosis', short: 'Hallucinations' },
+  {
+    key: 'impulse_control',
+    label: 'Impulse control (gambling, spending, eating)',
+    short: 'Impulse control',
+  },
+  { key: 'sleep', label: 'Sleep, including acting out dreams', short: 'Sleep' },
+  { key: 'cognition', label: 'Memory and thinking', short: 'Memory' },
+];
+
+export const CONCERN_LABELS: Record<Concern, string> = {
+  not_asked: 'Not asked',
+  no_concern: 'No concerns',
+  concern: 'Concern',
+};
+
+export const REFERRAL_LABELS: Record<Referral, string> = {
+  physiotherapy: 'Physiotherapy',
+  occupational_therapy: 'Occupational therapy',
+  speech_therapy: 'Speech and language therapy',
+};
+
+/** The consensus definition: a fall of 20 systolic or 10 diastolic within 3 minutes of standing. */
+export const ORTHOSTATIC_DROP = { systolic: 20, diastolic: 10 } as const;
+
+export interface OrthostaticResult {
+  systolicDrop: number;
+  diastolicDrop: number;
+  orthostatic: boolean;
+}
+
+/** The blood pressure drop on standing, or null without both readings. */
+export function orthostaticDrop(
+  lying: BloodPressure | null,
+  standing: BloodPressure | null,
+): OrthostaticResult | null {
+  if (!lying || !standing) return null;
+  const systolicDrop = lying.systolic - standing.systolic;
+  const diastolicDrop = lying.diastolic - standing.diastolic;
+  return {
+    systolicDrop,
+    diastolicDrop,
+    orthostatic:
+      systolicDrop >= ORTHOSTATIC_DROP.systolic || diastolicDrop >= ORTHOSTATIC_DROP.diastolic,
+  };
+}
+
+/** "32 OFF": the Part III total with the medication state it was taken in. */
+export function describeMotorScore(visit: Pick<Visit, 'updrsPart3Total' | 'medicationState'>) {
+  if (visit.updrsPart3Total === null) return null;
+  return `${visit.updrsPart3Total} ${MEDICATION_STATE_LABELS[visit.medicationState]}`;
+}
+
+/** Concerns raised at the visit, by short topic name: "Sleep", "Mood". */
+export function concernsRaised(visit: Pick<Visit, 'screening'>): string[] {
+  return SCREENING_TOPICS.filter((t) => visit.screening[t.key] === 'concern').map((t) => t.short);
+}

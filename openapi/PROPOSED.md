@@ -130,3 +130,30 @@ The watch wrist moves from enrollment into the care plan, so a summary's `watch_
 Every write here, and every patient view, write or message in the staff endpoints, adds an audit entry (`AuditAction` lists them). Patient assignment (which clinicians see which patients) isn't proposed yet: today every clinician sees every patient, as in the Backend.
 
 The models endpoints read from the model registry and monitoring in the MLModel repo; the portal only shows their state and starts rollouts.
+
+## 8. Visits and clinician notes
+
+**Endpoints:** in [proposed.json](proposed.json), faked in `src/features/visits/mocks/`. Any clinician can read; only doctors record visits.
+
+| Endpoint | Does |
+|---|---|
+| `GET /v1/staff/patients/{id}/visits` | Every visit, newest first, with the clinician who recorded it. |
+| `POST /v1/staff/patients/{id}/visits` | Record a visit (`VisitInput`). Doctors only: 403 "Only doctors can record clinical ratings." Only `visited_at`, `setting` and `medication_state` are required; the rest can be left out when not assessed. 201. |
+| `GET /v1/staff/patients/{id}/notes` | Signed notes, plus the caller's own drafts, newest first. |
+| `POST /v1/staff/patients/{id}/notes` | Write a note (`kind` visit, phone or general; 1 to 5000 characters), signed now or kept as a draft (`sign`). 201. |
+| `PATCH /v1/staff/patients/{id}/notes/{note_id}` | Change a draft's text, or sign it (`sign: true`). The author only (403); 409 once signed. |
+| `DELETE /v1/staff/patients/{id}/notes/{note_id}` | Delete a draft. The author only (403); 409 once signed. 204. |
+| `POST /v1/staff/patients/{id}/notes/{note_id}/addenda` | Add to a signed note (1 to 2000 characters). 409 on a draft. 201. |
+
+What a visit holds, and why:
+
+- **ON or OFF, and the last dose time.** Scores mean little without them (MDS-UPDRS Part III asks for both).
+- **MDS-UPDRS Part III total (0–132) and rest tremor (0–4)**, with whether dyskinesia was present during the exam. The rest tremor score at a known time is the label MLModel compares the watch's estimate with.
+- **OFF and dyskinesia hours a day** (Part IV), together at most 24.
+- **Hoehn and Yahr stage**, from the modified scale (1, 1.5, 2, 2.5, 3, 4, 5).
+- **Falls since the last visit and freezing of gait.**
+- **Lying and standing blood pressure.** A drop of 20 systolic or 10 diastolic on standing is orthostatic hypotension; the portal flags it.
+- **The yearly checks in the AAN 2020 Parkinson's quality measures:** mood, hallucinations, impulse control, sleep and memory (not asked, no concern or concern), MoCA score (0–30), exercise advice and therapy referrals.
+- **Plan** (up to 2000 characters) and the next visit date.
+
+The portal stores totals and scores, never the scales' item wording, which belongs to the International Parkinson and Movement Disorder Society. Visits and signed notes are kept: neither can be edited or deleted. Recording a visit, signing a note and adding an addendum each add an audit entry (`visit.recorded`, `note.signed`, `note.addendum`), holding IDs only.

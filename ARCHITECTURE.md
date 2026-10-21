@@ -33,7 +33,7 @@ Staff roles are Firebase custom claims. A patient isn't a claim: an account beco
 |---|---|---|
 | Patient | Uses **AndroidApp**, not Careportal. Sees and sends only their own data through `/v1/me/...`. Their enrollment, readings, doses, check-ins and messages are what the portal displays. | Built in the Backend and the app today |
 | Nurse | Patient list, patient views, register and edit patients, messages and check-in requests | Backend accepts the role today |
-| Doctor | Everything a nurse can, plus record clinician ratings and change the dose schedule | Backend accepts the role today. Doctor-only actions aren't enforced yet. |
+| Doctor | Everything a nurse can, plus record visits (clinical ratings) and change the dose schedule | Backend accepts the role today. Doctor-only actions aren't enforced yet; the proposed visits endpoint refuses nurses. |
 | Admin | The admin area: staff accounts and roles, patient assignment, audit log, models, configuration | Not built. Today roles are set by `scripts/set_staff_role.py` in the Backend. |
 
 **Separation of duties:** an admin manages accounts, configuration and models, but sees no patient clinical data unless they also hold a clinician role.
@@ -68,7 +68,8 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line | `GET /v1/staff/patients/{id}/monitoring/days/{day}` |
 | Dose response | How symptoms change in the hours after each levodopa dose | `GET /v1/staff/patients/{id}/monitoring/dose-response` |
 | OFF time trend | Daily OFF time over weeks, against the baseline | `GET /v1/staff/patients/{id}/monitoring/trend` |
-| Record clinician rating | The doctor's in-clinic ratings (tremor, dyskinesia, ON/OFF state) with the time of rating | `POST /v1/staff/patients/{id}/ratings` |
+| Visits | What a doctor rates and checks at each visit, in clinic or by video: ON or OFF and the last dose time, MDS-UPDRS Part III total and rest tremor, OFF and dyskinesia hours, Hoehn and Yahr, falls and freezing, lying and standing blood pressure (flags orthostatic hypotension), the yearly AAN checks (mood, hallucinations, impulse control, sleep, memory, exercise, therapy referrals) and the plan. The patient page shows the last visit, a motor score chart and every visit, with the doctor's tremor rating against the watch's estimate at that moment. Doctors only. | `GET/POST /v1/staff/patients/{id}/visits` |
+| Clinician notes | Visit, phone and general notes from the care team. A draft is seen only by its author; a signed note can't be changed or deleted, only added to with an addendum. | `GET/POST /v1/staff/patients/{id}/notes`, `PATCH/DELETE .../notes/{note_id}`, `POST .../notes/{note_id}/addenda` |
 | Visit summary | A one-page summary for the next visit, built from the data above (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
 | Edit patient and care plan | Correct contact details. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
 | Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
@@ -97,7 +98,8 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | `/sign-in` | Sign in, forgot password | 1 |
 | `/patients` | Patient list with flags, next to the open patient | 1–2 |
 | `/patients/new` | Register patient, then the discharge sheet | 1 |
-| `/patients/:id` | Patient view: header, clinical scores, summary tiles, symptom timeline, dose response, OFF time trend | 1–2 |
+| `/patients/:id` | Patient view: header, last visit, summary tiles, symptom timeline, dose response, OFF time trend, visits, notes, medicines | 1–2 |
+| `/patients/:id/visits/new` | Record a visit (doctors) | 2 |
 | `/patients/:id/care-plan` | Edit the dose schedule, wrist, monitoring window and thresholds | 2 |
 | `/patients/:id/messages` | Messages and check-in requests for one patient | 2 |
 | `/inbox` | Requests and messages across all patients | 2 |
@@ -108,7 +110,7 @@ URLs only ever carry the patient's random ID, never a name or phone number.
 
 ## How the portal feeds the ML loop
 
-- **Clinician ratings are labels.** Each rating is a doctor's score taken at a known time, which can be compared with what the model predicted for that same time. The Backend stores ratings with their timestamps, so MLModel can use them to evaluate models and decide retraining.
+- **Clinician ratings are labels.** Each visit's rest tremor score is a doctor's rating taken at a known time and medication state, which can be compared with what the model predicted for that same time. The portal shows that comparison on every visit. The Backend stores visits with their timestamps, so MLModel can use them to evaluate models and decide retraining.
 - **The timeline shows uncertainty.** The shaded band tells clinicians how sure the model is, so a confident wrong estimate and an unsure one look different.
 - **Model rollouts are controlled and visible.** The admin area shows which model version each patient's data is scored with, and can roll a version out or back.
 
@@ -503,11 +505,24 @@ _Decided · Owner: Sam Selvaraj · Date: 2026-10-20_
 **Decision:** Start with a template-based summary built by the Backend, for example "OFF time 3.5 h a day, up 1.3 h on the 14-day baseline. Doses logged 100% on schedule. Watch worn 92% of waking hours."
 **Why:** A summary a doctor reads before a visit has to be exactly right. Templates fill in real numbers and nothing else, and they keep patient data inside our systems. A local model can be tried later on top of the same numbers.
 
+### 12. Visits and notes
+
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-21_
+
+| Option | Good | Bad |
+|---|---|---|
+| **Structured visit record plus free-text notes** | Scores can be charted, compared with the watch and used as labels. Notes hold what doesn't fit a field. | Two things to build |
+| Free-text notes only | Simplest | Nothing to chart or check the model against |
+| The full MDS-UPDRS in the portal | Every item recorded | The scale's wording belongs to the MDS and needs a licence. Slow to fill in at every visit. |
+
+**Decision:** A visit records the totals and the few items clinicians follow over time, from the MDS-UPDRS (Parts III and IV), Hoehn and Yahr and the AAN 2020 Parkinson's quality measures. Notes are separate, signed by their author, and never changed after signing: corrections go in an addendum.
+**Why:** Totals are what clinicians compare between visits, and the rest tremor score taken with the time and ON/OFF state is the label MLModel needs. Signed notes that can't be edited are the usual rule for clinical records, so the record shows what was known when.
+
 ## Open questions
 
 - **Who is the admin?** A clinic manager setting up staff, or our team running the platform and models? If both, split the role into `clinic_admin` and `platform_admin`.
 - **Model controls.** Should rollout and rollback live in the admin area as planned, or only in a separate MLOps tool?
-- **Doctor-only actions.** Is recording ratings and changing the dose schedule doctor-only, as planned?
+- **Doctor-only actions.** Is recording visits and changing the dose schedule doctor-only, as planned? The proposed visits endpoint assumes so; nurses can still write notes.
 - **Who sees which patients.** Today every staff member sees every patient. Should staff only see patients assigned to them?
 - **Clinical scales.** MDS-UPDRS and NMSQ belong to the Movement Disorder Society. Check whether recording their totals in the portal needs permission, as building the questionnaires in would.
 - **Backend and app scope.** The Backend and AndroidApp are built around heart failure, hypertension and type 2 diabetes. They need to move to Parkinson's for these views to have real data.

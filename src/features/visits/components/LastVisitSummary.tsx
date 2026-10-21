@@ -1,0 +1,102 @@
+import { TriangleAlertIcon } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatDate } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { useVisits } from '../api/queries';
+import {
+  concernsRaised,
+  describeMotorScore,
+  HOEHN_YAHR_STAGES,
+  MEDICATION_STATE_LABELS,
+  orthostaticDrop,
+  SETTING_LABELS,
+} from '../model/visit';
+
+/**
+ * The clinician's side at a glance, under the patient's details: the latest visit's
+ * motor score, stage, falls, blood pressure on standing, concerns and next visit.
+ */
+export function LastVisitSummary({ patientId, now }: { patientId: string; now: Date }) {
+  const headingId = useId();
+  const { data: visits, isPending, isError } = useVisits(patientId);
+
+  if (isPending) return <Skeleton className="h-20 w-full" />;
+  // The visits section below shows the error; this summary just stays out of the way.
+  if (isError) return null;
+
+  const [last, previous] = visits;
+  if (!last) {
+    return (
+      <section aria-labelledby={headingId} className="space-y-1">
+        <h2 id={headingId} className="text-sm text-muted-foreground">
+          Last visit
+        </h2>
+        <p>No visits recorded yet.</p>
+      </section>
+    );
+  }
+
+  const drop = orthostaticDrop(last.bpLying, last.bpStanding);
+  const concerns = concernsRaised(last);
+  const stage = HOEHN_YAHR_STAGES.find((s) => s.value === last.hoehnYahr);
+
+  return (
+    <section aria-labelledby={headingId} className="space-y-3">
+      <h2 id={headingId} className="text-sm text-muted-foreground">
+        Last visit · {formatDate(last.visitedAt, now)}, {SETTING_LABELS[last.setting].toLowerCase()}
+        , {MEDICATION_STATE_LABELS[last.medicationState]} · {last.clinicianName}
+      </h2>
+      <dl className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-8 gap-y-4">
+        <Item label="MDS-UPDRS Part III">
+          {describeMotorScore(last) ?? 'Not rated'}
+          {previous && describeMotorScore(previous) && (
+            <span className="block text-sm text-muted-foreground">
+              Was {describeMotorScore(previous)}, {formatDate(previous.visitedAt, now)}
+            </span>
+          )}
+        </Item>
+        <Item label="Hoehn and Yahr">{stage ? `Stage ${stage.value}` : 'Not rated'}</Item>
+        <Item label="Falls since last visit" warn={(last.fallsSinceLastVisit ?? 0) > 0}>
+          {last.fallsSinceLastVisit ?? 'Not asked'}
+          {last.freezingOfGait && <span className="block text-sm">Freezing of gait</span>}
+        </Item>
+        <Item label="Blood pressure on standing" warn={drop?.orthostatic === true}>
+          {drop ? `Drops ${drop.systolicDrop}/${drop.diastolicDrop}` : 'Not measured'}
+          {drop?.orthostatic && <span className="block text-sm">Orthostatic hypotension</span>}
+        </Item>
+        <Item label="Concerns raised" warn={concerns.length > 0}>
+          {concerns.length ? concerns.join(', ') : 'None'}
+        </Item>
+        <Item label="Next visit">
+          {last.nextVisitOn
+            ? formatDate(new Date(`${last.nextVisitOn}T12:00:00`), now)
+            : 'Not booked'}
+        </Item>
+      </dl>
+    </section>
+  );
+}
+
+function Item({
+  label,
+  warn = false,
+  children,
+}: {
+  label: string;
+  warn?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className={cn('flex gap-1.5', warn && 'text-warning')}>
+        {warn && <TriangleAlertIcon aria-hidden="true" className="mt-1 size-4 shrink-0" />}
+        <span>
+          {warn && <span className="sr-only">Worth a look: </span>}
+          {children}
+        </span>
+      </dd>
+    </div>
+  );
+}

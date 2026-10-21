@@ -326,6 +326,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The patient's clinic and video visits, newest first */
+        get: operations["listVisits"];
+        put?: never;
+        /**
+         * Record a visit: the clinician ratings and checks from one consultation
+         * @description Doctors only. Saved under the signed-in clinician and recorded in the audit log. A recorded visit is not edited; corrections go in a note.
+         */
+        post: operations["recordVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The care team's notes about the patient, newest first */
+        get: operations["listNotes"];
+        put?: never;
+        /** Write a note, as a draft or signed straight away */
+        post: operations["createNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Throw away a draft */
+        delete: operations["deleteNote"];
+        options?: never;
+        head?: never;
+        /**
+         * Change or sign a draft
+         * @description Only the author, and only while it is a draft. Once signed a note is never changed; add an addendum instead.
+         */
+        patch: operations["updateNote"];
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/notes/{note_id}/addenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an addendum to a signed note */
+        post: operations["addAddendum"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -567,7 +644,7 @@ export interface components {
             disabled?: boolean;
         };
         /** @enum {string} */
-        AuditAction: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced";
+        AuditAction: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "visit.recorded" | "note.signed" | "note.addendum";
         /** @description Read-only: nobody can change or delete an entry. Never holds patient names or clinical data, only IDs. */
         AuditEntry: {
             /** Format: uuid */
@@ -636,6 +713,154 @@ export interface components {
             clinic_name: string;
             default_monitoring_days: number;
             default_alert_thresholds: components["schemas"]["AlertThresholds"];
+        };
+        BloodPressure: {
+            systolic: number;
+            diastolic: number;
+        };
+        VisitInput: {
+            /** Format: date-time */
+            visited_at: string;
+            /** @enum {string} */
+            setting: "clinic" | "video";
+            /**
+             * @description ON or OFF during the exam.
+             * @enum {string}
+             */
+            medication_state: "on" | "off";
+            last_dose_at: string | null;
+            updrs_part3_total: number | null;
+            rest_tremor_score: number | null;
+            dyskinesia_during_exam: ("none" | "present" | "interfered") | null;
+            off_hours_per_day: number | null;
+            dyskinesia_hours_per_day: number | null;
+            hoehn_yahr: (1 | 1.5 | 2 | 2.5 | 3 | 4 | 5) | null;
+            falls_since_last_visit: number | null;
+            freezing_of_gait: boolean | null;
+            bp_lying: {
+                systolic: number;
+                diastolic: number;
+            } | null;
+            bp_standing: {
+                systolic: number;
+                diastolic: number;
+            } | null;
+            /** @description What was asked about, after the AAN Parkinson disease quality measures. */
+            screening: {
+                /** @enum {string} */
+                mood: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                psychosis: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                impulse_control: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                sleep: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                cognition: "not_asked" | "no_concern" | "concern";
+            };
+            moca_score: number | null;
+            exercise_advised: boolean;
+            referrals: ("physiotherapy" | "occupational_therapy" | "speech_therapy")[];
+            plan: string;
+            next_visit_on: string | null;
+        };
+        Visit: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            visited_at: string;
+            /** @enum {string} */
+            setting: "clinic" | "video";
+            /**
+             * @description ON or OFF during the exam.
+             * @enum {string}
+             */
+            medication_state: "on" | "off";
+            last_dose_at: string | null;
+            updrs_part3_total: number | null;
+            rest_tremor_score: number | null;
+            dyskinesia_during_exam: ("none" | "present" | "interfered") | null;
+            off_hours_per_day: number | null;
+            dyskinesia_hours_per_day: number | null;
+            hoehn_yahr: (1 | 1.5 | 2 | 2.5 | 3 | 4 | 5) | null;
+            falls_since_last_visit: number | null;
+            freezing_of_gait: boolean | null;
+            bp_lying: {
+                systolic: number;
+                diastolic: number;
+            } | null;
+            bp_standing: {
+                systolic: number;
+                diastolic: number;
+            } | null;
+            /** @description What was asked about, after the AAN Parkinson disease quality measures. */
+            screening: {
+                /** @enum {string} */
+                mood: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                psychosis: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                impulse_control: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                sleep: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                cognition: "not_asked" | "no_concern" | "concern";
+            };
+            moca_score: number | null;
+            exercise_advised: boolean;
+            referrals: ("physiotherapy" | "occupational_therapy" | "speech_therapy")[];
+            plan: string;
+            next_visit_on: string | null;
+            clinician_name: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        VisitList: {
+            visits: components["schemas"]["Visit"][];
+        };
+        Addendum: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            author_name: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description Care team only: never shown to the patient and never used to train models. */
+        Note: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "visit" | "phone" | "general";
+            body: string;
+            author_uid: string;
+            author_name: string;
+            /** @enum {string} */
+            author_role: "nurse" | "doctor";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            signed_at: string | null;
+            addenda: components["schemas"]["Addendum"][];
+        };
+        NoteList: {
+            notes: components["schemas"]["Note"][];
+        };
+        NoteInput: {
+            /** @enum {string} */
+            kind: "visit" | "phone" | "general";
+            body: string;
+            /** @description True to sign straight away; false keeps it as a draft. */
+            sign: boolean;
+        };
+        NoteUpdate: {
+            body?: string;
+            /** @constant */
+            sign?: true;
+        };
+        AddendumInput: {
+            body: string;
         };
     };
     responses: {
@@ -1384,6 +1609,245 @@ export interface operations {
             };
             /** @description Not an admin. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listVisits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every recorded visit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    recordVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitInput"];
+            };
+        };
+        responses: {
+            /** @description The visit as saved. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visit"];
+                };
+            };
+            /** @description Only doctors can record clinical ratings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed notes, and the signed-in clinician’s own drafts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    createNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInput"];
+            };
+        };
+        responses: {
+            /** @description The note as saved. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deleteNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the author can delete a draft. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description Signed notes are kept. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updateNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteUpdate"];
+            };
+        };
+        responses: {
+            /** @description The note as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            /** @description Only the author can change a draft. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description This note is signed. Add an addendum instead. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    addAddendum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddendumInput"];
+            };
+        };
+        responses: {
+            /** @description The note with its addenda. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description Drafts are edited, not added to. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
