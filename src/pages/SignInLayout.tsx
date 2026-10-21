@@ -144,7 +144,17 @@ const DOSES = [
   { x: 180, label: '11 am' },
   { x: 306, label: '3 pm' },
 ];
+// Dyskinesia: the other side of the same doses, high when the medicine peaks and
+// tremor is at its lowest.
+const DYSKINESIA_LINE =
+  'M0 92C30 92 64 92 80 78S100 62 112 70 132 92 160 92S192 92 206 78 226 62 238 70 256 92 284 92S318 92 330 78 350 62 362 70 380 92 404 92';
 const WIDTH = 480;
+// Room on the left of the chart for the High and Low marks.
+const GUTTER = 30;
+// Tremor above this line (lower on screen is less tremor) counts as OFF.
+const OFF_THRESHOLD = 46;
+// The rise before the 11 am dose, labelled.
+const WEARING_OFF = { x: 140, y: 36 };
 const NOW = { x: 404, y: 44 };
 
 // One loop of the recording: draw the day, hold it, fade, start again.
@@ -153,7 +163,8 @@ const HOLD_MS = 3000;
 const FADE_MS = 600;
 const LOOP_MS = DRAW_MS + HOLD_MS + FADE_MS;
 
-const percentAcross = (x: number) => `${(x / WIDTH) * 100}%`;
+/** Where a point on the chart is, across the whole chart, as a CSS left. */
+const percentAcross = (x: number) => `${((x + GUTTER) / (WIDTH + GUTTER)) * 100}%`;
 
 /**
  * The day drawing itself as if being recorded: the line runs left to right with
@@ -187,7 +198,7 @@ function useRecording() {
       const point = path.getPointAtLength(drawn * length);
 
       path.style.strokeDashoffset = `${length * (1 - drawn)}`;
-      reveal.current?.setAttribute('width', String(point.x));
+      reveal.current?.setAttribute('width', String(point.x + GUTTER));
       tip.current?.setAttribute('transform', `translate(${point.x} ${point.y})`);
       rest.current?.setAttribute('x1', String(point.x));
       rest.current?.setAttribute('y1', String(point.y));
@@ -218,40 +229,76 @@ function DayGlimpse() {
 
   return (
     <figure className="max-w-xl rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/12 backdrop-blur-sm">
-      <figcaption className="mb-3 flex items-center justify-between text-xs text-white/70">
-        <span className="flex items-center gap-2.5">
-          <span className="font-medium text-white/90">An example day</span>
-          <span className="flex items-center gap-1.5 rounded-full bg-white/8 px-2 py-0.5 text-[0.7rem] text-[#8ee6bd] ring-1 ring-white/10">
-            <span className="relative flex size-1.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#8ee6bd] opacity-75 motion-reduce:animate-none" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-[#8ee6bd]" />
-            </span>
-            Recording
+      <figcaption className="mb-3 flex items-center gap-2.5 text-xs">
+        <span className="font-medium text-white/90">An example day</span>
+        <span className="flex items-center gap-1.5 rounded-full bg-white/8 px-2 py-0.5 text-[0.7rem] text-[#8ee6bd] ring-1 ring-white/10">
+          <span className="relative flex size-1.5">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#8ee6bd] opacity-75 motion-reduce:animate-none" />
+            <span className="relative inline-flex size-1.5 rounded-full bg-[#8ee6bd]" />
           </span>
-        </span>
-        <span className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded bg-[#8ee6bd]" /> Tremor
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-3 w-0.5 rounded bg-[#f5b544]" /> Dose
-          </span>
+          Recording
         </span>
       </figcaption>
-      <svg viewBox="0 0 480 100" className="h-auto w-full overflow-visible" aria-hidden="true">
+      <svg
+        viewBox={`${-GUTTER} 0 ${WIDTH + GUTTER} 100`}
+        className="h-auto w-full overflow-visible"
+        aria-hidden="true"
+      >
         <defs>
           <linearGradient id="glimpse-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#8ee6bd" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="#8ee6bd" stopOpacity="0.3" />
             <stop offset="100%" stopColor="#8ee6bd" stopOpacity="0" />
           </linearGradient>
-          {/* Shows the shading only up to where the line has been drawn. */}
+          {/* OFF time is hatched, as on the patient's own timeline. */}
+          <pattern
+            id="glimpse-off"
+            width="6"
+            height="6"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#fff" strokeOpacity="0.35" strokeWidth="2" />
+          </pattern>
+          {/* Shows everything only up to where the line has been drawn. */}
           <clipPath id="glimpse-reveal">
-            <rect ref={reveal} x="0" y="0" width={NOW.x} height="100" />
+            <rect ref={reveal} x={-GUTTER} y="0" width={NOW.x + GUTTER} height="100" />
+          </clipPath>
+          {/* Above the OFF threshold: tremor high enough to count as OFF. */}
+          <clipPath id="glimpse-above-threshold">
+            <rect x="0" y="0" width={WIDTH} height={OFF_THRESHOLD} />
           </clipPath>
         </defs>
-        {[25, 50, 75].map((y) => (
-          <line key={y} x1="0" x2="480" y1={y} y2={y} stroke="#fff" strokeOpacity="0.08" />
+
+        {/* The scale: tremor from low to high. */}
+        <text x={-GUTTER} y="12" fontSize="10.5" fill="#fff" fillOpacity="0.45">
+          High
+        </text>
+        <text x={-GUTTER} y="97" fontSize="10.5" fill="#fff" fillOpacity="0.45">
+          Low
+        </text>
+        {[25, 75].map((y) => (
+          <line key={y} x1="0" x2={WIDTH} y1={y} y2={y} stroke="#fff" strokeOpacity="0.07" />
         ))}
+        <line
+          x1="0"
+          x2={WIDTH}
+          y1={OFF_THRESHOLD}
+          y2={OFF_THRESHOLD}
+          stroke="#fff"
+          strokeOpacity="0.4"
+          strokeDasharray="4 4"
+        />
+        <text
+          x={WIDTH}
+          y={OFF_THRESHOLD + 13}
+          fontSize="10.5"
+          textAnchor="end"
+          fill="#fff"
+          fillOpacity="0.6"
+        >
+          OFF threshold
+        </text>
+
         <g ref={content}>
           {DOSES.map(({ x }) => (
             <line
@@ -267,11 +314,44 @@ function DayGlimpse() {
               className="transition-opacity duration-500"
             />
           ))}
-          <path
-            d={`${DAY_LINE}L404 100L0 100Z`}
-            fill="url(#glimpse-fill)"
-            clipPath="url(#glimpse-reveal)"
-          />
+          <g clipPath="url(#glimpse-reveal)">
+            <path d={`${DAY_LINE}L404 100L0 100Z`} fill="url(#glimpse-fill)" />
+            <path
+              d={`${DAY_LINE}L404 100L0 100Z`}
+              fill="url(#glimpse-off)"
+              clipPath="url(#glimpse-above-threshold)"
+            />
+            <path
+              d={DYSKINESIA_LINE}
+              fill="none"
+              stroke="#fff"
+              strokeOpacity="0.5"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeDasharray="1 4"
+            />
+            {/* The one thing to notice: tremor back before the next dose is due. */}
+            <g>
+              <line
+                x1={WEARING_OFF.x}
+                x2={WEARING_OFF.x}
+                y1="16"
+                y2={WEARING_OFF.y - 4}
+                stroke="#fff"
+                strokeOpacity="0.6"
+              />
+              <text
+                x={WEARING_OFF.x}
+                y="12"
+                fontSize="11"
+                textAnchor="middle"
+                fill="#fff"
+                fillOpacity="0.85"
+              >
+                Wearing off
+              </text>
+            </g>
+          </g>
           <path
             ref={line}
             d={DAY_LINE}
@@ -285,7 +365,7 @@ function DayGlimpse() {
           <line
             ref={rest}
             x1={NOW.x}
-            x2="480"
+            x2={WIDTH}
             y1={NOW.y}
             y2={NOW.y}
             stroke="#fff"
@@ -322,6 +402,21 @@ function DayGlimpse() {
           Now
         </span>
       </div>
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-xs text-white/70">
+        <li className="flex items-center gap-1.5">
+          <span className="h-0.5 w-3 rounded bg-[#8ee6bd]" /> Tremor
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="w-3 border-t-2 border-dotted border-white/60" /> Dyskinesia
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="h-3 w-0.5 rounded bg-[#f5b544]" /> Dose
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="size-3 rounded-sm bg-[repeating-linear-gradient(45deg,rgb(255_255_255/0.4)_0_2px,transparent_2px_5px)] ring-1 ring-white/20" />
+          OFF
+        </li>
+      </ul>
     </figure>
   );
 }
