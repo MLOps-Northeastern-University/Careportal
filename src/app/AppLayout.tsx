@@ -1,7 +1,8 @@
-import { LogOutIcon } from 'lucide-react';
+import { LogOutIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { Button } from '@/components/ui/button';
 import {
   Sidebar,
   SidebarContent,
@@ -18,9 +19,47 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { canUse, ROLE_LABELS, useAuth, useSignedInUser } from '@/features/auth';
+import { createPreference, usePreference } from '@/lib/preferences';
 import { BrandMark } from './BrandMark';
 import { NAV_GROUPS, type NavItem } from './navigation';
+
+type SidebarState = 'open' | 'collapsed';
+
+/** Whether the sidebar is shrunk to icons. Remembered in this browser. */
+const sidebarState = createPreference<SidebarState>(
+  'mednova.sidebar',
+  'open',
+  (value): value is SidebarState => value === 'open' || value === 'collapsed',
+);
+
+/** Collapses the sidebar to its icons, and opens it again. Ctrl+B or ⌘B does the same. */
+function SidebarToggle() {
+  const { open, toggleSidebar } = useSidebar();
+  const label = open ? 'Collapse sidebar' : 'Expand sidebar';
+  const Icon = open ? PanelLeftCloseIcon : PanelLeftOpenIcon;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          aria-keyshortcuts="Control+B Meta+B"
+          className="ml-auto hidden text-muted-foreground group-data-[collapsible=icon]:ml-0 md:inline-flex"
+          onClick={toggleSidebar}
+        >
+          <Icon aria-hidden="true" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="right">
+        {label} <kbd className="ml-1 font-mono text-xs opacity-70">Ctrl B</kbd>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 function isCurrent(pathname: string, to: string) {
   return pathname === to || pathname.startsWith(`${to}/`);
@@ -103,15 +142,20 @@ export function AppLayout() {
       >
         Skip to main content
       </a>
-      <SidebarProvider>
+      <SidebarProvider
+        open={usePreference(sidebarState) === 'open'}
+        onOpenChange={(open) => sidebarState.set(open ? 'open' : 'collapsed')}
+      >
         <Sidebar collapsible="icon">
           <SidebarHeader>
-            <div className="flex items-center gap-2 px-1 py-1.5">
+            {/* Collapsed, the logo and the toggle stack in the narrow strip. */}
+            <div className="flex items-center gap-2 px-1 py-1.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
               <BrandMark size={28} />
               <div className="grid leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="font-semibold">MedNova</span>
                 <span className="text-xs text-muted-foreground">Parkinson&apos;s Monitoring</span>
               </div>
+              <SidebarToggle />
             </div>
           </SidebarHeader>
           <SidebarContent>
@@ -125,7 +169,8 @@ export function AppLayout() {
 
         <SidebarInset id="main" tabIndex={-1} className="focus:outline-none">
           <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-            <SidebarTrigger className="-ml-1" />
+            {/* On phones the sidebar is a panel over the page, opened from here. */}
+            <SidebarTrigger className="-ml-1 md:hidden" />
             <span className="text-sm font-medium">Careportal</span>
             <ThemeToggle className="ml-auto" />
           </header>

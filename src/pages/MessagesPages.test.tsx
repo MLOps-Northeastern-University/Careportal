@@ -72,7 +72,8 @@ describe('A conversation', () => {
       ),
     ).toBeInTheDocument();
     expect(within(thread).getAllByText(/^Nina Patel ·/).length).toBeGreaterThan(1);
-    expect(box).toHaveValue('');
+    // The box clears once the Backend has the message, which can be just after it shows.
+    await waitFor(() => expect(box).toHaveValue(''));
   });
 
   it('asks for something to send', async () => {

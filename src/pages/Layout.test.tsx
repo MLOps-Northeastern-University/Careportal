@@ -60,3 +60,18 @@ describe('Patient list beside a patient', () => {
     await waitFor(() => expect(chip).toHaveTextContent('Needs review3'));
   });
 });
+
+describe('Sidebar', () => {
+  it('collapses from its own button, and stays collapsed', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderRoute('/patients');
+
+    await user.click(await screen.findByRole('button', { name: 'Collapse sidebar' }));
+    expect(localStorage.getItem('mednova.sidebar')).toBe('collapsed');
+    unmount();
+
+    renderRoute('/patients');
+    await user.click(await screen.findByRole('button', { name: 'Expand sidebar' }));
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument();
+  });
+});

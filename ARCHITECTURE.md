@@ -148,7 +148,7 @@ The portal hides screens a role can't use, but that's only for a smooth experien
 
 ### Patient data in the browser
 
-- Patient data lives **only in memory** (the TanStack Query cache). Never in `localStorage`, `sessionStorage` or IndexedDB. The Firebase SDK stores only its own sign-in state. `localStorage` holds two display choices and nothing else: the theme (`mednova.theme`) and whether the patient list is folded (`mednova.patient-list`), in `src/lib/preferences.ts`.
+- Patient data lives **only in memory** (the TanStack Query cache). Never in `localStorage`, `sessionStorage` or IndexedDB. The Firebase SDK stores only its own sign-in state. `localStorage` holds three display choices and nothing else: the theme (`mednova.theme`), whether the sidebar is collapsed (`mednova.sidebar`) and whether the patient list is folded (`mednova.patient-list`), in `src/lib/preferences.ts`.
 - **No names or phone numbers in URLs.** Name search should move from the query string into a request body, which is a Backend change.
 - **The one-time code is shown once** after registering a patient, and the portal never stores it. If it's lost, staff generate a new one (needs a Backend endpoint).
 - **No patient data in logs, analytics or error reports.** Error reports are scrubbed before sending, and the portal uses no third-party analytics.
@@ -439,7 +439,7 @@ How it's set up:
 - **Components live in `src/components/ui/`.** They're added with `npx shadcn@4.22.1 add <name>`. The CLI isn't installed: it runs on demand, which keeps its dependencies (with a known vulnerable glob library) out of the project.
 - **shadcn's base styles are a copy** in `src/styles/shadcn.css`, unchanged from v4.22.1 and excluded from Prettier, so an update is a clean copy-paste.
 - **We fixed one generated file:** `src/hooks/use-mobile.ts` set state inside an effect, causing an extra render. It now uses `useSyncExternalStore`.
-- **Dark mode follows the operating system, unless a theme is chosen** in the header or on the sign-in page (light, dark or match the system). The choice sets `data-theme` on `<html>` from the app's own module before the first render, so there's no inline script for the security policy to allow. Each colour token holds both values in `light-dark()`, so there's one list of tokens, not two.
+- **Dark mode follows the operating system, unless a theme is chosen** with the theme button in the header or on the sign-in page, which cycles match the system, light and dark. The choice sets `data-theme` on `<html>` from the app's own module before the first render, so there's no inline script for the security policy to allow. Each colour token holds both values in `light-dark()`, so there's one list of tokens, not two.
 - **Lint:** the `ui/` folder may export helpers next to components (`buttonVariants`) and shadow names, which shadcn does by design. Every correctness rule still applies there.
 - **Prettier sorts Tailwind classes** (`prettier-plugin-tailwindcss`), so class lists stay in one consistent order.
 

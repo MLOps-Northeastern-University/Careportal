@@ -312,7 +312,10 @@ describe('Notes', () => {
     await user.clear(draft.getByLabelText('Edit draft'));
     await user.type(draft.getByLabelText('Edit draft'), 'Draft about Maria, edited.');
     await user.click(draft.getByRole('button', { name: 'Save draft' }));
-    expect(await section.findByText('Draft about Maria, edited.')).toBeInTheDocument();
+    // Saving swaps the editor back for the note, so wait for the note itself.
+    await waitFor(() =>
+      expect(section.getByText('Draft about Maria, edited.')).toBeInTheDocument(),
+    );
 
     const edited = within(
       section.getByText('Draft about Maria, edited.').closest('li') as HTMLElement,

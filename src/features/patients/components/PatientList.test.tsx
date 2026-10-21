@@ -101,9 +101,12 @@ describe('PatientList', () => {
       () => expect(router.state.location.pathname).toBe(`/patients/${patientFixtures[0]?.id}`),
       { timeout: 10_000 },
     );
-    expect(screen.getByRole('link', { name: /Maria Alvarez/ })).toHaveAttribute(
-      'aria-current',
-      'page',
+    // The router has the new address a moment before the screen does.
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: /Maria Alvarez/ })).toHaveAttribute(
+        'aria-current',
+        'page',
+      ),
     );
   });
 
