@@ -219,7 +219,9 @@ Careportal/
 │   │   ├── patients/ list, register, patient view, care plan, messages
 │   │   ├── admin/    staff, audit log, models, settings
 │   │   └── ...       sign-in, inbox, account
-│   ├── components/   shared UI pieces and charts
+│   ├── components/   shared UI pieces and charts (ui/ holds the shadcn components)
+│   ├── hooks/        small React hooks (tab title, online status, phone width)
+│   ├── styles/       shadcn's base styles (an unchanged copy)
 │   ├── lib/          formatting, validation schemas, error reporting
 │   └── test/         test setup and render helpers (unit and component tests sit next to their code)
 ├── tests/
@@ -357,12 +359,37 @@ _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 **Decision:** Mantine.
 **Why:** A small team gets production-quality tables, forms and dialogs without building them, and accessibility is handled in the components.
 
+_Replaced · 2026-10-21 · Owner: Sam Selvaraj_
+
+| Option | Good | Bad |
+|---|---|---|
+| Mantine | Biggest set of ready components. Fast to build with. | Looks recognisably "Mantine" without custom theming. Small core team. |
+| **shadcn/ui on Radix, with Tailwind CSS** | Modern look by default, closest to the target design. We own every component's code. Radix handles accessibility (focus, keyboard, ARIA). | We maintain the copied components ourselves |
+| Material UI | Biggest ecosystem, company-backed | Heavy, and looks like Google's Material Design unless restyled |
+
+**Decision:** shadcn/ui (Nova preset) on Radix primitives, styled with Tailwind CSS 4. Lucide icons, the Geist font bundled with the app, MedNova violet as the primary colour.
+**Why:** The portal is shown to clinicians, graders and Expo judges, and shadcn gives the most modern look with the least theming work. Owning the component code means nothing breaks on a library upgrade we didn't choose. We switched while only the app shell existed, so it cost about ten files.
+
+How it's set up:
+
+- **Components live in `src/components/ui/`.** They're added with `npx shadcn@4.22.1 add <name>`. The CLI isn't installed: it runs on demand, which keeps its dependencies (with a known vulnerable glob library) out of the project.
+- **shadcn's base styles are a copy** in `src/styles/shadcn.css`, unchanged from v4.22.1 and excluded from Prettier, so an update is a clean copy-paste.
+- **We fixed one generated file:** `src/hooks/use-mobile.ts` set state inside an effect, causing an extra render. It now uses `useSyncExternalStore`.
+- **Dark mode follows the operating system in pure CSS** (`prefers-color-scheme`): no flash of the wrong theme, and no inline script for the security policy to allow.
+- **Lint:** the `ui/` folder may export helpers next to components (`buttonVariants`) and shadow names, which shadcn does by design. Every correctness rule still applies there.
+- **Prettier sorts Tailwind classes** (`prettier-plugin-tailwindcss`), so class lists stay in one consistent order.
+
 ### 8. Forms and validation
 
 _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 
 **Decision:** Mantine's form handling, with validation rules that mirror the Backend's (for example 1–90 monitoring days). A schema library (zod) is added only if forms get complex.
 **Why:** Staff get instant feedback, and the Backend still validates everything. Its error messages are shown when they differ.
+
+_Replaced · 2026-10-21 · Owner: Sam Selvaraj_
+
+**Decision:** react-hook-form with zod schemas, through shadcn's form components, added with the first form. Schemas mirror the Backend's rules.
+**Why:** Mantine is gone (see decision 7). react-hook-form and zod are what shadcn's form components are built on, and a zod schema keeps each form's rules in one typed place.
 
 ### 9. Error tracking
 

@@ -6,7 +6,7 @@ afterEach(() => {
   cleanup();
 });
 
-// Mantine reads these browser APIs, which jsdom doesn't provide.
+// The UI components read these browser APIs, which jsdom doesn't provide.
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string): MediaQueryList =>

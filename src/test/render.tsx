@@ -2,9 +2,9 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { Providers } from '../app/Providers';
-import { createQueryClient } from '../app/queryClient';
-import { routes } from '../app/routes';
+import { Providers } from '@/app/Providers';
+import { createQueryClient } from '@/app/queryClient';
+import { routes } from '@/app/routes';
 
 /** Render the real app at a given URL, with a fresh data cache. */
 export function renderRoute(path: string) {

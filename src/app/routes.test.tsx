@@ -31,8 +31,8 @@ describe('routes', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     expect(nav).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('data-active', 'true');
-    expect(screen.getByRole('link', { name: 'Patients' })).not.toHaveAttribute('data-active');
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Patients' })).not.toHaveAttribute('aria-current');
   });
 
   it('offers a skip link to the main content', async () => {

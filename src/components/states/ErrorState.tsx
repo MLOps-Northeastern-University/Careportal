@@ -1,4 +1,6 @@
-import { Alert, Button, Stack, Text } from '@mantine/core';
+import { CircleAlertIcon } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 
 interface ErrorStateProps {
   title?: string;
@@ -12,15 +14,17 @@ export function ErrorState({
   onRetry,
 }: ErrorStateProps) {
   return (
-    <Alert color="red" variant="light" title={title}>
-      <Stack gap="sm" align="flex-start">
-        <Text size="sm">{message}</Text>
+    <Alert variant="destructive">
+      <CircleAlertIcon aria-hidden="true" />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <p>{message}</p>
         {onRetry && (
-          <Button size="xs" variant="light" color="red" onClick={onRetry}>
+          <Button size="sm" variant="outline" className="mt-2" onClick={onRetry}>
             Try again
           </Button>
         )}
-      </Stack>
+      </AlertDescription>
     </Alert>
   );
 }

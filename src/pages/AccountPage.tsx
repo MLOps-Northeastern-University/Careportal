@@ -1,30 +1,36 @@
-import { Paper, Stack, Table, Title } from '@mantine/core';
-import { useDocumentTitle } from '@mantine/hooks';
-import { buildInfo } from '../lib/buildInfo';
+import { PageHeader } from '@/components/PageHeader';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/ui/table';
+import { useDocumentTitle } from '@/hooks/use-document-title';
+import { buildInfo } from '@/lib/buildInfo';
 
 export function AccountPage() {
   useDocumentTitle('Account · MedNova');
 
   return (
-    <Stack>
-      <Title order={1}>Account</Title>
-      <Paper withBorder p="md" maw={480}>
-        <Title order={2} size="h4" mb="sm">
-          About this build
-        </Title>
-        <Table>
-          <Table.Tbody>
-            <Table.Tr>
-              <Table.Th scope="row">Version</Table.Th>
-              <Table.Td>{buildInfo.version}</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Th scope="row">Commit</Table.Th>
-              <Table.Td>{buildInfo.commit}</Table.Td>
-            </Table.Tr>
-          </Table.Tbody>
-        </Table>
-      </Paper>
-    </Stack>
+    <div className="space-y-6">
+      <PageHeader title="Account" />
+      <Card className="max-w-md">
+        <CardHeader>
+          <CardTitle>
+            <h2>About this build</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableBody>
+              <TableRow>
+                <TableHead scope="row">Version</TableHead>
+                <TableCell>{buildInfo.version}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableHead scope="row">Commit</TableHead>
+                <TableCell className="font-mono">{buildInfo.commit}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

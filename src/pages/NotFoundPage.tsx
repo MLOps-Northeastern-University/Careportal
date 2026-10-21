@@ -1,7 +1,7 @@
-import { Button } from '@mantine/core';
-import { useDocumentTitle } from '@mantine/hooks';
 import { Link } from 'react-router';
-import { EmptyState } from '../components/states/EmptyState';
+import { EmptyState } from '@/components/states/EmptyState';
+import { Button } from '@/components/ui/button';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 
 export function NotFoundPage() {
   useDocumentTitle('Page not found · MedNova');
@@ -11,8 +11,8 @@ export function NotFoundPage() {
       title="Page not found"
       description="The address may be mistyped, or the page may have moved."
       action={
-        <Button component={Link} to="/patients">
-          Go to patients
+        <Button asChild>
+          <Link to="/patients">Go to patients</Link>
         </Button>
       }
     />

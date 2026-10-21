@@ -8,3 +8,6 @@ package-lock.json
 *.md
 .github/
 .markdownlint-cli2.yaml
+
+# A byte-for-byte copy of shadcn's styles, so updates are a clean copy-paste.
+src/styles/shadcn.css

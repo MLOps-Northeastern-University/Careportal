@@ -1,22 +1,21 @@
-import { MantineProvider } from '@mantine/core';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { AppErrorFallback } from '../components/AppErrorFallback';
-import { theme } from './theme';
+import { AppErrorFallback } from '@/components/AppErrorFallback';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 interface ProvidersProps {
   queryClient: QueryClient;
   children: ReactNode;
 }
 
-/** Everything every screen needs: theme, crash protection and the data cache. */
+/** Everything every screen needs: crash protection, the data cache and tooltips. */
 export function Providers({ queryClient, children }: ProvidersProps) {
   return (
-    <MantineProvider theme={theme} defaultColorScheme="auto">
-      <ErrorBoundary FallbackComponent={AppErrorFallback}>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      </ErrorBoundary>
-    </MantineProvider>
+    <ErrorBoundary FallbackComponent={AppErrorFallback}>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>{children}</TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

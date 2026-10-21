@@ -1,14 +1,14 @@
-import { Stack, Title } from '@mantine/core';
-import { useDocumentTitle } from '@mantine/hooks';
-import { EmptyState } from '../components/states/EmptyState';
+import { PageHeader } from '@/components/PageHeader';
+import { EmptyState } from '@/components/states/EmptyState';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 
 export function PatientsPage() {
   useDocumentTitle('Patients · MedNova');
 
   return (
-    <Stack>
-      <Title order={1}>Patients</Title>
+    <div className="space-y-6">
+      <PageHeader title="Patients" />
       <EmptyState title="No patients yet" description="Registered patients will appear here." />
-    </Stack>
+    </div>
   );
 }

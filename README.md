@@ -26,7 +26,9 @@ The clinician and admin web portal for MedNova, our Parkinson's monitoring syste
 
 The options we considered for each technical choice and why we picked the one we did: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Stack:** React and TypeScript, built with Vite. Mantine for UI components, React Router for pages, TanStack Query for API data. Tests use Vitest and Testing Library.
+**Stack:** React and TypeScript, built with Vite. shadcn/ui components (on Radix) styled with Tailwind CSS, React Router for pages, TanStack Query for API data. Tests use Vitest and Testing Library.
+
+UI components live in `src/components/ui/` and are our own code. To add one, run `npx shadcn@4.22.1 add <name>` (for example `table`), then format with `npm run format`.
 
 ## Getting started
 

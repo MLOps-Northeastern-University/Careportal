@@ -1,7 +1,6 @@
-import { Container } from '@mantine/core';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
-import { ErrorState } from '../components/states/ErrorState';
-import { NotFoundPage } from '../pages/NotFoundPage';
+import { ErrorState } from '@/components/states/ErrorState';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 
 /** Shown when a page fails to load or render. */
 export function RouteError() {
@@ -12,12 +11,12 @@ export function RouteError() {
   }
 
   return (
-    <Container size="sm" py="xl">
+    <div className="mx-auto max-w-xl px-6 py-16">
       <ErrorState
         title="This page couldn't load"
         message="Reload to try again. If it keeps happening, contact support."
         onRetry={() => window.location.reload()}
       />
-    </Container>
+    </div>
   );
 }

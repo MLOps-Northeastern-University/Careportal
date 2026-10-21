@@ -1,8 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router';
-import { AccountPage } from '../pages/AccountPage';
-import { NotFoundPage } from '../pages/NotFoundPage';
-import { PatientPage } from '../pages/PatientPage';
-import { PatientsPage } from '../pages/PatientsPage';
+import { AccountPage } from '@/pages/AccountPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
+import { PatientPage } from '@/pages/PatientPage';
+import { PatientsPage } from '@/pages/PatientsPage';
 import { AppLayout } from './AppLayout';
 import { RouteError } from './RouteError';
 

@@ -1,5 +1,11 @@
-import { Center, Stack, Text } from '@mantine/core';
 import type { ReactNode } from 'react';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from '@/components/ui/empty';
 
 interface EmptyStateProps {
   title: string;
@@ -9,16 +15,13 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
-    <Center py="xl">
-      <Stack align="center" gap="xs" maw={420} ta="center">
-        <Text fw={600}>{title}</Text>
-        {description && (
-          <Text c="dimmed" size="sm">
-            {description}
-          </Text>
-        )}
-        {action}
-      </Stack>
-    </Center>
+    <Empty>
+      {/* w-full lets the header shrink on narrow phones instead of overflowing the screen. */}
+      <EmptyHeader className="w-full">
+        <EmptyTitle>{title}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
+      </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
+    </Empty>
   );
 }
