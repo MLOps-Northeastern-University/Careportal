@@ -28,8 +28,9 @@ export function PatientMessagesPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <div className="space-y-2">
+    // Beside the patient list, so it starts by the list like the patient's page.
+    <div className="w-full space-y-5">
+      <div className="space-y-1.5">
         <Link
           to={`/patients/${patient.id}`}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

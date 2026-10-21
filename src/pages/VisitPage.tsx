@@ -54,7 +54,7 @@ export function VisitPage() {
 
   const role = user.role === 'doctor' ? 'doctor' : 'nurse';
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="w-full max-w-5xl space-y-6">
       <div className="space-y-2">
         <Link
           to={back}
