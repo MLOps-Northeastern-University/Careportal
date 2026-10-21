@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+// The drift animation in index.css moves by exactly one tile; keep the two equal.
 const TILE = 360;
 
 /**
@@ -47,23 +48,25 @@ const DOODLES: { icon: LucideIcon; x: number; y: number; size: number; turn: num
 
 /**
  * A faint wallpaper of medical doodles, like a chat app's background. Decoration
- * only: it takes the text colour, so set that and an opacity on the parent.
+ * only: it takes the text colour, so set that and an opacity with the class.
+ * With drift, it moves slowly and endlessly, a tile at a time; it's drawn a tile
+ * bigger on each side so the edges never show.
  */
-export function MedicalPattern({ className }: { className?: string }) {
+export function MedicalPattern({ className, drift }: { className?: string; drift?: boolean }) {
   return (
     <svg
       aria-hidden="true"
-      className={cn('pointer-events-none absolute inset-0 size-full', className)}
+      className={cn(
+        'pointer-events-none absolute',
+        drift
+          ? '-top-[360px] -left-[360px] h-[calc(100%+720px)] w-[calc(100%+720px)] animate-drift motion-reduce:animate-none'
+          : 'inset-0 size-full',
+        className,
+      )}
     >
       <defs>
         {/* One wallpaper per page, so a fixed id is safe. */}
-        <pattern
-          id="medical-pattern"
-          width={TILE}
-          height={TILE}
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(-8)"
-        >
+        <pattern id="medical-pattern" width={TILE} height={TILE} patternUnits="userSpaceOnUse">
           {DOODLES.map(({ icon: Icon, x, y, size, turn }) => (
             <g key={`${x}-${y}`} transform={`rotate(${turn} ${x + size / 2} ${y + size / 2})`}>
               <Icon x={x} y={y} size={size} strokeWidth={1.5} />

@@ -88,6 +88,7 @@ export function SignInPage() {
             <Input
               id="sign-in-email"
               type="email"
+              className="h-10"
               autoComplete="username"
               value={email}
               aria-invalid={Boolean(errors.email)}
@@ -108,6 +109,7 @@ export function SignInPage() {
             <Input
               id="sign-in-password"
               type="password"
+              className="h-10"
               autoComplete="current-password"
               value={password}
               aria-invalid={Boolean(errors.password)}
@@ -115,7 +117,7 @@ export function SignInPage() {
             />
             <FieldError>{errors.password}</FieldError>
           </Field>
-          <Button type="submit" disabled={pending} className="w-full">
+          <Button type="submit" size="lg" disabled={pending} className="h-10 w-full">
             {pending ? 'Signing in…' : 'Sign in'}
           </Button>
         </FieldGroup>
