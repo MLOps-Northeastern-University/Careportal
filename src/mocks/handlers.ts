@@ -1,4 +1,5 @@
 import { adminHandlers, resetAdminData } from '@/features/admin/mocks/handlers';
+import { assistantHandlers } from '@/features/assistant/mocks/handlers';
 import { messageHandlers, resetMessageData } from '@/features/messages/mocks/handlers';
 import { monitoringHandlers } from '@/features/monitoring/mocks/handlers';
 import { resetVisitData, visitHandlers } from '@/features/visits/mocks/handlers';
@@ -19,6 +20,7 @@ export const handlers = [
   ...messageHandlers,
   ...adminHandlers,
   ...visitHandlers,
+  ...assistantHandlers,
 ];
 
 /** Puts every feature's fake data back to its starting state. */

@@ -49,7 +49,7 @@ export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col overflow-hidden rounded-xl border bg-card md:max-h-[calc(100svh-3rem)]"
+      className="flex flex-col overflow-hidden rounded-xl border bg-card md:max-h-[calc(100svh-6.5rem)]"
     >
       <div className="space-y-3 border-b p-3">
         <div className="flex items-center justify-between gap-2">

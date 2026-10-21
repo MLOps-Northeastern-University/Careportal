@@ -142,7 +142,7 @@ function PatientView({ patient }: { patient: PatientDetail }) {
           <div className="p-5">
             <PatientFacts patient={patient} now={now} />
           </div>
-          <div className="grid gap-8 p-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="@container grid gap-8 p-5 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             {enrolled ? (
               <MonitoringSnapshot patientId={patient.id} />
             ) : (

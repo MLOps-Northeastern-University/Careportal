@@ -1446,6 +1446,46 @@
           }
         }
       }
+    },
+    "/v1/staff/patients/{patient_id}/assistant/questions": {
+      "post": {
+        "summary": "Ask the assistant about a patient",
+        "description": "Any clinician. Answers from this patient’s MedNova data only (monitoring, visits, medicines, messages, notes), and says where each part came from. The model runs behind the Backend, so patient data never goes to the browser’s or anyone else’s model. Read-only: it changes nothing. Recorded in the audit log, without the question.",
+        "operationId": "askAssistant",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantQuestion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2159,7 +2199,8 @@
           "note.addendum",
           "visit.started",
           "visit.signed",
-          "visit.discarded"
+          "visit.discarded",
+          "assistant.asked"
         ]
       },
       "AuditEntry": {
@@ -3442,6 +3483,68 @@
           }
         },
         "required": ["due"]
+      },
+      "AssistantQuestion": {
+        "type": "object",
+        "description": "A question about one patient, for the assistant.",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": ["question"]
+      },
+      "AssistantSource": {
+        "type": "object",
+        "description": "Where part of an answer came from, for the clinician to check.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "monitoring_summary",
+              "monitoring_trend",
+              "visit",
+              "medicines",
+              "messages",
+              "notes"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "What it is, in a few words: \"Visit, 19 Oct\"."
+          },
+          "visit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For a visit: which one."
+          }
+        },
+        "required": ["kind", "label", "visit_id"]
+      },
+      "AssistantAnswer": {
+        "type": "object",
+        "description": "An answer from the patient’s own MedNova data only, with where each part came from. Never advice to act on without checking.",
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantSource"
+            }
+          }
+        },
+        "required": ["answer", "sources"]
       }
     }
   }

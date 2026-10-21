@@ -39,7 +39,7 @@ export function RegistrationSteps({ monitoringDays }: RegistrationStepsProps) {
   ];
 
   return (
-    <aside aria-labelledby="register-next" className="space-y-4 lg:sticky lg:top-6">
+    <aside aria-labelledby="register-next" className="space-y-4 lg:sticky lg:top-20">
       <div className="rounded-xl border bg-card p-5">
         <h2 id="register-next" className="text-base font-semibold">
           What happens next

@@ -467,6 +467,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}/assistant/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the assistant about a patient
+         * @description Any clinician. Answers from this patient’s MedNova data only (monitoring, visits, medicines, messages, notes), and says where each part came from. The model runs behind the Backend, so patient data never goes to the browser’s or anyone else’s model. Read-only: it changes nothing. Recorded in the audit log, without the question.
+         */
+        post: operations["askAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -708,7 +728,7 @@ export interface components {
             disabled?: boolean;
         };
         /** @enum {string} */
-        AuditAction: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded";
+        AuditAction: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked";
         /** @description Read-only: nobody can change or delete an entry. Never holds patient names or clinical data, only IDs. */
         AuditEntry: {
             /** Format: uuid */
@@ -1009,6 +1029,24 @@ export interface components {
         };
         DueVisitList: {
             due: components["schemas"]["DueVisit"][];
+        };
+        /** @description A question about one patient, for the assistant. */
+        AssistantQuestion: {
+            question: string;
+        };
+        /** @description Where part of an answer came from, for the clinician to check. */
+        AssistantSource: {
+            /** @enum {string} */
+            kind: "monitoring_summary" | "monitoring_trend" | "visit" | "medicines" | "messages" | "notes";
+            /** @description What it is, in a few words: "Visit, 19 Oct". */
+            label: string;
+            /** @description For a visit: which one. */
+            visit_id: string | null;
+        };
+        /** @description An answer from the patient’s own MedNova data only, with where each part came from. Never advice to act on without checking. */
+        AssistantAnswer: {
+            answer: string;
+            sources: components["schemas"]["AssistantSource"][];
         };
     };
     responses: {
@@ -2153,6 +2191,34 @@ export interface operations {
                     "application/json": components["schemas"]["DueVisitList"];
                 };
             };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    askAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantQuestion"];
+            };
+        };
+        responses: {
+            /** @description The answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
         };
     };

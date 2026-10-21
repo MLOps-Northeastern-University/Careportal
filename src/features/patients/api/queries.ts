@@ -34,10 +34,11 @@ export function usePatientList(query: PatientListQuery) {
 }
 
 /** One patient's page. */
-export function usePatient(patientId: string) {
+export function usePatient(patientId: string, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: patientKeys.detail(patientId),
     queryFn: ({ signal }) => getPatient(patientId, signal),
+    enabled,
   });
 }
 

@@ -40,7 +40,7 @@ export function PatientsLayout() {
     >
       {!selectedId && <h1 className="sr-only">Patients</h1>}
 
-      <div className={cn('md:sticky md:top-6 md:self-start', selectedId && 'hidden md:block')}>
+      <div className={cn('md:sticky md:top-20 md:self-start', selectedId && 'hidden md:block')}>
         {hidden && <ListRail onShow={() => listPanel.set('shown')} />}
         {/* Kept while hidden, so the search and filter are still there when it opens. */}
         <div hidden={hidden}>

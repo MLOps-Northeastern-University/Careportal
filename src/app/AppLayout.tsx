@@ -1,5 +1,5 @@
 import { LogOutIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation, useMatch } from 'react-router';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { AssistantPane, AssistantToggle } from '@/features/assistant';
 import { canUse, ROLE_LABELS, useAuth, useSignedInUser } from '@/features/auth';
 import { initialsOf } from '@/lib/format';
 import { createPreference, usePreference } from '@/lib/preferences';
@@ -159,6 +160,13 @@ function SignedInAs() {
 }
 
 export function AppLayout() {
+  const user = useSignedInUser();
+  // The assistant is about patients: for the care team, not admins.
+  const withAssistant = canUse(user, 'patients');
+  // The patient open on the left, if any, for the assistant to answer about.
+  const match = useMatch({ path: '/patients/:patientId', end: false });
+  const patientId = match?.params.patientId === 'new' ? undefined : match?.params.patientId;
+
   return (
     <>
       <a
@@ -193,15 +201,22 @@ export function AppLayout() {
         </Sidebar>
 
         <SidebarInset id="main" tabIndex={-1} className="focus:outline-none">
-          <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+          {/* Stays at the top, so what sticks below it (the patient list, the assistant) sits under it. */}
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
             {/* On phones the sidebar is a panel over the page, opened from here. */}
             <SidebarTrigger className="-ml-1 md:hidden" />
             <span className="text-sm font-medium">Careportal</span>
-            <ThemeToggle className="ml-auto" />
+            <div className="ml-auto flex items-center gap-2">
+              {withAssistant && <AssistantToggle />}
+              <ThemeToggle />
+            </div>
           </header>
-          <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-            <OfflineBanner />
-            <Outlet />
+          <div className="flex flex-1 items-start">
+            <div className="flex min-w-0 flex-1 flex-col gap-4 self-stretch p-4 md:p-6">
+              <OfflineBanner />
+              <Outlet />
+            </div>
+            {withAssistant && <AssistantPane patientId={patientId} />}
           </div>
         </SidebarInset>
       </SidebarProvider>

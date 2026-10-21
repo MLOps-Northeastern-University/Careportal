@@ -161,3 +161,17 @@ What a visit holds, and why:
 - **Plan** (up to 2000 characters) and the next visit date.
 
 The portal stores totals and scores, never the scales' item wording, which belongs to the International Parkinson and Movement Disorder Society. Visits and signed notes are kept: neither can be edited or deleted. Starting, signing and discarding a visit, signing a note and adding an addendum each add an audit entry (`visit.started`, `visit.signed`, `visit.discarded`, `note.signed`, `note.addendum`), holding IDs only.
+
+## 9. Assistant
+
+**Endpoint:** in [proposed.json](proposed.json), faked in `src/features/assistant/mocks/`, which answers by topic from the patient's fake data so the pane can be built and tested.
+
+| Endpoint | Does |
+|---|---|
+| `POST /v1/staff/patients/{id}/assistant/questions` | Answer a clinician's question about one patient (`question`, 1 to 500 characters) from that patient's MedNova data only: monitoring, visits, medicines, messages and notes. Returns the `answer` and its `sources` (`kind`, a short `label`, and `visit_id` for a visit), which the portal links to. Any clinician. |
+
+- **The model runs behind the Backend.** The portal sends the question, never patient data, and gets back text. Which model is open: a local one, or a hosted one under a data agreement. Patient data can't go to a hosted model without one (decision 11 in ARCHITECTURE.md).
+- **Read-only.** It answers; it changes nothing. Drafting notes or replies would be a later, separate decision.
+- **Grounded, with sources.** Every claim comes from the patient's data, and the answer lists where, so a clinician can check before acting. When the data can't answer, it says so.
+- **Audited.** Each question adds an `assistant.asked` entry with who asked about whom. Never the question: it may hold anything.
+

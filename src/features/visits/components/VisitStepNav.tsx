@@ -18,7 +18,7 @@ interface VisitStepNavProps {
  */
 export function VisitStepNav({ current, states, summaries, onSelect }: VisitStepNavProps) {
   return (
-    <nav aria-label="Visit steps" className="@3xl:sticky @3xl:top-6 @3xl:self-start">
+    <nav aria-label="Visit steps" className="@3xl:sticky @3xl:top-20 @3xl:self-start">
       <ol className="flex gap-1.5 @3xl:flex-col @3xl:gap-0.5">
         {VISIT_STEPS.map((step, index) => {
           const isCurrent = step.id === current;

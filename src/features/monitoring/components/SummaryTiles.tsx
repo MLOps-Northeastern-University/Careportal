@@ -34,14 +34,16 @@ export function SummaryTiles({
   const headingId = useId();
 
   return (
-    <section aria-labelledby={headingId} className="space-y-3">
+    <section aria-labelledby={headingId} className={cn('space-y-3', compact && '@container')}>
       <h3 id={headingId} className="text-sm text-muted-foreground">
         Averages over the last {summary.periodDays} days
       </h3>
       <dl
         className={cn(
           'grid grid-cols-2 gap-x-6 gap-y-5',
-          compact ? 'sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4' : 'lg:grid-cols-4',
+          // Compact, the overview's own width decides (a container query): the assistant
+          // pane can make it narrow on a wide screen.
+          compact ? '@xl:grid-cols-4' : 'lg:grid-cols-4',
         )}
       >
         {summaryTiles(summary).map((tile) => {
