@@ -15,6 +15,7 @@ export type FakePatient = Omit<
 };
 
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 const STAFF = 'fake-staff-nurse';
 
 const levodopa = (id: string, times: string[]): BackendSchemas['MedicineOut'] => ({
@@ -26,11 +27,17 @@ const levodopa = (id: string, times: string[]): BackendSchemas['MedicineOut'] =>
 
 /**
  * Synthetic patients, not real people. Covers every flag group and every
- * enrollment status. Code expiry is relative to `now`, so a pending code is
- * still valid and an expired one has expired, whenever this runs.
+ * enrollment status. Every date is relative to `now`, so whenever this runs the
+ * active patients are part-way through monitoring, a pending code is still valid
+ * and an expired one has expired.
  */
 export function createSeedPatients(now: Date): FakePatient[] {
   const hoursFromNow = (hours: number) => new Date(now.getTime() + hours * HOUR_MS).toISOString();
+  /** `days` days before today, at a UTC time of day ("09:12"). */
+  const daysAgo = (days: number, time: string) => {
+    const date = new Date(now.getTime() - days * DAY_MS);
+    return `${date.toISOString().slice(0, 10)}T${time}:00Z`;
+  };
 
   return [
     {
@@ -40,11 +47,11 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 68,
       sex: 'female',
       conditions: ['parkinsons'],
-      created_at: '2026-09-28T14:05:00Z',
+      created_at: daysAgo(23, '14:05'),
       created_by: STAFF,
       status: 'active',
       code_expires_at: null,
-      enrolled_at: '2026-09-29T09:12:00Z',
+      enrolled_at: daysAgo(22, '09:12'),
       monitoring_days: 30,
       push_notifications_on: true,
       prescription: [
@@ -59,11 +66,11 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 61,
       sex: 'male',
       conditions: ['parkinsons'],
-      created_at: '2026-09-25T10:40:00Z',
+      created_at: daysAgo(26, '10:40'),
       created_by: STAFF,
       status: 'active',
       code_expires_at: null,
-      enrolled_at: '2026-09-25T16:02:00Z',
+      enrolled_at: daysAgo(26, '16:02'),
       monitoring_days: 30,
       push_notifications_on: true,
       prescription: [
@@ -90,11 +97,11 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 74,
       sex: 'female',
       conditions: ['parkinsons'],
-      created_at: '2026-09-21T08:30:00Z',
+      created_at: daysAgo(30, '08:30'),
       created_by: STAFF,
       status: 'active',
       code_expires_at: null,
-      enrolled_at: '2026-09-22T11:45:00Z',
+      enrolled_at: daysAgo(29, '11:45'),
       monitoring_days: 45,
       push_notifications_on: true,
       prescription: [
@@ -109,12 +116,12 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 71,
       sex: 'male',
       conditions: ['parkinsons'],
-      created_at: '2026-09-18T13:15:00Z',
+      created_at: daysAgo(33, '13:15'),
       created_by: STAFF,
       status: 'active',
       code_expires_at: null,
-      enrolled_at: '2026-09-18T17:20:00Z',
-      monitoring_days: 30,
+      enrolled_at: daysAgo(33, '17:20'),
+      monitoring_days: 45,
       push_notifications_on: false,
       prescription: [levodopa('a1000000-0000-4000-8000-000000000401', ['08:00', '13:00', '18:00'])],
       flag: { kind: 'low_wear_time', value: 0.54 },
@@ -126,11 +133,11 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 66,
       sex: 'male',
       conditions: ['parkinsons'],
-      created_at: '2026-09-15T09:00:00Z',
+      created_at: daysAgo(36, '09:00'),
       created_by: STAFF,
       status: 'active',
       code_expires_at: null,
-      enrolled_at: '2026-09-15T12:30:00Z',
+      enrolled_at: daysAgo(36, '12:30'),
       monitoring_days: 60,
       push_notifications_on: true,
       prescription: [
@@ -151,12 +158,12 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 58,
       sex: 'female',
       conditions: ['parkinsons'],
-      created_at: '2026-09-12T15:50:00Z',
+      created_at: daysAgo(39, '15:50'),
       created_by: STAFF,
       status: 'active',
       code_expires_at: null,
-      enrolled_at: '2026-09-13T10:05:00Z',
-      monitoring_days: 30,
+      enrolled_at: daysAgo(38, '10:05'),
+      monitoring_days: 45,
       push_notifications_on: true,
       prescription: [
         {
@@ -175,7 +182,7 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 70,
       sex: 'male',
       conditions: ['parkinsons'],
-      created_at: '2026-10-20T16:10:00Z',
+      created_at: daysAgo(1, '16:10'),
       created_by: STAFF,
       status: 'pending',
       code_expires_at: hoursFromNow(48),
@@ -192,7 +199,7 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 63,
       sex: 'female',
       conditions: ['parkinsons'],
-      created_at: '2026-10-10T11:25:00Z',
+      created_at: daysAgo(11, '11:25'),
       created_by: STAFF,
       status: 'pending',
       code_expires_at: hoursFromNow(-48),
@@ -209,11 +216,11 @@ export function createSeedPatients(now: Date): FakePatient[] {
       age: 77,
       sex: 'male',
       conditions: ['parkinsons'],
-      created_at: '2026-08-01T09:40:00Z',
+      created_at: daysAgo(81, '09:40'),
       created_by: STAFF,
       status: 'ended',
       code_expires_at: null,
-      enrolled_at: '2026-08-02T10:00:00Z',
+      enrolled_at: daysAgo(80, '10:00'),
       monitoring_days: 30,
       push_notifications_on: false,
       prescription: [],

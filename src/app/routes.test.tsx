@@ -12,9 +12,11 @@ describe('routes', () => {
   });
 
   it('opens a patient by ID', async () => {
-    renderRoute('/patients/7f3c2a1e-0000-4000-8000-000000000001');
+    renderRoute('/patients/7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Patient' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Maria Alvarez' }),
+    ).toBeInTheDocument();
   });
 
   it('shows a not-found page with a way back for unknown addresses', async () => {
@@ -45,9 +47,9 @@ describe('routes', () => {
   });
 
   it('sets the browser tab title without patient details', async () => {
-    renderRoute('/patients/7f3c2a1e-0000-4000-8000-000000000001');
+    renderRoute('/patients/7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01');
 
-    await screen.findByRole('heading', { level: 1, name: 'Patient' });
+    await screen.findByRole('heading', { level: 1, name: 'Maria Alvarez' });
     expect(document.title).toBe('Patient · MedNova');
   });
 });

@@ -27,7 +27,10 @@ describe('getPatient', () => {
 
   it('works out when monitoring ends from the enrollment date', async () => {
     const patient = await getPatient(MARIA);
-    expect(patient.monitoringEndsAt).toEqual(new Date('2026-10-29T09:12:00Z'));
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    expect(patient.monitoringEndsAt?.getTime()).toBe(
+      (patient.enrolledAt?.getTime() ?? 0) + thirtyDaysMs,
+    );
   });
 
   it("gives the Backend's 404 for an unknown patient", async () => {
