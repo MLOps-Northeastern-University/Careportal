@@ -211,27 +211,56 @@ Every address the portal runs on must be allowed in both **the Backend's CORS li
 
 ```text
 Careportal/
+├── openapi/              the Backend contract: backend.json, how to update it, proposed additions
 ├── src/
-│   ├── app/          providers, routes, layout, theme, data-cache settings
-│   ├── api/          generated API types + a small typed client
-│   ├── auth/         Firebase setup, sign-in, idle sign-out, role guards
-│   ├── pages/
-│   │   ├── patients/ list, register, patient view, care plan, messages
-│   │   ├── admin/    staff, audit log, models, settings
-│   │   └── ...       sign-in, inbox, account
-│   ├── components/   shared UI pieces and charts (ui/ holds the shadcn components)
-│   ├── hooks/        small React hooks (tab title, online status, phone width)
-│   ├── styles/       shadcn's base styles (an unchanged copy)
-│   ├── lib/          formatting, validation schemas, error reporting
-│   └── test/         test setup and render helpers (unit and component tests sit next to their code)
-├── tests/
-│   ├── fixtures/     synthetic Parkinson's data and API responses only
-│   ├── mocks/        the fake API (MSW handlers)
-│   └── e2e/          Playwright tests
-├── firebase.json     hosting config and security headers
+│   ├── app/              providers, routes, layout, data-cache settings
+│   ├── api/              typed Backend client, error handling, generated/ (never edited by hand)
+│   ├── features/         one folder per feature (see Code conventions)
+│   │   └── patients/
+│   ├── pages/            route screens: compose features, own no data logic
+│   ├── components/       shared UI pieces (ui/ holds the shadcn components)
+│   ├── hooks/            small React hooks (tab title, online status, debounce, phone width)
+│   ├── lib/              formatting and error helpers
+│   ├── mocks/            the fake API: setup and shared helpers (features add their own handlers)
+│   ├── styles/           shadcn's base styles (an unchanged copy)
+│   ├── test/             test setup and render helpers
+│   └── config.ts         every setting, read once from VITE_* variables
+├── firebase.json         hosting config and security headers (comes with deployment)
 ├── .env.example
 └── package.json, vite.config.ts, tsconfig.json
 ```
+
+Tests sit next to the code they test (`*.test.ts(x)`). Playwright end-to-end tests will live in `e2e/`.
+
+## Code conventions
+
+The Backend is still changing, so the code is arranged to absorb change in one place at a time.
+
+**Each feature is a folder** under `src/features/`, with the same shape:
+
+```text
+features/patients/
+├── model/       the portal's own types and pure rules (flags, filters, wording). No React, no API.
+├── api/         mappers.ts (Backend shapes → our types), <feature>Api.ts (calls), queries.ts (cache keys + hooks)
+├── components/  the feature's UI. Only the top-level container touches data hooks.
+├── mocks/       synthetic fixtures + fake API handlers that behave like the real endpoints
+└── index.ts     the feature's public entry point. Code outside the feature imports from here only.
+```
+
+**Rules:**
+
+| Rule | Why |
+|---|---|
+| Screens use the portal's own types (`fullName`), never the Backend's (`full_name`). Only `api/mappers.ts` knows both. | A renamed or re-typed Backend field is fixed in one mapper. |
+| Only a feature's `<feature>Api.ts` knows its URLs, and every call goes through the typed `backend` client. | A changed path or parameter is a build error in one file. |
+| Things that grow (flag kinds, filters, nav items) are **registries**: a list or object with one entry per item. | Adding one means adding an entry, not editing `if` statements across components. |
+| Unknown values from the Backend get a safe fallback (e.g. an unknown flag kind shows as "Needs review"). | The Backend can add things before the portal supports them, without breaking it. |
+| Fields the Backend doesn't send yet are **optional**, live in `Proposed…Fields` types, and are listed in `openapi/PROPOSED.md`. | The same code works against the fake API and today's real Backend. |
+| Fixtures are typed with the Backend's generated types, and handlers copy the real endpoint's behaviour, including its errors. | The fake API can't quietly drift from the real one. |
+| Components take only the props they use (`patient: Pick<PatientSummary, 'flag' \| 'status'>`). | They stay reusable and their tests stay small. |
+| No speculative abstractions: no base classes, containers or one-implementation interfaces. | Every layer has to earn its place. |
+
+**Tests per layer:** model rules as plain unit tests, mappers against exact Backend rows, the API module against the fake API, and the screen through the real app (`renderRoute`), including a case with **today's** Backend response (no proposed fields).
 
 ## Testing
 

@@ -2,7 +2,8 @@ import { Navigate, type RouteObject } from 'react-router';
 import { AccountPage } from '@/pages/AccountPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { PatientPage } from '@/pages/PatientPage';
-import { PatientsPage } from '@/pages/PatientsPage';
+import { PatientsLayout } from '@/pages/PatientsLayout';
+import { SelectPatientPrompt } from '@/pages/SelectPatientPrompt';
 import { AppLayout } from './AppLayout';
 import { RouteError } from './RouteError';
 
@@ -14,8 +15,14 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { index: true, element: <Navigate to="/patients" replace /> },
-      { path: 'patients', element: <PatientsPage /> },
-      { path: 'patients/:patientId', element: <PatientPage /> },
+      {
+        path: 'patients',
+        element: <PatientsLayout />,
+        children: [
+          { index: true, element: <SelectPatientPrompt /> },
+          { path: ':patientId', element: <PatientPage /> },
+        ],
+      },
       { path: 'account', element: <AccountPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

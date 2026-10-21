@@ -2,7 +2,7 @@
 
 The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
 
-> **Status:** in development. The app setup is in place: layout, navigation, error handling, tests and CI. The patient screens come next, built first against synthetic data.
+> **Status:** in development. The patient list works, against the fake API with synthetic patients. It follows the Backend's real endpoint, plus fields proposed in [openapi/PROPOSED.md](openapi/PROPOSED.md). The patient view comes next.
 
 ## What this repo does
 
@@ -114,5 +114,6 @@ Newest first. One row per milestone, not per small change.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
+| 2026-10-21 | Sam Selvaraj | Patient list: search, Needs review / Data issues filters, most urgent first, built on the Backend's list endpoint and the fake API | — |
 | 2026-10-21 | Sam Selvaraj | App setup: React + TypeScript app shell, navigation, error handling, tests and CI app checks | — |
 | 2026-10-12 | Sam Selvaraj | Repo setup: README, ARCHITECTURE.md, CI checks (secret scan, data file guard, Markdown lint) and the `dev` branch flow | — |
