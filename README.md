@@ -2,7 +2,7 @@
 
 The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
 
-> **Status:** planned. The stack is chosen (React + TypeScript + Vite, see [ARCHITECTURE.md](ARCHITECTURE.md)). The app code isn't written yet, so sections marked _TBD_ get filled in as it lands.
+> **Status:** in development. The app setup is in place: layout, navigation, error handling, tests and CI. The patient screens come next, built first against synthetic data.
 
 ## What this repo does
 
@@ -26,17 +26,39 @@ The clinician and admin web portal for MedNova, our Parkinson's monitoring syste
 
 The options we considered for each technical choice and why we picked the one we did: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+**Stack:** React and TypeScript, built with Vite. Mantine for UI components, React Router for pages, TanStack Query for API data. Tests use Vitest and Testing Library.
+
 ## Getting started
 
-_TBD once the framework is chosen._ The goal is a single command that runs the portal locally against the Backend.
+You need Node.js 24 (the version is pinned in `.nvmrc`).
+
+```bash
+npm ci        # install the exact versions in package-lock.json
+npm run dev   # start the portal at http://localhost:5173
+```
 
 ## Running tests
 
-_TBD._
+```bash
+npm test             # run all tests once
+npm run test:watch   # rerun tests as you edit
+npm run check        # everything CI runs: format, lint, type-check, tests, build
+```
+
+Run `npm run check` before you commit. If it passes locally, the App checks in CI pass too.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server with instant reload |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Lint with oxlint, including accessibility rules |
+| `npm run typecheck` | TypeScript type-check |
+| `npm run format` | Format all code with Prettier |
 
 ## Configuration
 
-Copy `.env.example` to `.env` and set the Backend URL. Never commit real secrets.
+No settings are needed yet. The Backend URL and Firebase settings come with the API and sign-in steps, through a `.env` file based on `.env.example`. Never commit real secrets.
 
 ## API client
 
@@ -49,15 +71,16 @@ _TBD._ The client code for the Backend will be generated from the Backend's API 
 
 ## Checks
 
-Every PR and every push to `dev` or `main` runs [.github/workflows/checks.yml](.github/workflows/checks.yml). Once branch protection requires them, a PR can't merge until they pass.
+Every PR and every push, on any branch, runs [.github/workflows/checks.yml](.github/workflows/checks.yml). Once branch protection requires them, a PR can't merge until they pass.
 
 | Check | What it does |
 |---|---|
 | Secret scan | Fails if a key, token or password is committed (gitleaks) |
 | Data file guard | Fails on data or model files (`.csv`, `.h5`, `.pt` and similar) or any file over 5 MB. Small synthetic test data may go in `tests/fixtures/`. |
 | Markdown lint | Fails on broken Markdown. Rules are relaxed; see `.markdownlint-cli2.yaml`. |
+| App checks | Formatting, lint, type-check, tests and the production build, then an audit of production dependencies for known vulnerabilities |
 
-Dependabot opens PRs to keep the workflow's actions up to date. Language checks get added here once the stack is chosen.
+Dependabot opens PRs to keep the workflow's actions and the npm packages up to date.
 
 To run the Markdown check locally: `npx markdownlint-cli2 "**/*.md"`
 

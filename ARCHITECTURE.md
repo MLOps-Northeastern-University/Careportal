@@ -212,6 +212,7 @@ Every address the portal runs on must be allowed in both **the Backend's CORS li
 ```text
 Careportal/
 ├── src/
+│   ├── app/          providers, routes, layout, theme, data-cache settings
 │   ├── api/          generated API types + a small typed client
 │   ├── auth/         Firebase setup, sign-in, idle sign-out, role guards
 │   ├── pages/
@@ -219,7 +220,8 @@ Careportal/
 │   │   ├── admin/    staff, audit log, models, settings
 │   │   └── ...       sign-in, inbox, account
 │   ├── components/   shared UI pieces and charts
-│   └── lib/          formatting, validation schemas, error reporting
+│   ├── lib/          formatting, validation schemas, error reporting
+│   └── test/         test setup and render helpers (unit and component tests sit next to their code)
 ├── tests/
 │   ├── fixtures/     synthetic Parkinson's data and API responses only
 │   ├── mocks/        the fake API (MSW handlers)
@@ -336,6 +338,11 @@ _Decided · Owner: Sam Selvaraj · Date: 2026-10-12_
 **Why:** Everyone with access to a repo sees everything in it, and the project handles licensed health data, so a leaked key or committed data is the most costly mistake we could make. These checks don't depend on the undecided stack. GitHub Actions is built into GitHub and covered in the course.
 
 _Update · 2026-10-19:_ Once the app code lands, CI also runs ESLint, the TypeScript type-check, Vitest, the production build with the JavaScript size check, `npm audit` and Playwright end-to-end tests, then deploys a Firebase preview. A push to `dev` deploys to staging, and a push to `main` deploys to production.
+
+_Update · 2026-10-21:_ The app setup landed. The App checks job runs Prettier, oxlint, the type-check, Vitest, the production build and `npm audit` for production dependencies. Checks now run on pushes to **every** branch, not just `dev` and `main`, because work happens on personal branches without PRs. Playwright, the size check and deployments come with later steps.
+
+- **oxlint instead of ESLint.** The current Vite template ships oxlint. It fills the same role, runs much faster, and has the React, TypeScript, accessibility (jsx-a11y), import and Vitest rules built in, so there are fewer packages to maintain. Warnings fail CI (`--deny-warnings`).
+- **Three rules are adjusted on purpose** in `.oxlintrc.json`: `react-in-jsx-scope` is off (it predates React's automatic JSX runtime), `prefer-tag-over-role` is off (`role="status"` is the standard ARIA pattern for loading and offline notices, and `<output>` is meant for calculation results), and the build-time constants `__APP_VERSION__` and `__GIT_COMMIT__` are allowed despite their underscores.
 
 ### 7. UI components
 

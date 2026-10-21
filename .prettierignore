@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+
+# Docs are checked by markdownlint. Workflows and the shared lint config
+# are kept identical across the MedNova repos.
+*.md
+.github/
+.markdownlint-cli2.yaml
