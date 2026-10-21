@@ -299,6 +299,157 @@
           }
         }
       }
+    },
+    "/v1/staff/patients/{patient_id}": {
+      "patch": {
+        "summary": "Correct a patient's details or change how long monitoring lasts",
+        "description": "Only the fields sent change. The Backend already has GET on this path; this adds PATCH. Recorded in the audit log.",
+        "operationId": "updatePatient",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved. Read the patient again for the new details."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Monitoring has ended, so its length can no longer change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/care-plan": {
+      "get": {
+        "summary": "Watch wrist and alert thresholds for one patient",
+        "operationId": "getCarePlan",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The clinic's defaults until someone changes them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace the watch wrist and alert thresholds",
+        "operationId": "replaceCarePlan",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlanUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As saved, with who changed it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/end-monitoring": {
+      "post": {
+        "summary": "End monitoring early",
+        "operationId": "endMonitoring",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndMonitoring"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ended. The app stops collecting data and sending reminders."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Only active monitoring can be ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -788,6 +939,122 @@
           }
         },
         "required": ["unread_count"]
+      },
+      "PatientUpdate": {
+        "type": "object",
+        "description": "Same rules as CreatePatientRequest. monitoring_days can only change while monitoring has not ended, and not below the days already monitored.",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 7,
+            "maxLength": 30,
+            "pattern": "^[0-9+\\-() ]+$"
+          },
+          "monitoring_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          }
+        },
+        "minProperties": 1
+      },
+      "AlertThresholds": {
+        "type": "object",
+        "description": "When the patient is flagged for review in the patient list.",
+        "properties": {
+          "off_hours_increase": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 6,
+            "description": "Flag when daily OFF time is up this many hours on the first week."
+          },
+          "dyskinesia_hours": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 12,
+            "description": "Flag when daily dyskinesia passes this many hours."
+          },
+          "missed_dose_share": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 1,
+            "description": "Flag when this share of doses (0–1) is not logged, over a week."
+          },
+          "low_wear_share": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1,
+            "description": "Flag a data issue when the watch is worn less than this share (0–1) of waking hours."
+          }
+        },
+        "required": [
+          "off_hours_increase",
+          "dyskinesia_hours",
+          "missed_dose_share",
+          "low_wear_share"
+        ]
+      },
+      "CarePlan": {
+        "type": "object",
+        "properties": {
+          "watch_wrist": {
+            "type": ["string", "null"],
+            "enum": ["left", "right", null],
+            "description": "Null until the care team chooses."
+          },
+          "alert_thresholds": {
+            "$ref": "#/components/schemas/AlertThresholds"
+          },
+          "uses_clinic_defaults": {
+            "type": "boolean",
+            "description": "True until someone changes the thresholds for this patient."
+          },
+          "updated_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "updated_by": {
+            "type": ["string", "null"],
+            "description": "The staff member's name."
+          }
+        },
+        "required": [
+          "watch_wrist",
+          "alert_thresholds",
+          "uses_clinic_defaults",
+          "updated_at",
+          "updated_by"
+        ]
+      },
+      "CarePlanUpdate": {
+        "type": "object",
+        "properties": {
+          "watch_wrist": {
+            "type": "string",
+            "enum": ["left", "right"]
+          },
+          "alert_thresholds": {
+            "$ref": "#/components/schemas/AlertThresholds"
+          }
+        },
+        "required": ["watch_wrist", "alert_thresholds"]
+      },
+      "EndMonitoring": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Why, for the record. Kept with the patient and in the audit log."
+          }
+        },
+        "required": ["reason"]
       }
     }
   }

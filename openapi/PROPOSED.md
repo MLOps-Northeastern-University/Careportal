@@ -96,3 +96,18 @@ The summary's numbers should come from the same rules as the list's `flag` (item
 A message is `{ id, sender: "patient" | "staff", sender_name, kind: "text" | "check_in_request", body, sent_at, answered_at }`. Check-in requests sit in the same conversation, so the care team sees what was asked and when it was answered. The app side (`/v1/me/messages`) would mirror these for patients.
 
 Until the Backend can push, the portal checks for new messages every minute while the inbox or a conversation is open.
+
+## 6. Care plan, corrections and ending monitoring
+
+**Endpoints:** in [proposed.json](proposed.json), faked in `src/features/patients/mocks/carePlanHandlers.ts`.
+
+| Endpoint | Does |
+|---|---|
+| `PATCH /v1/staff/patients/{id}` | Correct `full_name` or `phone`, or change `monitoring_days`, with the same rules as registering. Monitoring can't be shortened below the days already monitored (422), or changed once it has ended (409). 204. |
+| `GET /v1/staff/patients/{id}/care-plan` | The watch wrist and the alert thresholds, with who changed them last. The clinic's defaults (`uses_clinic_defaults: true`) until someone sets the patient's own. |
+| `PUT /v1/staff/patients/{id}/care-plan` | Replace both. |
+| `POST /v1/staff/patients/{id}/end-monitoring` | End now, with a `reason` (1 to 500 characters) for the record. Only while active (409 otherwise). 204. |
+
+The thresholds are the numbers behind the list's flags (item 1): `off_hours_increase` and `dyskinesia_hours` in hours a day, `missed_dose_share` and `low_wear_share` as 0–1 shares. Ranges are in `AlertThresholds`. Every change here belongs in the audit log, with who made it.
+
+The watch wrist moves from enrollment into the care plan, so a summary's `watch_wrist` (item 4) is the care plan's.

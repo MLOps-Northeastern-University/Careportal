@@ -1,4 +1,5 @@
 import type { ProposedSchemas } from '@/api/schemas';
+import { fakeCarePlans } from '@/features/patients/mocks/fakeCarePlans';
 import type { FakePatient } from '@/features/patients/mocks/fixtures';
 import { addDays, browserTimeZone, dayIn } from '../model/days';
 import type { MonitoringProfile } from './profiles';
@@ -77,7 +78,9 @@ export function monitoringRange(patient: FakePatient, now: Date): MonitoringRang
   if (patient.status === 'pending' || patient.enrolled_at === null) return null;
   const timeZone = fakeTimeZone();
   const enrolledAt = new Date(patient.enrolled_at);
-  const endsAt = new Date(enrolledAt.getTime() + patient.monitoring_days * DAY_MS);
+  const endsAt = patient.ended_at
+    ? new Date(patient.ended_at)
+    : new Date(enrolledAt.getTime() + patient.monitoring_days * DAY_MS);
   const until = now < endsAt ? now : endsAt;
   const firstDay = dayIn(enrolledAt, timeZone);
   const lastDay = dayIn(until, timeZone);
@@ -130,7 +133,7 @@ export function simulateSummary(
     dyskinesia_hours_per_day: summary.dyskinesiaHours,
     dose_adherence: summary.doseAdherence,
     wear_time: summary.wearTime,
-    watch_wrist: profile.wrist,
+    watch_wrist: fakeCarePlans.get(patient.id).watch_wrist,
     last_synced_at: synced.toISOString(),
     timezone: fakeTimeZone(),
     first_day: range.firstDay,

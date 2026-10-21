@@ -1,5 +1,3 @@
-import type { Wrist } from '../model/monitoring';
-
 /**
  * How each synthetic patient's Parkinson's behaves in the fake API. The headline
  * numbers match their flag in the patient list (patients/mocks/fixtures.ts), so
@@ -14,7 +12,6 @@ export interface MonitoringProfile {
     doseAdherence: number;
     wearTime: number;
   };
-  wrist: Wrist;
   /** How long ago the watch last synced, while monitoring runs. */
   syncedMinutesAgo: number;
 
@@ -44,7 +41,6 @@ const STABLE: MonitoringProfile = {
     doseAdherence: 0.98,
     wearTime: 0.94,
   },
-  wrist: 'left',
   syncedMinutesAgo: 12,
   offTremor: 2.8,
   onTremor: 0.6,
@@ -67,7 +63,6 @@ const PROFILES: Record<string, MonitoringProfile> = {
       doseAdherence: 1,
       wearTime: 0.92,
     },
-    wrist: 'right',
     syncedMinutesAgo: 6,
     offTremor: 3.4,
     onTremor: 0.4,
@@ -87,7 +82,6 @@ const PROFILES: Record<string, MonitoringProfile> = {
       doseAdherence: 0.96,
       wearTime: 0.9,
     },
-    wrist: 'left',
     syncedMinutesAgo: 3,
     offTremor: 2.6,
     onTremor: 0.3,
@@ -107,7 +101,6 @@ const PROFILES: Record<string, MonitoringProfile> = {
       doseAdherence: 0.71,
       wearTime: 0.88,
     },
-    wrist: 'right',
     syncedMinutesAgo: 25,
     offTremor: 3,
     onTremor: 0.7,
@@ -127,7 +120,6 @@ const PROFILES: Record<string, MonitoringProfile> = {
       doseAdherence: 0.93,
       wearTime: 0.54,
     },
-    wrist: 'left',
     syncedMinutesAgo: 140,
     offTremor: 2.9,
     onTremor: 0.6,
@@ -142,7 +134,6 @@ const PROFILES: Record<string, MonitoringProfile> = {
   '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e05': {
     ...STABLE,
     summary: { ...STABLE.summary, offHours: 1.6, offHoursBaseline: 1.7 },
-    wrist: 'right',
   },
   '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e06': {
     ...STABLE,

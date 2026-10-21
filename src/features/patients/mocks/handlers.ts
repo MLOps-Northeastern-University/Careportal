@@ -3,6 +3,8 @@ import type { BackendSchemas } from '@/api/schemas';
 import { requireClinician } from '@/mocks/auth';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
+import { carePlanHandlers } from './carePlanHandlers';
+import { fakeCarePlans } from './fakeCarePlans';
 import { fakePatientsDb, toDetail, toSummaryRow } from './fakeDb';
 
 /*
@@ -182,7 +184,16 @@ const replacePrescription = http.put<{ patientId: string }>(
   },
 );
 
-export const patientHandlers = [listPatients, getPatient, registerPatient, replacePrescription];
+export const patientHandlers = [
+  listPatients,
+  getPatient,
+  registerPatient,
+  replacePrescription,
+  ...carePlanHandlers,
+];
 
-/** Puts the fake patient table back to the seed patients. Tests call this after each test. */
-export const resetPatientData = () => fakePatientsDb.reset();
+/** Puts the fake patients and their care plans back as seeded. Tests call this after each test. */
+export const resetPatientData = () => {
+  fakePatientsDb.reset();
+  fakeCarePlans.reset();
+};

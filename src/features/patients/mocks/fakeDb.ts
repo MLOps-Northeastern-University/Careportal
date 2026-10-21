@@ -39,10 +39,12 @@ export function toSummaryRow(patient: FakePatient, now = new Date()): PatientSum
 
 /** The body of GET /v1/staff/patients/{id}. */
 export function toDetail(patient: FakePatient, now = new Date()): BackendSchemas['PatientDetail'] {
-  const { flag: _proposedFlag, ...stored } = patient;
-  const monitoringEndsAt = patient.enrolled_at
-    ? new Date(new Date(patient.enrolled_at).getTime() + patient.monitoring_days * DAY_MS)
-    : null;
+  const { flag: _proposedFlag, ended_at: endedAt, ...stored } = patient;
+  const monitoringEndsAt = endedAt
+    ? new Date(endedAt)
+    : patient.enrolled_at
+      ? new Date(new Date(patient.enrolled_at).getTime() + patient.monitoring_days * DAY_MS)
+      : null;
   return {
     ...stored,
     prescription: [...patient.prescription].sort((a, b) => a.name.localeCompare(b.name)),
@@ -107,6 +109,25 @@ export const fakePatientsDb = {
       patient.id === patientId ? { ...patient, prescription } : patient,
     );
     return prescription;
+  },
+
+  /** Change details, as PATCH /v1/staff/patients/{id} (proposed) does. */
+  update(
+    patientId: string,
+    change: Partial<Pick<FakePatient, 'full_name' | 'phone' | 'monitoring_days'>>,
+  ): void {
+    patients = patients.map((patient) =>
+      patient.id === patientId ? { ...patient, ...change } : patient,
+    );
+  },
+
+  /** End monitoring now, as POST .../end-monitoring (proposed) does. */
+  endMonitoring(patientId: string, now = new Date()): void {
+    patients = patients.map((patient) =>
+      patient.id === patientId
+        ? { ...patient, status: 'ended', ended_at: now.toISOString() }
+        : patient,
+    );
   },
 
   /** Back to the seed patients. */

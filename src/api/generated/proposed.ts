@@ -141,6 +141,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct a patient's details or change how long monitoring lasts
+         * @description Only the fields sent change. The Backend already has GET on this path; this adds PATCH. Recorded in the audit log.
+         */
+        patch: operations["updatePatient"];
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/care-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Watch wrist and alert thresholds for one patient */
+        get: operations["getCarePlan"];
+        /** Replace the watch wrist and alert thresholds */
+        put: operations["replaceCarePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/end-monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End monitoring early */
+        post: operations["endMonitoring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -306,6 +361,46 @@ export interface components {
         MessagesRead: {
             /** @constant */
             unread_count: 0;
+        };
+        /** @description Same rules as CreatePatientRequest. monitoring_days can only change while monitoring has not ended, and not below the days already monitored. */
+        PatientUpdate: {
+            full_name?: string;
+            phone?: string;
+            monitoring_days?: number;
+        };
+        /** @description When the patient is flagged for review in the patient list. */
+        AlertThresholds: {
+            /** @description Flag when daily OFF time is up this many hours on the first week. */
+            off_hours_increase: number;
+            /** @description Flag when daily dyskinesia passes this many hours. */
+            dyskinesia_hours: number;
+            /** @description Flag when this share of doses (0–1) is not logged, over a week. */
+            missed_dose_share: number;
+            /** @description Flag a data issue when the watch is worn less than this share (0–1) of waking hours. */
+            low_wear_share: number;
+        };
+        CarePlan: {
+            /**
+             * @description Null until the care team chooses.
+             * @enum {string|null}
+             */
+            watch_wrist: "left" | "right" | null;
+            alert_thresholds: components["schemas"]["AlertThresholds"];
+            /** @description True until someone changes the thresholds for this patient. */
+            uses_clinic_defaults: boolean;
+            /** Format: date-time */
+            updated_at: string | null;
+            /** @description The staff member's name. */
+            updated_by: string | null;
+        };
+        CarePlanUpdate: {
+            /** @enum {string} */
+            watch_wrist: "left" | "right";
+            alert_thresholds: components["schemas"]["AlertThresholds"];
+        };
+        EndMonitoring: {
+            /** @description Why, for the record. Kept with the patient and in the audit log. */
+            reason: string;
         };
     };
     responses: {
@@ -570,6 +665,128 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             /** @description Not enrolled, monitoring has ended, or a check-in is already waiting for an answer. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updatePatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Saved. Read the patient again for the new details. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            /** @description Monitoring has ended, so its length can no longer change. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getCarePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The clinic's defaults until someone changes them. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlan"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    replaceCarePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarePlanUpdate"];
+            };
+        };
+        responses: {
+            /** @description As saved, with who changed it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlan"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    endMonitoring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndMonitoring"];
+            };
+        };
+        responses: {
+            /** @description Ended. The app stops collecting data and sending reminders. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            /** @description Only active monitoring can be ended. */
             409: {
                 headers: {
                     [name: string]: unknown;

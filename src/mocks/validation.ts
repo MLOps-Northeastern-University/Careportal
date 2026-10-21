@@ -78,6 +78,30 @@ export class IssueList {
     return true;
   }
 
+  number(
+    value: unknown,
+    loc: (string | number)[],
+    { min, max }: { min: number; max: number },
+  ): value is number {
+    if (value === undefined) {
+      this.add(loc, 'Field required', 'missing');
+      return false;
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      this.add(loc, 'Input should be a valid number', 'float_type');
+      return false;
+    }
+    if (value < min) {
+      this.add(loc, `Input should be greater than or equal to ${min}`, 'greater_than_equal');
+      return false;
+    }
+    if (value > max) {
+      this.add(loc, `Input should be less than or equal to ${max}`, 'less_than_equal');
+      return false;
+    }
+    return true;
+  }
+
   oneOf<T extends string>(
     value: unknown,
     loc: (string | number)[],

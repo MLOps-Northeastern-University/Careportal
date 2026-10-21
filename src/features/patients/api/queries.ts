@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CarePlanUpdate, PatientUpdate } from '../model/carePlan';
 import type { NewPatient } from '../model/enrollment';
 import type { MedicineInput } from '../model/medicine';
 import type { PatientDetail } from '../model/patient';
@@ -9,6 +10,7 @@ import {
   replacePrescription,
   type PatientListQuery,
 } from './patientsApi';
+import { endMonitoring, getCarePlan, replaceCarePlan, updatePatient } from './carePlanApi';
 
 /**
  * Cache keys for patient data, in one place. Invalidating patientKeys.all
@@ -67,5 +69,58 @@ export function useReplacePrescription(patientId: string) {
       );
       await queryClient.invalidateQueries({ queryKey: patientKeys.detail(patientId) });
     },
+  });
+}
+
+export const carePlanKeys = {
+  plan: (patientId: string) => [...patientKeys.all, 'care-plan', patientId] as const,
+};
+
+/**
+ * After a change to one patient, refresh everything about them anywhere in the
+ * portal (details, lists, monitoring, messages): every cached query whose key
+ * names them. Saves this feature from knowing the others' keys.
+ */
+function useRefreshPatient(patientId: string) {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ predicate: (query) => query.queryKey.includes(patientId) }),
+      queryClient.invalidateQueries({ queryKey: patientKeys.lists() }),
+    ]);
+}
+
+export function useCarePlan(patientId: string) {
+  return useQuery({
+    queryKey: carePlanKeys.plan(patientId),
+    queryFn: ({ signal }) => getCarePlan(patientId, signal),
+  });
+}
+
+export function useUpdatePatient(patientId: string) {
+  const refresh = useRefreshPatient(patientId);
+  return useMutation({
+    mutationFn: (update: PatientUpdate) => updatePatient(patientId, update),
+    onSuccess: refresh,
+  });
+}
+
+export function useReplaceCarePlan(patientId: string) {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshPatient(patientId);
+  return useMutation({
+    mutationFn: (update: CarePlanUpdate) => replaceCarePlan(patientId, update),
+    onSuccess: async (plan) => {
+      queryClient.setQueryData(carePlanKeys.plan(patientId), plan);
+      await refresh();
+    },
+  });
+}
+
+export function useEndMonitoring(patientId: string) {
+  const refresh = useRefreshPatient(patientId);
+  return useMutation({
+    mutationFn: (reason: string) => endMonitoring(patientId, reason),
+    onSuccess: refresh,
   });
 }

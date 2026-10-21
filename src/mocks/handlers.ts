@@ -2,6 +2,7 @@ import { messageHandlers, resetMessageData } from '@/features/messages/mocks/han
 import { monitoringHandlers } from '@/features/monitoring/mocks/handlers';
 import { patientHandlers, resetPatientData } from '@/features/patients/mocks/handlers';
 import { fakeAccountsDb } from './fakeAccounts';
+import { fakeClinic } from './fakeClinic';
 import { systemHandlers } from './systemHandlers';
 
 /**
@@ -20,4 +21,5 @@ export function resetFakeData() {
   resetPatientData();
   resetMessageData();
   fakeAccountsDb.reset();
+  fakeClinic.reset();
 }
