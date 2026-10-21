@@ -9,12 +9,12 @@ const TONES: Record<TileTone, { className: string; icon?: LucideIcon; spoken?: s
   neutral: { className: 'text-muted-foreground' },
   worse: { className: 'text-destructive', icon: TriangleAlertIcon, spoken: 'Worse' },
   better: {
-    className: 'text-emerald-700 dark:text-emerald-400',
+    className: 'text-primary',
     icon: TrendingDownIcon,
     spoken: 'Better',
   },
   data_issue: {
-    className: 'text-amber-700 dark:text-amber-400',
+    className: 'text-warning',
     icon: TriangleAlertIcon,
     spoken: 'Data issue',
   },

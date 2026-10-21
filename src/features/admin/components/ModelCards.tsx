@@ -32,8 +32,8 @@ import {
 
 /** Health shown with an icon and a word, never colour alone. */
 const HEALTH_LOOK: Record<ModelHealth, { icon: LucideIcon; className: string }> = {
-  healthy: { icon: CircleCheckIcon, className: 'text-emerald-700 dark:text-emerald-400' },
-  degraded: { icon: TriangleAlertIcon, className: 'text-amber-700 dark:text-amber-400' },
+  healthy: { icon: CircleCheckIcon, className: 'text-primary' },
+  degraded: { icon: TriangleAlertIcon, className: 'text-warning' },
   failing: { icon: CircleXIcon, className: 'text-destructive' },
 };
 

@@ -27,32 +27,32 @@ export interface ChartTheme {
   fontFamily: string;
 }
 
-const FONT = "'Geist Variable', system-ui, sans-serif";
+const FONT = "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif";
 
 export const CHART_THEMES: Record<'light' | 'dark', ChartTheme> = {
   light: {
     surface: '#ffffff',
-    ink: '#0b0b0b',
-    inkMuted: '#6b6a66',
-    gridLine: '#e8e7e1',
-    axisLine: '#c3c2b7',
+    ink: '#121a16',
+    inkMuted: '#64706a',
+    gridLine: '#e4e9e6',
+    axisLine: '#c5cec9',
     tremor: '#6250d6',
     dyskinesia: '#e87ba4',
     dose: '#eda100',
-    missed: '#d03b3b',
+    missed: '#b42318',
     comparison: '#9a9893',
     fontFamily: FONT,
   },
   dark: {
-    surface: '#0a0a0a',
-    ink: '#f0efec',
-    inkMuted: '#a3a29b',
-    gridLine: '#262624',
-    axisLine: '#383835',
+    surface: '#141b18',
+    ink: '#e9efec',
+    inkMuted: '#8a9790',
+    gridLine: '#222b27',
+    axisLine: '#38453f',
     tremor: '#9085e9',
     dyskinesia: '#d55181',
     dose: '#c98500',
-    missed: '#e66767',
+    missed: '#f97066',
     comparison: '#7a7973',
     fontFamily: FONT,
   },

@@ -441,6 +441,14 @@ How it's set up:
 - **Lint:** the `ui/` folder may export helpers next to components (`buttonVariants`) and shadow names, which shadcn does by design. Every correctness rule still applies there.
 - **Prettier sorts Tailwind classes** (`prettier-plugin-tailwindcss`), so class lists stay in one consistent order.
 
+_Update · 2026-10-21 · Owner: Sam Selvaraj:_ the portal now follows the Careportal design system (reviewed as a design page before it went into code):
+
+- **Brand colour is MedNova clinical green** (`#0e7a4f`, `#5ed4a0` in dark mode), replacing violet. Neutrals lean slightly green toward it. Every text colour is 4.5:1 or more on its surface, in both themes. The tokens are in `src/index.css`; components use them through Tailwind (`text-primary`, `text-warning`, `bg-destructive`), never fixed colour classes.
+- **Colour is for what needs a look.** Red is needs review, amber is a data issue. Stable gets no colour, now that green is the brand. Each state is also a shape (`FlagMark`: diamond, triangle, check, empty ring), so it reads without colour.
+- **The font is Atkinson Hyperlegible Next**, with its mono for codes and IDs, from the Braille Institute: letters that look alike (1 l I, O 0) don't, which matters for doses and enrollment codes. Bundled with the app, like Geist was.
+- **The logo is the dose ring:** a 24-hour dial, the day so far in bold, breaks at each dose, a dot at now and the symptom line inside. Below 24 px it switches to a solid cut (`src/app/BrandMark.tsx`, `public/favicon.svg`).
+- **Chart colours are unchanged** (tremor violet, dyskinesia pink, doses amber), so they never clash with the brand or the status colours.
+
 ### 8. Forms and validation
 
 _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
