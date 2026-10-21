@@ -39,7 +39,10 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <SignInLayout title="Reset your password">
+    <SignInLayout
+      title="Reset your password"
+      description="We will email a link to your hospital address to choose a new one."
+    >
       {sentTo ? (
         <Alert>
           <MailCheckIcon aria-hidden="true" />

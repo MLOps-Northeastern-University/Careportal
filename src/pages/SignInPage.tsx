@@ -64,7 +64,10 @@ export function SignInPage() {
   const ended = auth.endedBecause ? ENDED_MESSAGES[auth.endedBecause] : undefined;
 
   return (
-    <SignInLayout title="Sign in">
+    <SignInLayout
+      title="Sign in"
+      description="With your hospital account. MedNova is for its care teams only."
+    >
       {ended && !failure && (
         <Alert>
           <InfoIcon aria-hidden="true" />
@@ -119,29 +122,36 @@ export function SignInPage() {
       </form>
 
       {auth.demoAccounts && (
-        <section aria-labelledby="demo-accounts" className="space-y-2 border-t pt-4 text-sm">
-          <h2 id="demo-accounts" className="font-medium">
-            Demo accounts
-          </h2>
-          <p className="text-muted-foreground">
-            Development only: sign-in is faked, and every account's password is{' '}
+        <section
+          aria-labelledby="demo-accounts"
+          className="space-y-3 rounded-xl border border-dashed p-4 text-sm"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="demo-accounts" className="font-medium">
+              Demo accounts
+            </h2>
+            <span className="text-xs text-muted-foreground">Development only</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Sign-in is faked. Choose one to fill the form; every password is{' '}
             <code className="rounded bg-muted px-1">{auth.demoAccounts[0]?.password}</code>.
           </p>
-          <ul className="space-y-1">
+          <ul className="grid gap-2 sm:grid-cols-2">
             {auth.demoAccounts.map((account) => (
               <li key={account.email}>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-auto w-full justify-between px-2 py-1.5 font-normal"
+                  variant="outline"
+                  className="h-auto w-full flex-col items-start gap-0.5 px-3 py-2 text-left font-normal"
                   onClick={() => {
                     setEmail(account.email);
                     setPassword(account.password);
                   }}
                 >
-                  <span>{account.email}</span>
-                  <span className="text-muted-foreground">{account.description}</span>
+                  <span className="font-medium">{account.description}</span>
+                  <span className="w-full truncate text-xs text-muted-foreground">
+                    {account.email}
+                  </span>
                 </Button>
               </li>
             ))}

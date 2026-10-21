@@ -1,107 +1,92 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { ClipboardPlusIcon, PillIcon, WatchIcon, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { BrandMark } from '@/app/BrandMark';
+import { MedicalPattern } from '@/components/MedicalPattern';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
-/** The centred card the sign-in pages share, outside the app's sidebar. */
-export function SignInLayout({ title, children }: { title: string; children: ReactNode }) {
+const WHAT_IT_DOES: { icon: LucideIcon; text: string }[] = [
+  { icon: WatchIcon, text: "Tremor and dyskinesia through the day, from the patient's watch" },
+  { icon: PillIcon, text: 'Doses taken against the schedule, and how symptoms answer them' },
+  { icon: ClipboardPlusIcon, text: 'Visits, notes and the care plan, kept with the data' },
+];
+
+/**
+ * The sign-in pages, outside the app's sidebar: the MedNova panel on the left and
+ * the form on the right. On phones, the panel shrinks to a band above the form.
+ */
+interface SignInLayoutProps {
+  title: string;
+  /** A line under the title. */
+  description: string;
+  children: ReactNode;
+}
+
+export function SignInLayout({ title, description, children }: SignInLayoutProps) {
   return (
-    <main className="relative isolate flex min-h-svh items-center justify-center overflow-hidden bg-background px-4 py-10">
-      <Backdrop />
-      <ThemeToggle className="absolute top-4 right-4" />
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex items-center gap-3">
-          <BrandMark size={36} />
-          <div className="leading-tight">
-            <p className="font-semibold">MedNova Careportal</p>
-            <p className="text-sm text-muted-foreground">For the Parkinson&apos;s care team</p>
+    <main className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+      <BrandPanel />
+
+      <div className="relative flex flex-col px-6 py-8 sm:px-10">
+        <ThemeToggle className="absolute top-4 right-4" />
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8 py-8">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <p className="text-sm text-muted-foreground">{description}</p>
           </div>
+          <div className="space-y-6">{children}</div>
         </div>
-        <div className="space-y-5 rounded-xl border bg-card p-6 shadow-sm">
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {children}
-        </div>
+        <p className="mx-auto w-full max-w-sm text-xs text-muted-foreground">
+          Sessions end after 15 minutes without activity (10 for admins), to keep patient data
+          private.
+        </p>
       </div>
     </main>
   );
 }
 
-const glow = (at: string, strength: number) =>
-  `radial-gradient(48rem 36rem at ${at}, color-mix(in oklab, var(--primary) ${strength}%, transparent), transparent 70%)`;
-
-const GLOWS: CSSProperties = {
-  backgroundImage: [glow('0% 0%', 14), glow('100% 100%', 10)].join(', '),
-};
-
-const DOTS: CSSProperties = {
-  backgroundImage: 'radial-gradient(currentColor 1px, transparent 1.5px)',
-  backgroundSize: '24px 24px',
-  maskImage: 'radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 75%)',
-};
-
-// The day's symptom line, as inside the logo, drawn long: a rise and settle after each dose.
-const TRACE =
-  'M-40 720C80 720 160 640 240 640S340 716 420 716 520 660 600 660 700 742 780 742 880 650 960 650 1060 726 1140 726 1240 668 1320 668 1420 716 1480 716';
-// Where each dose takes effect: the peaks of the line.
-const DOSES: [number, number][] = [
-  [240, 640],
-  [600, 660],
-  [960, 650],
-  [1320, 668],
-];
-
-/**
- * Faint shapes from the MedNova mark behind the sign-in card: a 24-hour dose ring,
- * the symptom line with its uncertainty band, and a dot grid. Decoration only.
- */
-function Backdrop() {
+/** MedNova green in both themes, like the logo's tile, with the doodle wallpaper. */
+function BrandPanel() {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 text-primary">
-      <div className="absolute inset-0" style={GLOWS} />
-      <div className="absolute inset-0 opacity-[0.07]" style={DOTS} />
-      <svg
-        className="absolute inset-0 size-full"
-        viewBox="0 0 1440 900"
-        preserveAspectRatio="xMidYMid slice"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-      >
-        {/* The dose ring: the day as a dial, with breaks at each dose and an hour tick for each hour. */}
-        <g transform="rotate(-90 1190 170)">
-          <circle
-            cx="1190"
-            cy="170"
-            r="300"
-            strokeWidth="3"
-            strokeDasharray="440 22 290 22 290 22 777 22"
-            opacity="0.16"
-          />
-          <circle
-            cx="1190"
-            cy="170"
-            r="262"
-            strokeWidth="6"
-            strokeDasharray="2 66.6"
-            opacity="0.14"
-          />
-          <circle cx="1190" cy="170" r="190" strokeWidth="1.5" opacity="0.08" />
-        </g>
-        <circle
-          cx="160"
-          cy="840"
-          r="170"
-          strokeWidth="2"
-          strokeDasharray="300 18 220 18"
-          opacity="0.1"
-        />
+    <section
+      aria-label="About MedNova Careportal"
+      className="relative isolate flex flex-col justify-between gap-10 overflow-hidden bg-[#08402b] px-6 py-6 text-white sm:px-10 lg:py-10"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(60rem_40rem_at_0%_0%,#0e7a4f_0%,transparent_65%)]"
+      />
+      <MedicalPattern className="-z-10 text-white opacity-[0.09]" />
 
-        {/* The symptom line, with the model's uncertainty as a wide pale band. */}
-        <path d={TRACE} strokeWidth="34" opacity="0.05" strokeLinejoin="round" />
-        <path d={TRACE} strokeWidth="2.5" opacity="0.18" strokeLinejoin="round" />
-        {DOSES.map(([x, y]) => (
-          <circle key={x} cx={x} cy={y} r="5" fill="currentColor" stroke="none" opacity="0.28" />
-        ))}
-      </svg>
-    </div>
+      <div className="flex items-center gap-3">
+        {/* An outline, as the tile is the same green as the panel. */}
+        <span className="inline-flex rounded-[8.5px] shadow-md ring-1 ring-white/30">
+          <BrandMark size={36} />
+        </span>
+        <div className="leading-tight">
+          <p className="font-semibold">MedNova Careportal</p>
+          <p className="text-sm text-white/70">For the Parkinson&apos;s care team</p>
+        </div>
+      </div>
+
+      <div className="hidden max-w-md space-y-8 lg:block">
+        <p className="text-3xl leading-tight font-semibold tracking-tight text-balance">
+          See how each patient&apos;s days go between visits.
+        </p>
+        <ul className="space-y-4">
+          {WHAT_IT_DOES.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-start gap-3 text-white/85">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10 ring-1 ring-white/15">
+                <Icon aria-hidden="true" className="size-4" />
+              </span>
+              <span className="pt-1.5 text-sm">{text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p className="hidden text-xs text-white/60 lg:block">
+        Patient data stays inside MedNova. It isn&apos;t kept in this browser.
+      </p>
+    </section>
   );
 }
