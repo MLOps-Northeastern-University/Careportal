@@ -117,7 +117,12 @@ export function SignInPage() {
             />
             <FieldError>{errors.password}</FieldError>
           </Field>
-          <Button type="submit" size="lg" disabled={pending} className="h-10 w-full">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={pending}
+            className="h-10 w-full transition-all hover:shadow-lg hover:shadow-primary/25 active:translate-y-px"
+          >
             {pending ? 'Signing in…' : 'Sign in'}
           </Button>
         </FieldGroup>
@@ -144,7 +149,7 @@ export function SignInPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-auto w-full flex-col items-start gap-0.5 px-3 py-2 text-left font-normal"
+                  className="h-auto w-full flex-col items-start gap-0.5 px-3 py-2 text-left font-normal transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary-wash hover:shadow-md active:translate-y-0"
                   onClick={() => {
                     setEmail(account.email);
                     setPassword(account.password);

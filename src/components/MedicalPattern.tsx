@@ -46,13 +46,20 @@ const DOODLES: { icon: LucideIcon; x: number; y: number; size: number; turn: num
   { icon: ThermometerIcon, x: 326, y: 284, size: 20, turn: 12 },
 ];
 
+interface MedicalPatternProps {
+  className?: string;
+  drift?: boolean;
+  /** Unique on the page, for each copy: the doodles take the colour where it's defined. */
+  id?: string;
+}
+
 /**
  * A faint wallpaper of medical doodles, like a chat app's background. Decoration
  * only: it takes the text colour, so set that and an opacity with the class.
  * With drift, it moves slowly and endlessly, a tile at a time; it's drawn a tile
  * bigger on each side so the edges never show.
  */
-export function MedicalPattern({ className, drift }: { className?: string; drift?: boolean }) {
+export function MedicalPattern({ className, drift, id = 'medical-pattern' }: MedicalPatternProps) {
   return (
     <svg
       aria-hidden="true"
@@ -65,8 +72,7 @@ export function MedicalPattern({ className, drift }: { className?: string; drift
       )}
     >
       <defs>
-        {/* One wallpaper per page, so a fixed id is safe. */}
-        <pattern id="medical-pattern" width={TILE} height={TILE} patternUnits="userSpaceOnUse">
+        <pattern id={id} width={TILE} height={TILE} patternUnits="userSpaceOnUse">
           {DOODLES.map(({ icon: Icon, x, y, size, turn }) => (
             <g key={`${x}-${y}`} transform={`rotate(${turn} ${x + size / 2} ${y + size / 2})`}>
               <Icon x={x} y={y} size={size} strokeWidth={1.5} />
@@ -74,7 +80,7 @@ export function MedicalPattern({ className, drift }: { className?: string; drift
           ))}
         </pattern>
       </defs>
-      <rect width="100%" height="100%" fill="url(#medical-pattern)" />
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
     </svg>
   );
 }

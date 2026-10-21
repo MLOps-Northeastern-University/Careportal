@@ -6,10 +6,9 @@ import {
   WatchIcon,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { BrandMark } from '@/app/BrandMark';
 import { MedicalPattern } from '@/components/MedicalPattern';
-import { ThemeToggle } from '@/components/ThemeToggle';
 
 const WHAT_IT_DOES: { icon: LucideIcon; label: string }[] = [
   { icon: WatchIcon, label: 'Watch symptom estimates' },
@@ -25,29 +24,52 @@ interface SignInLayoutProps {
 }
 
 /**
- * The sign-in pages, outside the app's sidebar: the MedNova panel on the left and
- * the form on the right, on the same top and bottom lines. On phones, the panel
- * shrinks to a band above the form.
+ * The sign-in pages, outside the app's sidebar: one MedNova wallpaper across the
+ * whole screen, what the portal does on the left, and the form in a card floating on
+ * the right. One look in every theme: the wallpaper is always MedNova green and the
+ * card always light (data-theme="light"), so there's no theme to choose here.
+ * On phones, just the logo, the card and the notes.
  */
 export function SignInLayout({ title, description, children }: SignInLayoutProps) {
   return (
-    <main className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
-      <BrandPanel />
+    <main className="relative isolate flex min-h-svh flex-col overflow-hidden bg-[#073a27] text-white">
+      <Backdrop />
 
-      <div className="flex flex-col px-6 py-6 sm:px-10 lg:px-14 lg:py-12">
-        <div className="flex justify-end">
-          <ThemeToggle />
-        </div>
-        <div className="mx-auto flex w-full max-w-[25rem] flex-1 flex-col justify-center gap-8 py-10">
-          <div className="space-y-2">
-            <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-            <p className="text-muted-foreground">{description}</p>
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-5 py-8 sm:px-10 lg:px-14 lg:py-12">
+        <div className="flex items-center gap-4">
+          {/* An outline, as the tile is the same green as the page. */}
+          <span className="inline-flex rounded-[11px] shadow-lg ring-1 ring-white/25">
+            <BrandMark size={48} />
+          </span>
+          <div className="leading-tight">
+            <p className="text-2xl font-semibold tracking-tight">MedNova Careportal</p>
+            <p className="text-sm text-white/70">For the Parkinson&apos;s care team</p>
           </div>
-          <div className="space-y-6">{children}</div>
-          <p className="flex items-start gap-2 text-xs text-muted-foreground">
-            <ClockIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-            Sessions end after 15 minutes without activity (10 for admins), to keep patient data
-            private.
+        </div>
+
+        <div className="grid flex-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_26rem] xl:gap-20">
+          <About />
+
+          <div
+            data-theme="light"
+            className="w-full max-w-[26rem] animate-in space-y-6 justify-self-center rounded-2xl bg-card p-6 text-card-foreground shadow-[0_32px_80px_-24px_rgb(0_0_0/0.6),0_8px_24px_-12px_rgb(0_0_0/0.35)] ring-1 ring-black/5 duration-700 fade-in-0 slide-in-from-bottom-4 motion-reduce:animate-none sm:p-8 lg:justify-self-end"
+          >
+            <div className="space-y-1.5">
+              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+              <p className="text-sm text-muted-foreground">{description}</p>
+            </div>
+            {children}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5 text-xs text-white/60 sm:flex-row sm:justify-between">
+          <p className="flex items-center gap-1.5">
+            <ShieldCheckIcon aria-hidden="true" className="size-3.5" />
+            Patient data stays inside MedNova, never in this browser.
+          </p>
+          <p className="flex items-center gap-1.5">
+            <ClockIcon aria-hidden="true" className="size-3.5" />
+            Sessions end after 15 minutes without activity (10 for admins).
           </p>
         </div>
       </div>
@@ -55,77 +77,75 @@ export function SignInLayout({ title, description, children }: SignInLayoutProps
   );
 }
 
-/**
- * MedNova green, with the doodle wallpaper. In dark mode a deep green near the page's
- * own, so the two halves read as one page rather than a bright block beside a dark one.
- */
-function BrandPanel() {
+/** What the portal is for, beside the form on wide screens. */
+function About() {
   return (
-    <section
-      aria-label="About MedNova Careportal"
-      className="relative isolate flex flex-col gap-10 overflow-hidden bg-[#073a27] px-6 py-6 text-white sm:px-10 lg:px-14 lg:py-12 xl:px-20 dark:border-r dark:border-white/6 dark:bg-[#0a1914]"
-    >
-      {/* Light from the top left, slowly brightening and fading. */}
-      <div
-        aria-hidden="true"
-        className="absolute -top-1/3 -left-1/4 -z-10 size-[60rem] animate-breathe rounded-full bg-[radial-gradient(closest-side,#13935f_0%,transparent_100%)] opacity-80 motion-reduce:animate-none dark:bg-[radial-gradient(closest-side,#0e5c3d_0%,transparent_100%)]"
-      />
-      {/* The wallpaper, faded out behind the words so they read cleanly. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_70%_60%_at_30%_50%,transparent_0%,#000_75%)]"
-      >
-        <MedicalPattern
-          drift
-          className="text-white opacity-[0.11] dark:text-[#5ed4a0] dark:opacity-[0.07]"
-        />
+    <section aria-label="About MedNova Careportal" className="hidden max-w-xl space-y-10 lg:block">
+      <div className="space-y-5">
+        <p className="text-xs font-semibold tracking-[0.18em] text-[#8ee6bd] uppercase">
+          Parkinson&apos;s monitoring
+        </p>
+        <p className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance xl:text-5xl">
+          See how each patient&apos;s days go between visits.
+        </p>
+        <p className="max-w-lg text-base text-pretty text-white/75">
+          Tremor and dyskinesia through the day from their watch, the doses they took, and what
+          changed since the last visit, in one place for the whole care team.
+        </p>
       </div>
 
-      <div className="flex items-center gap-4">
-        {/* An outline, as the tile is the same green as the panel. */}
-        <span className="inline-flex rounded-[11px] shadow-lg ring-1 ring-white/25">
-          <BrandMark size={48} />
-        </span>
-        <div className="leading-tight">
-          <p className="text-2xl font-semibold tracking-tight">MedNova Careportal</p>
-          <p className="text-sm text-white/70">For the Parkinson&apos;s care team</p>
-        </div>
-      </div>
+      <DayGlimpse />
 
-      <div className="hidden flex-1 flex-col justify-center gap-10 lg:flex">
-        <div className="max-w-xl space-y-5">
-          <p className="text-xs font-semibold tracking-[0.18em] text-[#8ee6bd] uppercase">
-            Parkinson&apos;s monitoring
-          </p>
-          <p className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance xl:text-5xl">
-            See how each patient&apos;s days go between visits.
-          </p>
-          <p className="max-w-lg text-base text-pretty text-white/75">
-            Tremor and dyskinesia through the day from their watch, the doses they took, and what
-            changed since the last visit, in one place for the whole care team.
-          </p>
-        </div>
-
-        <DayGlimpse />
-
-        <ul className="flex flex-wrap gap-2">
-          {WHAT_IT_DOES.map(({ icon: Icon, label }) => (
-            <li
-              key={label}
-              className="flex items-center gap-2 rounded-full bg-white/8 px-3 py-1.5 text-sm text-white/85 ring-1 ring-white/12"
-            >
-              <Icon aria-hidden="true" className="size-4 text-[#8ee6bd]" />
-              {label}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <p className="hidden items-center gap-2 text-xs text-white/60 lg:flex">
-        <ShieldCheckIcon aria-hidden="true" className="size-3.5" />
-        Patient data stays inside MedNova. None of it is kept in this browser.
-      </p>
+      <ul className="flex flex-wrap gap-2">
+        {WHAT_IT_DOES.map(({ icon: Icon, label }) => (
+          <li
+            key={label}
+            className="flex items-center gap-2 rounded-full bg-white/8 px-3 py-1.5 text-sm text-white/85 ring-1 ring-white/12 backdrop-blur-sm"
+          >
+            <Icon aria-hidden="true" className="size-4 text-[#8ee6bd]" />
+            {label}
+          </li>
+        ))}
+      </ul>
     </section>
+  );
+}
+
+/**
+ * Behind everything: two slowly breathing lights, the drifting doodle wallpaper, and
+ * a brighter patch of it that follows the pointer. Decoration only.
+ */
+function Backdrop() {
+  const spotlight = useRef<HTMLDivElement>(null);
+
+  // Moves the patch by CSS variables, without re-rendering.
+  useEffect(() => {
+    const follow = (event: PointerEvent) => {
+      const el = spotlight.current;
+      if (!el || event.pointerType === 'touch') return;
+      el.style.setProperty('--x', `${event.clientX}px`);
+      el.style.setProperty('--y', `${event.clientY}px`);
+      el.style.opacity = '1';
+    };
+    window.addEventListener('pointermove', follow);
+    return () => window.removeEventListener('pointermove', follow);
+  }, []);
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+      <div className="absolute -top-1/3 -left-1/4 size-[60rem] animate-breathe rounded-full bg-[radial-gradient(closest-side,#13935f,transparent)] motion-reduce:animate-none" />
+      <div className="absolute -right-1/4 -bottom-1/3 size-[50rem] animate-breathe rounded-full bg-[radial-gradient(closest-side,#0e7a4f,transparent)] opacity-70 [animation-delay:-6s] motion-reduce:animate-none" />
+      {/* Faded behind the words on the left, so they read cleanly. */}
+      <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_45%_55%_at_25%_55%,rgb(0_0_0/0.25),#000_80%)]">
+        <MedicalPattern drift className="text-white opacity-[0.1]" />
+      </div>
+      <div
+        ref={spotlight}
+        className="absolute inset-0 [mask-image:radial-gradient(14rem_circle_at_var(--x)_var(--y),#000,transparent)] opacity-0 transition-opacity duration-700"
+      >
+        <MedicalPattern id="medical-pattern-lit" drift className="text-[#8ee6bd] opacity-30" />
+      </div>
+    </div>
   );
 }
 

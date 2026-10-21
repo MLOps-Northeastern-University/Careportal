@@ -26,9 +26,11 @@ describe('Theme', () => {
     expect(localStorage.getItem('mednova.theme')).toBeNull();
   });
 
-  it('can be chosen before signing in', async () => {
+  it('is the same on the sign-in page whatever the theme: no switch, and a light card', async () => {
     renderRoute('/sign-in', { signedInAs: null });
-    expect(await screen.findByRole('button', { name: /^Theme:/ })).toBeInTheDocument();
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Sign in' });
+    expect(screen.queryByRole('button', { name: /^Theme:/ })).not.toBeInTheDocument();
+    expect(heading.closest('[data-theme]')).toHaveAttribute('data-theme', 'light');
   });
 });
 

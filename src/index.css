@@ -6,13 +6,17 @@
 
 /* Dark mode follows the operating system unless a theme is chosen in the portal,
    which sets data-theme on <html> (src/lib/theme.ts). Each colour token holds both
-   values in light-dark(), so one list serves both themes. */
+   values in light-dark(), so one list serves both themes.
+   data-theme="light" on any element keeps that part light whatever the theme, as
+   the sign-in card is; both the dark: variant and the tokens respect it. */
 @custom-variant dark {
-  &:where([data-theme='dark'], [data-theme='dark'] *) {
+  &:where([data-theme='dark'], [data-theme='dark'] *):not(:where([data-theme='light'] *)) {
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *):not(
+        :where([data-theme='light'], [data-theme='light'] *)
+      ) {
       @slot;
     }
   }
@@ -146,11 +150,12 @@
   --sidebar-ring: light-dark(#0e7a4f, #5ed4a0);
 }
 
-/* A theme chosen in the portal (ThemeToggle) wins over the system's. */
-:root[data-theme='light'] {
+/* A theme chosen in the portal (ThemeToggle) wins over the system's, and a part
+   of the page marked with a theme keeps it. */
+[data-theme='light'] {
   color-scheme: light;
 }
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   color-scheme: dark;
 }
 
