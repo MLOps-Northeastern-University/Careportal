@@ -1,11 +1,4 @@
-import {
-  ClipboardPlusIcon,
-  ClockIcon,
-  PillIcon,
-  ShieldCheckIcon,
-  WatchIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { ClipboardPlusIcon, PillIcon, WatchIcon, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { BrandMark } from '@/app/BrandMark';
 import { MedicalPattern } from '@/components/MedicalPattern';
@@ -28,7 +21,7 @@ interface SignInLayoutProps {
  * whole screen, what the portal does on the left, and the form in a card floating on
  * the right. One look in every theme: the wallpaper is always MedNova green and the
  * card always light (data-theme="light"), so there's no theme to choose here.
- * On phones, just the logo, the card and the notes.
+ * On phones, just the logo and the card.
  */
 export function SignInLayout({ title, description, children }: SignInLayoutProps) {
   return (
@@ -56,22 +49,14 @@ export function SignInLayout({ title, description, children }: SignInLayoutProps
           >
             <div className="space-y-1.5">
               <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-              <p className="text-sm text-muted-foreground">{description}</p>
+              <p className="text-sm text-pretty text-muted-foreground">{description}</p>
             </div>
             {children}
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5 text-xs text-white/60 sm:flex-row sm:justify-between">
-          <p className="flex items-center gap-1.5">
-            <ShieldCheckIcon aria-hidden="true" className="size-3.5" />
-            Patient data stays inside MedNova, never in this browser.
-          </p>
-          <p className="flex items-center gap-1.5">
-            <ClockIcon aria-hidden="true" className="size-3.5" />
-            Sessions end after 15 minutes without activity (10 for admins).
-          </p>
-        </div>
+        {/* As tall as the logo row, so the content between is centred on the screen. */}
+        <div aria-hidden="true" className="hidden h-12 lg:block" />
       </div>
     </main>
   );

@@ -64,10 +64,7 @@ export function SignInPage() {
   const ended = auth.endedBecause ? ENDED_MESSAGES[auth.endedBecause] : undefined;
 
   return (
-    <SignInLayout
-      title="Sign in"
-      description="With your hospital account. MedNova is for its care teams only."
-    >
+    <SignInLayout title="Sign in" description="Use your hospital account.">
       {ended && !failure && (
         <Alert>
           <InfoIcon aria-hidden="true" />
