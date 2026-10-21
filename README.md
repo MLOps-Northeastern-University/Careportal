@@ -57,14 +57,25 @@ Run `npm run check` before you commit. If it passes locally, the App checks in C
 | `npm run lint` | Lint with oxlint, including accessibility rules |
 | `npm run typecheck` | TypeScript type-check |
 | `npm run format` | Format all code with Prettier |
+| `npm run gen:api` | Regenerate the API types from `openapi/backend.json` |
 
 ## Configuration
 
-No settings are needed yet. The Backend URL and Firebase settings come with the API and sign-in steps, through a `.env` file based on `.env.example`. Never commit real secrets.
+Settings come from `VITE_*` environment variables, listed in [.env.example](.env.example). Copy it to `.env.local` to change them. Never commit real secrets.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://localhost:8000` in development | The Backend's address. Required for production builds. |
+| `VITE_USE_FAKE_API` | `true` in development | Answers API calls with the fake API in `src/mocks`, so no Backend is needed. Set to `false` to use a real Backend. Production builds never include the fake API. |
 
 ## API client
 
-_TBD._ The client code for the Backend will be generated from the Backend's API spec, not written by hand.
+The portal is built against the Backend's API contract:
+
+- [openapi/backend.json](openapi/backend.json) is a snapshot of the Backend's OpenAPI spec. [openapi/README.md](openapi/README.md) says where it came from and how to update it.
+- `npm run gen:api` generates `src/api/generated/backend.ts` from it. Don't edit that file by hand; CI checks it matches the spec.
+- Every call goes through the typed client in `src/api/client.ts`, so a wrong path, parameter or field is a build error.
+- The fake API in `src/mocks` answers the same paths with the same shapes, so screens work the same against it and against the real Backend.
 
 ## Data rules
 

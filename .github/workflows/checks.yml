@@ -70,6 +70,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Check the API types match the Backend contract
+        run: npm run check:api
       - name: Check formatting
         run: npm run format:check
       - name: Lint

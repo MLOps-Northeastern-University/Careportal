@@ -332,6 +332,15 @@ _Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 **Decision:** openapi-typescript generates types from the Backend's `/openapi.json`, a small typed `fetch` wrapper makes the calls, and TanStack Query handles caching, retries and loading states.
 **Why:** FastAPI publishes the spec automatically, so generated types cost almost nothing and turn API changes into build errors. TanStack Query keeps data in memory only, which matches the data rules, and it gives retries and loading states for free.
 
+_Update · 2026-10-21:_ Built, with these details:
+
+- **The contract is a committed snapshot**, `openapi/backend.json`, exported from the Backend's code. It currently comes from Dhruv's branch, which is the newest Backend work. `openapi/README.md` records the source commit and the update steps, and CI fails if the generated types don't match it.
+- **openapi-fetch** (by the openapi-typescript authors) makes the calls instead of a hand-written wrapper. It checks every path, parameter and response against the contract. `unwrap()` turns error responses into an `ApiError` with the Backend's own message, and leaves network failures as they are for the retry policy.
+- **The client looks up `fetch` on every call**, so the fake API and any monitoring tools that wrap `fetch` are always used, even if they start after the client is created.
+- **openapi-typescript runs through `npx`, pinned to 7.13.0, instead of being installed.** It only supports TypeScript 5, and installing it would mean switching off peer-dependency checks for the whole project. It's only a code generator, and our TypeScript 6 compiler checks what it produces.
+- **The fake API is MSW 3**, working at the network level, so app code is identical with fake and real data. Tests fail on any request without a fake handler. In development it starts before the first render, gives up after 5 seconds with a clear console message, and never blocks the page. The worker script is served only by the development server and never copied into a production build.
+- **Settings live in `src/config.ts`.** It's the only place that reads `import.meta.env`, and a production build without `VITE_API_BASE_URL` fails at startup with a clear message.
+
 ### 6. CI checks
 
 _Decided · Owner: Sam Selvaraj · Date: 2026-10-12_

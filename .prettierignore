@@ -11,3 +11,7 @@ package-lock.json
 
 # A byte-for-byte copy of shadcn's styles, so updates are a clean copy-paste.
 src/styles/shadcn.css
+
+# Generated from openapi/backend.json. CI checks it matches, so it must stay exactly as generated.
+src/api/generated/
+openapi/backend.json

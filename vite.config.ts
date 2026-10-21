@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { msw } from 'msw/vite';
 import { defineConfig } from 'vitest/config';
 
 const { version } = JSON.parse(
@@ -24,8 +25,15 @@ function gitCommit(): string {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+export default defineConfig(({ command }) => ({
+  plugins: [
+    react(),
+    tailwindcss(),
+    // The fake API's worker script, for the development server only. With `vite build` the
+    // plugin isn't loaded, so the worker is never copied into a production deploy.
+    // 'worker-only': we start the worker ourselves with the stable setupWorker API (src/main.tsx).
+    ...(command === 'serve' ? [msw({ mode: 'worker-only' })] : []),
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -40,4 +48,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
   },
-});
+}));
