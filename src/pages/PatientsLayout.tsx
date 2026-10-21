@@ -3,6 +3,8 @@ import { Link, Outlet, useMatch } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { PatientList } from '@/features/patients';
+import { DueToday } from '@/features/visits';
+import { useNow } from '@/hooks/use-now';
 import { createPreference, usePreference } from '@/lib/preferences';
 import { cn } from '@/lib/utils';
 
@@ -25,6 +27,7 @@ export function PatientsLayout() {
   const match = useMatch({ path: '/patients/:patientId', end: false });
   const selectedId = match?.params.patientId;
   const hidden = usePreference(listPanel) === 'hidden' && selectedId !== undefined;
+  const now = useNow();
 
   return (
     <div
@@ -44,6 +47,7 @@ export function PatientsLayout() {
           <PatientList
             selectedId={selectedId}
             onHide={selectedId ? () => listPanel.set('hidden') : undefined}
+            pinned={<DueToday now={now} selectedId={selectedId} />}
           />
         </div>
       </div>

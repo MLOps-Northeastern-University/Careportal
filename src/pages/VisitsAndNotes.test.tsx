@@ -314,6 +314,47 @@ describe('A visit', () => {
   });
 });
 
+describe('Due today', () => {
+  const dueToday = async () => within(await screen.findByRole('region', { name: /^Due today/ }));
+
+  it('lists who the last visits booked for today, with how far each has got', async () => {
+    renderRoute('/patients', { signedInAs: 'doctor' });
+    const due = await dueToday();
+
+    const rows = due.getAllByRole('link').map((link) => link.textContent);
+    expect(rows).toEqual([
+      'Daniel OkaforNot started',
+      'Helen BrooksIn progress',
+      'Thomas WeberNot started',
+    ]);
+  });
+
+  it("shows a visit as in progress once it's started", async () => {
+    const DANIEL = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e02';
+    const user = userEvent.setup();
+    renderRoute(`/patients/${DANIEL}`, { signedInAs: 'nurse' });
+    const start = await screen.findByRole('button', { name: 'Start visit' });
+    await waitFor(() => expect(start).toBeEnabled());
+    await user.click(start);
+    await screen.findByRole('heading', { level: 1, name: 'Visit' });
+
+    const due = await dueToday();
+    await waitFor(() =>
+      expect(due.getByRole('link', { name: /^Daniel Okafor/ })).toHaveTextContent('In progress'),
+    );
+  });
+
+  it('steps aside while searching', async () => {
+    const user = userEvent.setup();
+    renderRoute('/patients', { signedInAs: 'doctor' });
+    await dueToday();
+    await user.type(screen.getByRole('searchbox', { name: 'Search patients by name' }), 'Maria');
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: /^Due today/ })).not.toBeInTheDocument(),
+    );
+  });
+});
+
 describe('Notes', () => {
   it("shows signed notes, addenda, and only the author's own drafts", async () => {
     await openPatient('doctor');

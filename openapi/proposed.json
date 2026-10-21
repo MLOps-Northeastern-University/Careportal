@@ -1412,6 +1412,40 @@
           }
         }
       }
+    },
+    "/v1/staff/visits/due": {
+      "get": {
+        "summary": "Patients due to be seen on a day",
+        "description": "Every patient whose last signed visit booked the next one for this day, in name order, with how far that day’s visit has got. From the visits’ own next-visit dates: not a booking system, so no times.",
+        "operationId": "listDueVisits",
+        "parameters": [
+          {
+            "name": "on",
+            "in": "query",
+            "required": true,
+            "description": "The day, in the clinic’s time zone.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The patients due.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DueVisitList"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3372,6 +3406,42 @@
             "description": "The visit note: what happened and what was found, in the clinician’s words."
           }
         }
+      },
+      "DueVisit": {
+        "type": "object",
+        "description": "A patient booked to be seen on the day asked about.",
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "last_visit_on": {
+            "type": "string",
+            "format": "date",
+            "description": "The visit that booked this one."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["not_started", "in_progress", "seen"],
+            "description": "Whether that day’s visit has started, or been signed."
+          }
+        },
+        "required": ["patient_id", "full_name", "last_visit_on", "status"]
+      },
+      "DueVisitList": {
+        "type": "object",
+        "properties": {
+          "due": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DueVisit"
+            }
+          }
+        },
+        "required": ["due"]
       }
     }
   }

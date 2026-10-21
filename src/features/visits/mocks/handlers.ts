@@ -144,6 +144,51 @@ const listVisits = http.get<{ patientId: string }>(
 
 const NO_VISIT = 'No visit with this ID for this patient.';
 
+/** A moment's day on the clinic's clock, as YYYY-MM-DD. */
+function dayOf(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const listDueVisits = http.get(apiUrl('/v1/staff/visits/due'), async ({ request }) => {
+  await fakeLatency();
+  const staff = requireClinician(request);
+  if (staff instanceof Response) return staff;
+  const on = new URL(request.url).searchParams.get('on') ?? '';
+  if (!DATE_PATTERN.test(on)) {
+    return validationFailed([
+      {
+        type: 'date_from_datetime_parsing',
+        loc: ['query', 'on'],
+        msg: 'Input should be a valid date',
+      },
+    ]);
+  }
+
+  const due: ProposedSchemas['DueVisit'][] = [];
+  for (const patient of fakePatientsDb.all()) {
+    const visits = fakeVisitsDb.visits(patient.id);
+    // The visit that booked this day: the last signed one before it.
+    const booking = visits.find((v) => v.status === 'signed' && dayOf(v.visited_at) < on);
+    if (booking?.next_visit_on !== on) continue;
+    const thatDay = visits.filter((v) => dayOf(v.visited_at) === on);
+    due.push({
+      patient_id: patient.id,
+      full_name: patient.full_name,
+      last_visit_on: dayOf(booking.visited_at),
+      status: thatDay.some((v) => v.status === 'signed')
+        ? 'seen'
+        : thatDay.some((v) => v.status === 'in_progress')
+          ? 'in_progress'
+          : 'not_started',
+    });
+  }
+  due.sort((a, b) => a.full_name.localeCompare(b.full_name));
+  const body: ProposedSchemas['DueVisitList'] = { due };
+  return HttpResponse.json(body);
+});
+
 /** A visit in progress for this patient, or the Backend's refusal. */
 function openVisit(patientId: string, visitId: string, signedMessage: string) {
   const visit = fakeVisitsDb.visit(patientId, visitId);
@@ -470,6 +515,7 @@ const addAddendum = http.post<{ patientId: string; noteId: string }>(
 
 export const visitHandlers = [
   listVisits,
+  listDueVisits,
   startVisit,
   updateVisit,
   signVisit,

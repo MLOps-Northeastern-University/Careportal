@@ -96,7 +96,7 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Route | Screen | Phase |
 |---|---|---|
 | `/sign-in` | Sign in, forgot password | 1 |
-| `/patients` | Patient list with flags, next to the open patient | 1–2 |
+| `/patients` | Patient list with flags, next to the open patient, with who is due today first | 1–2 |
 | `/patients/new` | Register patient, then the discharge sheet | 1 |
 | `/patients/:id` | Patient view: header, last visit, summary tiles, symptom timeline, dose response, OFF time trend, visits, notes, medicines | 1–2 |
 | `/patients/:id/visits/:visitId` | A visit in progress, in seven steps: visit, motor exam, daily life and falls, blood pressure, yearly checks, plan and note, then review and sign | 2 |

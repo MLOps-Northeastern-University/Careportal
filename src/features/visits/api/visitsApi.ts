@@ -1,6 +1,7 @@
 import { proposedBackend, unwrap } from '@/api/client';
 import type { ProposedSchemas } from '@/api/schemas';
 import type { Note, NoteInput } from '../model/note';
+import type { DueVisit } from '../model/due';
 import type { Visit, VisitChanges, VisitInput, VisitSetting } from '../model/visit';
 
 /*
@@ -140,6 +141,19 @@ export async function listVisits(patientId: string, signal?: AbortSignal): Promi
     }),
   );
   return data.visits.map(toVisit);
+}
+
+/** Patients due to be seen on a day (YYYY-MM-DD), and how far each visit has got. */
+export async function listDueVisits(on: string, signal?: AbortSignal): Promise<DueVisit[]> {
+  const data = await unwrap(
+    proposedBackend.GET('/v1/staff/visits/due', { params: { query: { on } }, signal }),
+  );
+  return data.due.map((d) => ({
+    patientId: d.patient_id,
+    fullName: d.full_name,
+    lastVisitOn: d.last_visit_on,
+    status: d.status,
+  }));
 }
 
 /** Starts a visit in progress: a nurse taking the intake, or the doctor. */

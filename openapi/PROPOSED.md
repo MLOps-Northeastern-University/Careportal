@@ -142,6 +142,7 @@ The models endpoints read from the model registry and monitoring in the MLModel 
 | `PATCH /v1/staff/patients/{id}/visits/{visit_id}` | Save the fields sent (`VisitChanges`), as the visit is filled in. The motor exam, plan and referrals are doctors only: 403 "Only doctors can record clinical ratings." 409 once signed. |
 | `POST /v1/staff/patients/{id}/visits/{visit_id}/sign` | Save the whole visit (`VisitInput`, with its `note`) and lock it. Doctors only (403). Only `visited_at`, `setting` and `medication_state` need a value; the rest can be null when not assessed. 409 if already signed. |
 | `DELETE /v1/staff/patients/{id}/visits/{visit_id}` | Discard a visit in progress, such as one started for the wrong patient. 409 once signed. 204. |
+| `GET /v1/staff/visits/due?on=YYYY-MM-DD` | Patients due that day: each whose last signed visit booked its next visit for it, in name order, with whether that day's visit is not started, in progress or seen. From the visits' own next-visit dates, not a booking system, so there are no times. |
 | `GET /v1/staff/patients/{id}/notes` | Signed notes, plus the caller's own drafts, newest first. |
 | `POST /v1/staff/patients/{id}/notes` | Write a note (`kind` phone or general; 1 to 5000 characters), signed now or kept as a draft (`sign`). What happened at a visit is the visit's own note. 201. |
 | `PATCH /v1/staff/patients/{id}/notes/{note_id}` | Change a draft's text, or sign it (`sign: true`). The author only (403); 409 once signed. |

@@ -6,6 +6,7 @@ import {
   createNote,
   deleteNote,
   discardVisit,
+  listDueVisits,
   listNotes,
   listVisits,
   signVisit,
@@ -18,7 +19,18 @@ export const visitKeys = {
   all: ['visits'] as const,
   visits: (patientId: string) => [...visitKeys.all, patientId, 'visits'] as const,
   notes: (patientId: string) => [...visitKeys.all, patientId, 'notes'] as const,
+  due: (on?: string) =>
+    on === undefined
+      ? ([...visitKeys.all, 'due'] as const)
+      : ([...visitKeys.all, 'due', on] as const),
 };
+
+export function useDueVisits(on: string) {
+  return useQuery({
+    queryKey: visitKeys.due(on),
+    queryFn: ({ signal }) => listDueVisits(on, signal),
+  });
+}
 
 export function useVisits(patientId: string, enabled = true) {
   return useQuery({
@@ -31,12 +43,15 @@ export function useVisits(patientId: string, enabled = true) {
 /** Puts a saved visit into the list on screen, newest first, without a refetch. */
 function usePutVisit(patientId: string) {
   const queryClient = useQueryClient();
-  return (visit: Visit) =>
+  return (visit: Visit) => {
     queryClient.setQueryData<Visit[]>(visitKeys.visits(patientId), (visits = []) =>
       [visit, ...visits.filter((v) => v.id !== visit.id)].sort(
         (a, b) => b.visitedAt.getTime() - a.visitedAt.getTime(),
       ),
     );
+    // Who's due today shows how far each visit has got.
+    void queryClient.invalidateQueries({ queryKey: visitKeys.due() });
+  };
 }
 
 export function useStartVisit(patientId: string) {
@@ -68,10 +83,12 @@ export function useDiscardVisit(patientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (visitId: string) => discardVisit(patientId, visitId),
-    onSuccess: (_, visitId) =>
+    onSuccess: (_, visitId) => {
       queryClient.setQueryData<Visit[]>(visitKeys.visits(patientId), (visits) =>
         visits?.filter((v) => v.id !== visitId),
-      ),
+      );
+      void queryClient.invalidateQueries({ queryKey: visitKeys.due() });
+    },
   });
 }
 

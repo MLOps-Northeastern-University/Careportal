@@ -14,7 +14,7 @@ const fixtureNames = patientFixtures.map((p) => p.full_name);
 /** The names in the patient list, in order. Waits for the list to load. */
 async function patientList() {
   const section = await screen.findByRole('region', { name: /^Patients/ });
-  const list = await within(section).findByRole('list');
+  const list = await within(section).findByRole('list', { name: 'Patients, most urgent first' });
   return within(list)
     .getAllByRole('link')
     .map((link) => fixtureNames.find((name) => link.textContent?.includes(name)));

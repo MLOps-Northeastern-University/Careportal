@@ -1,5 +1,5 @@
 import { PanelLeftCloseIcon, PlusIcon } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
@@ -20,10 +20,12 @@ interface PatientListProps {
   selectedId?: string;
   /** Collapses the list to give the patient more room. Without it, the list stays. */
   onHide?: () => void;
+  /** Shown above everyone, such as who is due today. Hidden while searching or filtering. */
+  pinned?: ReactNode;
 }
 
 /** The patient list: search, filter chips, and every patient with their main flag. */
-export function PatientList({ selectedId, onHide }: PatientListProps) {
+export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
   const headingId = useId();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<PatientFilterId>('all');
@@ -91,6 +93,7 @@ export function PatientList({ selectedId, onHide }: PatientListProps) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {!isFiltered && pinned}
         {isPending && <PatientListSkeleton />}
 
         {isError && !data && (
