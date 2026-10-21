@@ -1,44 +1,39 @@
 import { MonitorIcon, MoonIcon, SunIcon, type LucideIcon } from 'lucide-react';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePreference } from '@/lib/preferences';
 import { chooseTheme, themeChoice, type ThemeChoice } from '@/lib/theme';
 
-const OPTIONS: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
-  { value: 'light', label: 'Light theme', icon: SunIcon },
-  { value: 'dark', label: 'Dark theme', icon: MoonIcon },
+/** Each click moves to the next, in this order, and back round to the system's. */
+const CYCLE: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
   { value: 'system', label: 'Match the system', icon: MonitorIcon },
+  { value: 'light', label: 'Light', icon: SunIcon },
+  { value: 'dark', label: 'Dark', icon: MoonIcon },
 ];
 
-/** Light, dark, or the operating system's setting. Remembered in this browser. */
+/** One button for the theme: it shows the current one, and a click moves to the next. */
 export function ThemeToggle({ className }: { className?: string }) {
   const choice = usePreference(themeChoice);
+  const index = CYCLE.findIndex((option) => option.value === choice);
+  const current = CYCLE[index] ?? CYCLE[0]!;
+  const next = CYCLE[(index + 1) % CYCLE.length]!;
+  const Icon = current.icon;
+  const label = `Theme: ${current.label.toLowerCase()}. Switch to ${next.label.toLowerCase()}.`;
 
   return (
-    <ToggleGroup
-      type="single"
-      variant="outline"
-      size="sm"
-      spacing={0}
-      aria-label="Theme"
-      className={className}
-      value={choice}
-      onValueChange={(value) => {
-        // Clicking the chosen one would clear it; keep one chosen.
-        const option = OPTIONS.find((o) => o.value === value);
-        if (option) chooseTheme(option.value);
-      }}
-    >
-      {OPTIONS.map(({ value, label, icon: Icon }) => (
-        <Tooltip key={value}>
-          <TooltipTrigger asChild>
-            <ToggleGroupItem value={value} aria-label={label} className="px-2">
-              <Icon aria-hidden="true" />
-            </ToggleGroupItem>
-          </TooltipTrigger>
-          <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-      ))}
-    </ToggleGroup>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label={label}
+          className={className}
+          onClick={() => chooseTheme(next.value)}
+        >
+          <Icon aria-hidden="true" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

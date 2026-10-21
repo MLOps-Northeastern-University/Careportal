@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderRoute } from '@/test/render';
@@ -6,29 +6,29 @@ import { renderRoute } from '@/test/render';
 const MARIA = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01';
 
 describe('Theme', () => {
-  it('follows the system until a theme is chosen, and remembers the choice', async () => {
+  it('follows the system until another theme is chosen, and remembers the choice', async () => {
     const user = userEvent.setup();
     renderRoute('/patients');
-    const theme = within(await screen.findByRole('radiogroup', { name: 'Theme' }));
-
-    expect(theme.getByRole('radio', { name: 'Match the system' })).toBeChecked();
+    const button = await screen.findByRole('button', { name: /^Theme: match the system/ });
     expect(document.documentElement.dataset.theme).toBeUndefined();
 
-    await user.click(theme.getByRole('radio', { name: 'Dark theme' }));
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('mednova.theme')).toBe('dark');
-
-    await user.click(theme.getByRole('radio', { name: 'Light theme' }));
+    await user.click(button);
+    expect(button).toHaveAccessibleName('Theme: light. Switch to dark.');
     expect(document.documentElement.dataset.theme).toBe('light');
+    expect(localStorage.getItem('mednova.theme')).toBe('light');
 
-    await user.click(theme.getByRole('radio', { name: 'Match the system' }));
+    await user.click(button);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    await user.click(button);
+    expect(button).toHaveAccessibleName('Theme: match the system. Switch to light.');
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(localStorage.getItem('mednova.theme')).toBeNull();
   });
 
   it('can be chosen before signing in', async () => {
     renderRoute('/sign-in', { signedInAs: null });
-    expect(await screen.findByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Theme:/ })).toBeInTheDocument();
   });
 });
 
