@@ -1,15 +1,17 @@
 # Careportal
 
-The clinician web portal for our Parkinson's monitoring system. Neurologists use it to see how each patient's symptoms (tremor, dyskinesia, slowness) change through the day and how they line up with medication doses.
+The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
 
-> **Status:** setting up. The web framework isn't decided yet. Sections marked _TBD_ get filled in once it is.
+> **Status:** planned. The stack is chosen (React + TypeScript + Vite, see [ARCHITECTURE.md](ARCHITECTURE.md)). The app code isn't written yet, so sections marked _TBD_ get filled in as it lands.
 
 ## What this repo does
 
-- Lists a clinician's patients
-- Shows each patient's daily symptom timeline against their dose times
-- Summarizes time spent "off" and time with dyskinesia per day
-- Explains which data each estimate is based on
+- Registers patients and prints their one-time enrollment code
+- Lists patients with flags for who needs review or has data problems
+- Shows each patient's daily OFF time, dyskinesia, dose adherence and watch wear time against their baseline
+- Shows a symptom timeline (tremor with the model's uncertainty, dyskinesia, doses, check-ins), dose response and OFF time trends
+- Lets doctors record clinician ratings and get a visit summary
+- Lets admins manage staff accounts and roles, read the audit log and roll models out or back
 
 ## Related repos
 

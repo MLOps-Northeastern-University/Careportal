@@ -1,71 +1,405 @@
 # Careportal Architecture
 
-How the clinician portal is built: the options we considered for each choice and why we picked the one we did. When a decision is made, fill in **Decision**, **Why**, the owner and the date. To change a decision later, add a new dated entry under it instead of rewriting it.
+The plan for MedNova's clinician and admin portal: what it does, how login and security work, how it's built and deployed, and why we chose each piece. To change a decision later, add a new dated entry under it instead of rewriting it, so the reasons stay visible.
 
-## Where it fits
+**Contents:** [Overview](#overview) · [Users and roles](#users-and-roles) · [Features](#features) · [Screens](#screens) · [How the portal feeds the ML loop](#how-the-portal-feeds-the-ml-loop) · [Login and security](#login-and-security) · [Error handling](#error-handling) · [Accessibility and performance](#accessibility-and-performance) · [Environments and deployment](#environments-and-deployment) · [Repo layout](#repo-layout) · [Testing](#testing) · [Observability](#observability) · [Backend work this depends on](#backend-work-this-depends-on) · [Technical decisions](#technical-decisions) · [Open questions](#open-questions)
+
+## Overview
+
+Careportal is the care team's side of MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to add patients, follow their symptoms between visits (OFF time, dyskinesia, tremor, dose adherence), adjust their care plan, and act on what they see. Admins use its admin area to manage staff, audit access and control model rollouts.
+
+It has many pages (see [Screens](#screens)), each with its own URL. Technically it's a "single-page app": the browser loads the app once, and moving between pages swaps the content on screen instead of reloading. Back and forward buttons, bookmarks, links and refresh all work as usual. Every page reads and saves patient data live through the Backend API.
 
 ```text
-Watch ──movement data──▶ AndroidApp ──upload──▶ Backend ──API──▶ Careportal
-                                                   ▲
-                                         model from MLModel
+                    Firebase Auth (sign-in, ID tokens)
+                     ▲                              ▲
+                     │                              │
+Patient ── watch + AndroidApp ──HTTPS──▶  Backend API  ◀──HTTPS── Careportal ── Clinicians, admins
+                                           │        ▲
+                                      PostgreSQL   model from MLModel
 ```
 
-The portal only reads from the Backend API. It never talks to the database or the model directly.
+Three rules shape everything below:
 
----
+1. **All data goes through the Backend API, and the Backend makes every permission decision.** The portal never talks to the database or the model directly, and it never decides on its own who may see or change what.
+2. **The portal keeps no patient data beyond the open session.** Nothing is saved in the browser, and nothing about a patient goes into URLs, logs or error reports.
+3. **The portal is built against the Backend's API contract.** Its API types are generated from the Backend's OpenAPI spec, so an API change that breaks the portal fails the build.
 
-## 1. Web framework
+## Users and roles
 
-_Owner: TBD · Decide by: TBD_
+Staff roles are Firebase custom claims. A patient isn't a claim: an account becomes a patient when it's linked to a patient record with the one-time code. The Backend checks roles on every call.
+
+| Role | Can do | Status |
+|---|---|---|
+| Patient | Uses **AndroidApp**, not Careportal. Sees and sends only their own data through `/v1/me/...`. Their enrollment, readings, doses, check-ins and messages are what the portal displays. | Built in the Backend and the app today |
+| Nurse | Patient list, patient views, register and edit patients, messages and check-in requests | Backend accepts the role today |
+| Doctor | Everything a nurse can, plus record clinician ratings and change the dose schedule | Backend accepts the role today. Doctor-only actions aren't enforced yet. |
+| Admin | The admin area: staff accounts and roles, patient assignment, audit log, models, configuration | Not built. Today roles are set by `scripts/set_staff_role.py` in the Backend. |
+
+**Separation of duties:** an admin manages accounts, configuration and models, but sees no patient clinical data unless they also hold a clinician role.
+
+**Patients and staff never share an account.** The Backend already refuses to link a staff account to a patient. If a patient signs in to Careportal, the Backend answers 403, and the portal tells them it's for care teams and to use the MedNova app instead.
+
+## Features
+
+The monitoring views are built first against a fake API with synthetic Parkinson's data, so they don't wait on the Backend. Each one switches to the real API once its endpoint exists.
+
+### Phase 1: patient management
+
+Works against today's Backend once it accepts a Parkinson's condition.
+
+| Feature | What it does | Backend endpoint |
+|---|---|---|
+| Sign in | Email and password through Firebase. Clear messages for a non-hospital email or a missing staff role. | Firebase Auth, then any staff call |
+| Patient list | Search, filter by pending / active / ended, page through results. Flags pending patients whose code expired. | `GET /v1/staff/patients` |
+| Register patient | Name, phone, monitoring days (1–90, default 30). Diagnosis details come in Phase 2. | `POST /v1/staff/patients` |
+| Discharge sheet | Shows the one-time enrollment code and its expiry once, large and printable | Returned by `POST /v1/staff/patients` |
+| Patient header | Name, status, monitoring window, whether push notifications are on | `GET /v1/staff/patients/{id}` |
+| Session safety | Idle sign-out, sign-out clears all patient data (see [Session rules](#session-rules)) | — |
+
+### Phase 2: monitoring views
+
+| Feature | What it does | Proposed endpoint |
+|---|---|---|
+| Patient list flags | Filters **All / Needs review / Data issues**. Each patient shows their most important flag, e.g. "Off time up 1.3 h a day", "Dyskinesia 3.1 h a day", "29% of doses not logged", "Watch worn 54% this week" or "Stable against baseline". | `GET /v1/staff/patients` (adds flag and severity) |
+| Patient header details | Age, sex, years since diagnosis, predominant side, watch and wrist, last sync, next visit | `GET /v1/staff/patients/{id}` (extended) |
+| Clinical scores | MDS-UPDRS Part III OFF and ON from the last visit, Hoehn and Yahr stage, levodopa schedule, NMSQ result and date | `GET /v1/staff/patients/{id}/clinical` |
+| Summary tiles | Daily OFF time, daily dyskinesia, dose adherence and wear time, each against the patient's 14-day baseline | `GET /v1/staff/patients/{id}/summary` |
+| Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line | `GET /v1/staff/patients/{id}/timeline?date=` |
+| Dose response | How symptoms change in the hours after each levodopa dose | `GET /v1/staff/patients/{id}/dose-response` |
+| OFF time trend | Daily OFF time over weeks, against the baseline | `GET /v1/staff/patients/{id}/trends` |
+| Record clinician rating | The doctor's in-clinic ratings (tremor, dyskinesia, ON/OFF state) with the time of rating | `POST /v1/staff/patients/{id}/ratings` |
+| Visit summary | A one-page summary for the next visit, built from the data above (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
+| Edit patient and care plan | Correct contact details. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
+| Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/requests`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
+| End monitoring | Close the monitoring window early | `POST /v1/staff/patients/{id}/end-monitoring` |
+
+### Phase 3: admin area
+
+| Feature | What it does | Proposed endpoint |
+|---|---|---|
+| Staff accounts | Invite staff, grant or remove `nurse` / `doctor` / `admin`, deactivate accounts | `GET/POST /v1/admin/staff`, `PATCH /v1/admin/staff/{uid}` |
+| Patient assignment | Which clinicians see which patients | `PUT /v1/admin/patients/{id}/assignees` |
+| Audit log | Who viewed or changed which patient, and when. Searchable, read-only. | `GET /v1/admin/audit` |
+| Models | The live model version, rollouts in progress, error and drift status, and rollout or rollback controls | `GET /v1/admin/models`, `POST /v1/admin/models/{id}/rollout`, `.../rollback` |
+| Configuration | Clinic details, monitoring defaults, dose-schedule templates | `GET/PUT /v1/admin/config` |
+
+### Out of scope
+
+- **Detailed model-monitoring dashboards** (drift charts, alert history, retraining runs). The admin area shows each model's status and controls rollouts, but the full dashboards belong in the monitoring stack.
+- Diagnosing Parkinson's. MedNova follows patients who already have a diagnosis.
+- Anything patients use. That's AndroidApp.
+
+## Screens
+
+| Route | Screen | Phase |
+|---|---|---|
+| `/sign-in` | Sign in, forgot password | 1 |
+| `/patients` | Patient list with flags, next to the open patient | 1–2 |
+| `/patients/new` | Register patient, then the discharge sheet | 1 |
+| `/patients/:id` | Patient view: header, clinical scores, summary tiles, symptom timeline, dose response, OFF time trend | 1–2 |
+| `/patients/:id/care-plan` | Edit the dose schedule, wrist, monitoring window and thresholds | 2 |
+| `/patients/:id/messages` | Messages and check-in requests for one patient | 2 |
+| `/inbox` | Requests and messages across all patients | 2 |
+| `/admin/staff`, `/admin/audit`, `/admin/models`, `/admin/settings` | Admin area, visible only to admins | 3 |
+| `/account` | Who's signed in, role, version, sign out | 1 |
+
+URLs only ever carry the patient's random ID, never a name or phone number.
+
+## How the portal feeds the ML loop
+
+- **Clinician ratings are labels.** Each rating is a doctor's score taken at a known time, which can be compared with what the model predicted for that same time. The Backend stores ratings with their timestamps, so MLModel can use them to evaluate models and decide retraining.
+- **The timeline shows uncertainty.** The shaded band tells clinicians how sure the model is, so a confident wrong estimate and an unsure one look different.
+- **Model rollouts are controlled and visible.** The admin area shows which model version each patient's data is scored with, and can roll a version out or back.
+
+## Login and security
+
+### Sign-in flow
+
+1. A staff member opens the portal and lands on `/sign-in`.
+2. They sign in with email and password through the Firebase web SDK. Today the Backend only accepts the `password` sign-in method and emails ending in `@mednova-hospital.org` (Backend `app/config.py`).
+3. Firebase returns an **ID token**. It lasts one hour, and the SDK refreshes it automatically.
+4. Right after sign-in the portal forces one token refresh, so a role that was just granted is included.
+5. Every API call sends `Authorization: Bearer <token>`, read fresh from the SDK each time.
+6. The Backend checks the token, the sign-in method, the email domain and the role on every call.
+
+| Backend answer | Portal does |
+|---|---|
+| 401 (not signed in or token invalid) | Signs out and returns to `/sign-in` |
+| 403 "Please sign in with your hospital account" | Shows that message on the sign-in page |
+| 403 "This account can't use the care portal" | Shows that message. Staff are asked to contact an admin. Patients are pointed to the MedNova app. |
+
+The portal hides screens a role can't use, but that's only for a smooth experience. **Access control is the Backend's job.**
+
+### Session rules
+
+- **The session lasts only while the tab is open.** Firebase is set to session persistence, so closing the tab signs the user out.
+- **Idle sign-out:** after 15 minutes for clinicians and 10 minutes for admins, with a warning 2 minutes before.
+- **Sign-out clears everything:** the data cache, in-memory state and the Firebase session.
+- **Forgot password** uses Firebase's reset email.
+
+### Admin accounts
+
+- The `admin` role is granted only by another admin. The first admin is set with the Backend script.
+- Every admin action goes in the audit log, and nobody can edit that log.
+- Admins are the first accounts to get multi-factor authentication when MedNova moves beyond the demo.
+
+### Patient data in the browser
+
+- Patient data lives **only in memory** (the TanStack Query cache). Never in `localStorage`, `sessionStorage` or IndexedDB. The Firebase SDK stores only its own sign-in state.
+- **No names or phone numbers in URLs.** Name search should move from the query string into a request body, which is a Backend change.
+- **The one-time code is shown once** after registering a patient, and the portal never stores it. If it's lost, staff generate a new one (needs a Backend endpoint).
+- **No patient data in logs, analytics or error reports.** Error reports are scrubbed before sending, and the portal uses no third-party analytics.
+- The printed discharge sheet shows only the patient's name, the code, its expiry and the enrollment steps.
+
+### Web security
+
+- **Security headers**, set in the hosting config (`firebase.json`):
+
+  | Header | Setting |
+  |---|---|
+  | `Content-Security-Policy` | Scripts and styles only from our own origin. API calls only to the Backend, Firebase Auth and the error-reporting service. `frame-ancestors 'none'`. |
+  | `Strict-Transport-Security` | HTTPS only, including subdomains |
+  | `X-Content-Type-Options` | `nosniff` |
+  | `Referrer-Policy` | `no-referrer` |
+  | `Permissions-Policy` | Camera, microphone and location turned off |
+
+- HTTPS everywhere (Firebase Hosting does this by default).
+- React escapes everything it renders. We never use `dangerouslySetInnerHTML`.
+- The dependency lockfile is committed. Dependabot (npm), `npm audit` and CodeQL run in CI.
+- **No secrets in the portal.** The Firebase web config is public by design. Anything secret belongs in the Backend.
+
+### What the Backend must enforce
+
+| Need | Why |
+|---|---|
+| Every permission check, including doctor-only and admin-only actions | The browser can be tampered with. Only the API can enforce access. |
+| CORS allow-list | Only the portal's own addresses, per environment. No wildcard. |
+| Audit log of staff and admin actions | Who viewed or changed which patient or account, and when |
+| Rate limits | Staff and admin endpoints, and code guessing on `/v1/enroll` |
+
+## Error handling
+
+- Every screen has a loading, an empty and an error state.
+- Network errors and 5xx responses retry twice with backoff, then show an error with **Try again**.
+- 400 and 409 responses show the Backend's message next to the form field it concerns.
+- An app-wide error boundary catches crashes and shows a recovery screen instead of a blank page.
+- A banner appears while the browser is offline.
+- Charts say clearly when data is missing (watch not worn, phone not synced) instead of drawing a flat line.
+
+## Accessibility and performance
+
+- **WCAG 2.1 AA:** keyboard navigation, visible focus, contrast, labels for screen readers. Automated `axe` checks run in the end-to-end tests.
+- **Charts don't rely on color alone.** Lines also differ in style, and every chart has a text summary for screen readers.
+- **Browsers:** the last two versions of Chrome, Edge, Firefox and Safari. Built for desktop first, and works on tablets 768 px and wider.
+- **Speed:** each route loads its own code, and the chart library loads only with the patient view. Target under 300 KB of JavaScript (gzipped) for the first page, checked in CI.
+
+## Environments and deployment
+
+| Environment | Where | Firebase project | API | Deployed from |
+|---|---|---|---|---|
+| Local | `localhost:5173` (Vite dev server) | Firebase Auth Emulator, or staging | Fake API (MSW) or local Backend (`docker compose`) | — |
+| Preview | Firebase Hosting preview channel | Staging | Staging API | Every PR |
+| Staging | Firebase Hosting | Staging | Staging API on Cloud Run | Push to `dev` |
+| Production | Firebase Hosting | Production | Production API on Cloud Run | Push to `main` |
+
+Settings come from environment variables: `VITE_API_BASE_URL`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_SENTRY_DSN` and `VITE_USE_FAKE_API`. `.env.example` lists them all.
+
+Every address the portal runs on must be allowed in both **the Backend's CORS list** and **Firebase Auth's authorized domains**.
+
+## Repo layout
+
+```text
+Careportal/
+├── src/
+│   ├── api/          generated API types + a small typed client
+│   ├── auth/         Firebase setup, sign-in, idle sign-out, role guards
+│   ├── pages/
+│   │   ├── patients/ list, register, patient view, care plan, messages
+│   │   ├── admin/    staff, audit log, models, settings
+│   │   └── ...       sign-in, inbox, account
+│   ├── components/   shared UI pieces and charts
+│   └── lib/          formatting, validation schemas, error reporting
+├── tests/
+│   ├── fixtures/     synthetic Parkinson's data and API responses only
+│   ├── mocks/        the fake API (MSW handlers)
+│   └── e2e/          Playwright tests
+├── firebase.json     hosting config and security headers
+├── .env.example
+└── package.json, vite.config.ts, tsconfig.json
+```
+
+## Testing
+
+| Level | Tool | Covers |
+|---|---|---|
+| Unit | Vitest | Formatting, baseline comparisons, validation schemas, idle-timer logic |
+| Component | React Testing Library + MSW (fake API) | Each screen's loading, empty, error and success states. Form validation. Backend error messages. Role-based visibility. |
+| Charts | Vitest with chart options as data | The timeline's series, bands, dose markers and missing-data gaps come out right for given inputs |
+| End-to-end | Playwright + axe | Sign in, register a patient, open a patient view, record a rating, idle sign-out, admin grants a role, accessibility |
+| Contract | Generated types + the TypeScript compiler | A Backend API change that breaks the portal fails the build |
+
+Tests use synthetic data from `tests/fixtures/` only, never real or MJFF data.
+
+## Observability
+
+- Front-end errors go to Sentry, with patient data scrubbed before sending.
+- Page-load metrics (Web Vitals) are reported with the errors.
+- Every build shows its version and commit on the Account screen, so a bug report maps to exact code.
+
+## Backend work this depends on
+
+To agree with the Backend owner before building the matching screens.
+
+| Need | Why | Phase |
+|---|---|---|
+| CORS middleware for the portal's addresses | **Blocking.** Without it the browser refuses every API call. | 1 |
+| A Parkinson's condition and pack | Today the API only accepts heart failure, hypertension and type 2 diabetes (`app/schemas.py`, `packs/`) | 1 |
+| Name search in a request body (e.g. `POST /v1/staff/patients/search`) | Keeps names out of URLs and server logs | 1 |
+| Generate a new code (e.g. `POST /v1/staff/patients/{id}/new-code`) | Codes are shown once. Staff need a way to replace a lost one. | 1 |
+| Who am I (`GET /v1/staff/me`) | Show the signed-in name and role, and which screens to offer | 1 |
+| Monitoring, rating and care-plan endpoints | See [Phase 2](#phase-2-monitoring-views) | 2 |
+| `admin` role and admin endpoints (roles set through the Firebase Admin SDK) | See [Phase 3](#phase-3-admin-area) | 3 |
+| Audit log and rate limits | See [What the Backend must enforce](#what-the-backend-must-enforce) | 2–3 |
+
+## Technical decisions
+
+### 1. Web framework
+
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 
 | Option | Good | Bad |
 |---|---|---|
 | Next.js (React) | The standard choice for dashboards. Huge ecosystem. Server rendering. | TypeScript is another language for the team |
-| React + Vite | Simpler than Next.js | No server rendering. We set up routing ourselves. |
+| **React + Vite** | Simpler than Next.js | No server rendering. We set up routing ourselves. |
 | Flutter Web | One framework if we later add other apps | Shares no code with the Java patient app. Weaker for data-heavy dashboards. Slower first load. |
 | Streamlit (Python) | Fastest to build. Python. | Hard to make production grade: login, custom UI, many users |
 
-**Decision:** _TBD_
-**Why:** —
+**Decision:** React + TypeScript, built with Vite, as a single-page app. Routing with React Router.
+**Why:** The portal is a signed-in internal tool, so server rendering and SEO add nothing. The Backend is already a separate API, so Next.js would add a server to run and secure for no benefit. Vite bundles the app into files the browser downloads once, which are cheap and simple to host. The app then does all its work live against the API. TypeScript catches API mismatches at build time.
 
-## 2. Charts
+### 2. Charts
 
-_Owner: TBD · Decide by: TBD_
-
-The main view is a long symptom timeline with medication doses marked on it.
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 
 | Option | Good | Bad |
 |---|---|---|
 | Recharts | Simple, React-native | Slows down with a lot of points |
-| Apache ECharts | Handles long time series well. Zoom built in. | Bigger library |
+| **Apache ECharts** | Handles long time series well. Zoom built in. | Bigger library |
 | Plotly | Interactive. Also available in Python. | Heavy |
 
-**Decision:** _TBD_
-**Why:** —
+**Decision:** Apache ECharts, loaded only with the patient view.
+**Why:** The symptom timeline combines a tremor line with a shaded uncertainty band, a second dyskinesia panel, dose and check-in markers, a threshold line and a "now" line, over a day of 10-second estimates. ECharts does all of that in one chart and stays smooth at that size. Loading it only with the patient view keeps the first page fast.
 
-## 3. Hosting
+### 3. Hosting
 
-_Owner: TBD · Decide by: TBD. Depends on decision 1 and the Backend's deploy target._
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 
 | Option | Good | Bad |
 |---|---|---|
 | Cloud Run | Same platform as the Backend. Supports server rendering. | We manage a container |
-| Firebase Hosting | Free, simple for static sites | Static only, no server rendering |
+| **Firebase Hosting** | Free. Serves the app's files over a CDN with HTTPS. | Can't run server code (we don't need any; the Backend does that) |
 
-**Decision:** _TBD_
-**Why:** —
+**Decision:** Firebase Hosting, with separate staging and production projects and a preview for every PR.
+**Why:** Hosting only has to deliver the app's code. All live data comes from the Backend API, so Firebase Hosting fits exactly, with HTTPS and a CDN included. We already use Firebase for login. Security headers live in `firebase.json`, and PR previews let reviewers click through changes before merging.
 
-## 4. Login
+### 4. Login
 
-Uses the same authentication as the Backend (see [Backend ARCHITECTURE.md](https://github.com/MLOps-Northeastern-University/Backend/blob/main/ARCHITECTURE.md), decision 5). Only clinicians can sign in.
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
 
-## 5. API client
+| Option | Good | Bad |
+|---|---|---|
+| **Firebase Auth web SDK** | Same accounts and tokens the Backend already checks. Handles passwords, resets and token refresh. | Google-specific |
+| Our own login | Full control | We'd store passwords and own the security risk |
 
-The code that calls the Backend is generated from the Backend's API spec, not written by hand, so the portal can't silently drift from the API.
+**Decision:** Firebase Auth web SDK with email and password, session-only persistence and idle sign-out. Hospital single sign-on and multi-factor authentication come later.
+**Why:** The Backend already verifies Firebase tokens and staff rules (sign-in method, hospital domain, role), so the portal only has to sign people in. Adding hospital single sign-on later is a configuration change in Firebase and the Backend, not a rewrite. Multi-factor authentication needs Firebase's paid Identity Platform upgrade, so it's planned for real deployment, starting with admins.
 
-## 6. CI checks
+### 5. API client
+
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
+
+| Option | Good | Bad |
+|---|---|---|
+| **Types generated from the OpenAPI spec (openapi-typescript)** | Small. Types always match the Backend. | Needs a step to regenerate |
+| Full generated SDK (OpenAPI Generator) | Ready-made functions | Large, awkward generated code |
+| Hand-written calls | No tooling | Drifts from the API silently |
+
+**Decision:** openapi-typescript generates types from the Backend's `/openapi.json`, a small typed `fetch` wrapper makes the calls, and TanStack Query handles caching, retries and loading states.
+**Why:** FastAPI publishes the spec automatically, so generated types cost almost nothing and turn API changes into build errors. TanStack Query keeps data in memory only, which matches the data rules, and it gives retries and loading states for free.
+
+### 6. CI checks
 
 _Decided · Owner: Sam Selvaraj · Date: 2026-10-12_
 
 **Decision:** GitHub Actions runs a secret scan, a data file guard and Markdown lint on every PR and every push to `dev` or `main`. Language checks get added once the stack is chosen.
 **Why:** Everyone with access to a repo sees everything in it, and the project handles licensed health data, so a leaked key or committed data is the most costly mistake we could make. These checks don't depend on the undecided stack. GitHub Actions is built into GitHub and covered in the course.
+
+_Update · 2026-10-19:_ Once the app code lands, CI also runs ESLint, the TypeScript type-check, Vitest, the production build with the JavaScript size check, `npm audit` and Playwright end-to-end tests, then deploys a Firebase preview. A push to `dev` deploys to staging, and a push to `main` deploys to production.
+
+### 7. UI components
+
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
+
+| Option | Good | Bad |
+|---|---|---|
+| **Mantine** | Tables, forms, date pickers, modals and notifications included. Good accessibility. | Its own styling system |
+| shadcn/ui + Tailwind | Very flexible. Popular. | We assemble and maintain each component ourselves |
+| Material UI | Mature | Heavy, and looks like every other Google app |
+
+**Decision:** Mantine.
+**Why:** A small team gets production-quality tables, forms and dialogs without building them, and accessibility is handled in the components.
+
+### 8. Forms and validation
+
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
+
+**Decision:** Mantine's form handling, with validation rules that mirror the Backend's (for example 1–90 monitoring days). A schema library (zod) is added only if forms get complex.
+**Why:** Staff get instant feedback, and the Backend still validates everything. Its error messages are shown when they differ.
+
+### 9. Error tracking
+
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-19_
+
+| Option | Good | Bad |
+|---|---|---|
+| **Sentry** | Browser errors with stack traces and release tracking. Free tier. | Third-party service, so data must be scrubbed |
+| Google Cloud Error Reporting | Same cloud as the Backend | No official browser SDK |
+| None | Nothing to set up | Bugs found only when users report them |
+
+**Decision:** Sentry, added before the first real deployment, with request bodies, query strings and user details removed before sending.
+**Why:** It's the simplest way to see front-end crashes in production and tie them to a release. Scrubbing keeps patient data out of a third-party service.
+
+### 10. Admin area
+
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-20_
+
+| Option | Good | Bad |
+|---|---|---|
+| **An `/admin` area inside Careportal** | One codebase, one login, one deployment, shared components | Admin code ships to every user's browser (harmless, since the Backend enforces access) |
+| A separate admin app | Can sit at its own address, e.g. behind a VPN | Twice the setup, deployment and maintenance |
+
+**Decision:** An admin area inside Careportal, shown only to the `admin` role.
+**Why:** It's the simplest option, and it's just as secure, because every admin endpoint checks the role in the Backend. Splitting it out is only worth it if admins become a different audience, such as platform operators managing many clinics.
+
+### 11. Visit summary
+
+_Decided · Owner: Sam Selvaraj · Date: 2026-10-20_
+
+| Option | Good | Bad |
+|---|---|---|
+| **Template-based summary** | Accurate, instant, private, easy to test | Fixed wording |
+| Hosted LLM | Natural wording | Patient data leaves our systems. Not allowed for MJFF-derived data. Can state things the data doesn't support. |
+| Local LLM | Natural wording, data stays with us | Needs a model server. Still needs checking for invented facts. |
+
+**Decision:** Start with a template-based summary built by the Backend, for example "OFF time 3.5 h a day, up 1.3 h on the 14-day baseline. Doses logged 100% on schedule. Watch worn 92% of waking hours."
+**Why:** A summary a doctor reads before a visit has to be exactly right. Templates fill in real numbers and nothing else, and they keep patient data inside our systems. A local model can be tried later on top of the same numbers.
+
+## Open questions
+
+- **Who is the admin?** A clinic manager setting up staff, or our team running the platform and models? If both, split the role into `clinic_admin` and `platform_admin`.
+- **Model controls.** Should rollout and rollback live in the admin area as planned, or only in a separate MLOps tool?
+- **Doctor-only actions.** Is recording ratings and changing the dose schedule doctor-only, as planned?
+- **Who sees which patients.** Today every staff member sees every patient. Should staff only see patients assigned to them?
+- **Clinical scales.** MDS-UPDRS and NMSQ belong to the Movement Disorder Society. Check whether recording their totals in the portal needs permission, as building the questionnaires in would.
+- **Backend and app scope.** The Backend and AndroidApp are built around heart failure, hypertension and type 2 diabetes. They need to move to Parkinson's for these views to have real data.
