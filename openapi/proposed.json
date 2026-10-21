@@ -918,7 +918,7 @@
     },
     "/v1/staff/patients/{patient_id}/visits": {
       "get": {
-        "summary": "The patient's clinic and video visits, newest first",
+        "summary": "The patient’s visits, newest first: signed, and any in progress",
         "operationId": "listVisits",
         "parameters": [
           {
@@ -927,7 +927,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Every recorded visit.",
+            "description": "Every visit, signed or in progress.",
             "content": {
               "application/json": {
                 "schema": {
@@ -945,9 +945,9 @@
         }
       },
       "post": {
-        "summary": "Record a visit: the clinician ratings and checks from one consultation",
-        "description": "Doctors only. Saved under the signed-in clinician and recorded in the audit log. A recorded visit is not edited; corrections go in a note.",
-        "operationId": "recordVisit",
+        "summary": "Start a visit",
+        "description": "Any clinician: a nurse can start the visit and take the intake. Creates a visit in progress, stamped with who started it. One in progress at a time for each patient.",
+        "operationId": "startVisit",
         "parameters": [
           {
             "$ref": "#/components/parameters/PatientId"
@@ -958,14 +958,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VisitInput"
+                "$ref": "#/components/schemas/VisitStart"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "The visit as saved.",
+            "description": "The visit, in progress.",
             "content": {
               "application/json": {
                 "schema": {
@@ -974,8 +974,11 @@
               }
             }
           },
-          "403": {
-            "description": "Only doctors can record clinical ratings.",
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "A visit is already in progress for this patient.",
             "content": {
               "application/json": {
                 "schema": {
@@ -983,9 +986,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           },
           "422": {
             "$ref": "#/components/responses/ValidationFailed"
@@ -1221,6 +1221,184 @@
           },
           "409": {
             "description": "Drafts are edited, not added to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/visits/{visit_id}": {
+      "patch": {
+        "summary": "Save part of a visit in progress",
+        "description": "Saves the fields sent. Anyone on the care team; updrs_part3_total, rest_tremor_score, dyskinesia_during_exam, hoehn_yahr, plan, referrals are doctors only.",
+        "operationId": "updateVisit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The visit as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visit"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only doctors can record clinical ratings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "This visit is signed. Signed visits don’t change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Discard a visit in progress",
+        "description": "For a visit started by mistake. Signed visits are kept.",
+        "operationId": "discardVisit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Discarded."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "This visit is signed. Signed visits are kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/visits/{visit_id}/sign": {
+      "post": {
+        "summary": "Sign a visit",
+        "description": "Doctors only. Saves the whole visit and locks it, under the signing doctor, and records it in the audit log. Corrections afterwards go in a note.",
+        "operationId": "signVisit",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "name": "visit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The signed visit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visit"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only doctors can sign a visit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "This visit is already signed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1943,9 +2121,11 @@
           "model.rollout",
           "model.rollback",
           "settings.replaced",
-          "visit.recorded",
           "note.signed",
-          "note.addendum"
+          "note.addendum",
+          "visit.started",
+          "visit.signed",
+          "visit.discarded"
         ]
       },
       "AuditEntry": {
@@ -2415,6 +2595,11 @@
                 "type": "null"
               }
             ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "The visit note: what happened and what was found, in the clinician’s words."
           }
         },
         "required": [
@@ -2437,8 +2622,10 @@
           "exercise_advised",
           "referrals",
           "plan",
-          "next_visit_on"
-        ]
+          "next_visit_on",
+          "note"
+        ],
+        "description": "The whole visit, as signed. Only `visited_at`, `setting` and `medication_state` need a value; anything not assessed is null."
       },
       "Visit": {
         "type": "object",
@@ -2456,9 +2643,16 @@
             "enum": ["clinic", "video"]
           },
           "medication_state": {
-            "type": "string",
-            "enum": ["on", "off"],
-            "description": "ON or OFF during the exam."
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["on", "off"],
+                "description": "ON or OFF during the exam."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "last_dose_at": {
             "anyOf": [
@@ -2683,12 +2877,45 @@
               }
             ]
           },
-          "clinician_name": {
-            "type": "string"
+          "status": {
+            "type": "string",
+            "enum": ["in_progress", "signed"],
+            "description": "In progress while it is being filled in; signed once a doctor signs it. Signed visits never change."
           },
-          "recorded_at": {
+          "note": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "The visit note: what happened and what was found, in the clinician’s words."
+          },
+          "started_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "started_by_name": {
+            "type": "string",
+            "description": "The nurse or doctor who started it."
+          },
+          "signed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signed_by_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "The doctor who signed it."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2713,9 +2940,14 @@
           "referrals",
           "plan",
           "next_visit_on",
-          "clinician_name",
-          "recorded_at"
-        ]
+          "status",
+          "note",
+          "started_at",
+          "started_by_name",
+          "signed_at",
+          "signed_by_name"
+        ],
+        "description": "One visit. While in progress, any field can be null, ON or OFF included. A signed visit has ON or OFF and a signer."
       },
       "VisitList": {
         "type": "object",
@@ -2759,7 +2991,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["visit", "phone", "general"]
+            "enum": ["phone", "general"],
+            "description": "A phone call or a general note. What happened at a visit is the visit’s own note."
           },
           "body": {
             "type": "string"
@@ -2831,7 +3064,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["visit", "phone", "general"]
+            "enum": ["phone", "general"]
           },
           "body": {
             "type": "string",
@@ -2870,6 +3103,275 @@
           }
         },
         "required": ["body"]
+      },
+      "VisitStart": {
+        "type": "object",
+        "description": "Starts a visit in progress. Everything else is filled in as the visit goes.",
+        "properties": {
+          "visited_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setting": {
+            "type": "string",
+            "enum": ["clinic", "video"]
+          }
+        },
+        "required": ["visited_at", "setting"]
+      },
+      "VisitChanges": {
+        "type": "object",
+        "description": "Any of a visit's fields, saved while it's in progress. Only the fields sent change. A nurse can't send updrs_part3_total, rest_tremor_score, dyskinesia_during_exam, hoehn_yahr, plan, referrals: those are the doctor's.",
+        "properties": {
+          "visited_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setting": {
+            "type": "string",
+            "enum": ["clinic", "video"]
+          },
+          "medication_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["on", "off"],
+                "description": "ON or OFF during the exam."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_dose_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "The last dose of Parkinson's medicine before the exam."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updrs_part3_total": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 132,
+                "description": "MDS-UPDRS Part III (motor examination) total."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rest_tremor_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4,
+                "description": "MDS-UPDRS 3.17, rest tremor amplitude, most affected limb. Compared with the watch."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dyskinesia_during_exam": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["none", "present", "interfered"],
+                "description": "From Part III: whether dyskinesia was present, and whether it interfered with the ratings."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "off_hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "description": "From Part IV: time spent OFF, as hours a day."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dyskinesia_hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24,
+                "description": "From Part IV: time with dyskinesia, as hours a day."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hoehn_yahr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [1, 1.5, 2, 2.5, 3, 4, 5],
+                "description": "Modified Hoehn and Yahr stage."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falls_since_last_visit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freezing_of_gait": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bp_lying": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "systolic": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 260
+                  },
+                  "diastolic": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 160
+                  }
+                },
+                "required": ["systolic", "diastolic"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bp_standing": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "systolic": {
+                    "type": "integer",
+                    "minimum": 50,
+                    "maximum": 260
+                  },
+                  "diastolic": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 160
+                  }
+                },
+                "required": ["systolic", "diastolic"],
+                "description": "After 3 minutes standing."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "screening": {
+            "type": "object",
+            "description": "What was asked about, after the AAN Parkinson disease quality measures.",
+            "properties": {
+              "mood": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "psychosis": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "impulse_control": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "sleep": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              },
+              "cognition": {
+                "type": "string",
+                "enum": ["not_asked", "no_concern", "concern"]
+              }
+            },
+            "required": ["mood", "psychosis", "impulse_control", "sleep", "cognition"]
+          },
+          "moca_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30,
+                "description": "Montreal Cognitive Assessment, if done."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exercise_advised": {
+            "type": "boolean"
+          },
+          "referrals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["physiotherapy", "occupational_therapy", "speech_therapy"]
+            },
+            "uniqueItems": true
+          },
+          "plan": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "next_visit_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "The visit note: what happened and what was found, in the clinician’s words."
+          }
+        }
       }
     }
   }

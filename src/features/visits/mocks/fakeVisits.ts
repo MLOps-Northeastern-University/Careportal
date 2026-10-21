@@ -4,7 +4,8 @@ import type { ProposedSchemas } from '@/api/schemas';
  * The fake Backend's visits and notes, by patient. In memory, seeded relative to
  * now, so the follow-up visit is always two days ago. Synthetic, matching each
  * patient's story elsewhere: Maria's wearing-off and dizziness on standing, Daniel's
- * dyskinesia, Thomas's missing watch data.
+ * dyskinesia, Thomas's missing watch data. Daniel, Helen and Thomas are due today,
+ * and Helen's visit has started: the nurse has taken her blood pressure.
  */
 
 type Visit = ProposedSchemas['Visit'];
@@ -37,6 +38,9 @@ function seed(now: Date) {
     return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hours, minutes).toISOString();
   };
   const day = (days: number) => at(-days, 12).slice(0, 10);
+  const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const later = (iso: string, minutes: number) =>
+    new Date(Date.parse(iso) + minutes * 60_000).toISOString();
   let n = 0;
   const id = (prefix: string) => `${prefix}-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 
@@ -61,8 +65,12 @@ function seed(now: Date) {
     referrals: [],
     plan: '',
     next_visit_on: null,
-    clinician_name: DOCTOR.name,
-    recorded_at: fields.visited_at,
+    note: '',
+    status: 'signed',
+    started_at: fields.visited_at,
+    started_by_name: NURSE.name,
+    signed_at: later(fields.visited_at, 40),
+    signed_by_name: DOCTOR.name,
     ...fields,
   });
 
@@ -98,6 +106,8 @@ function seed(now: Date) {
           exercise_advised: true,
           plan: 'Wearing off about an hour before each dose, as the watch shows. Consider a fifth daily dose; review with the watch data at the next visit. Fluids and rising slowly for the drop in blood pressure on standing.',
           next_visit_on: day(3),
+          started_by_name: DOCTOR.name,
+          note: 'Follow-up by video, OFF before the 11 am dose. Wearing-off about an hour before each dose, matching the watch: OFF time up 1.3 h a day on her first week. Light-headed on standing; drop of 24/8 on standing. One fall at home, no injury.',
         }),
         baseline(22, {
           updrs_part3_total: 24,
@@ -133,13 +143,30 @@ function seed(now: Date) {
           bp_standing: { systolic: 134, diastolic: 82 },
           moca_score: 28,
           plan: 'Peak-dose dyskinesia most afternoons. Monitor with the watch before changing doses.',
+          next_visit_on: day(0),
+          note: 'Baseline visit. Dyskinesia interfered with the exam. Watch monitoring started to see when it peaks before changing doses.',
         }),
       ],
     ],
     [
       HELEN,
       [
+        // Today's visit: the nurse has done the intake; the doctor's part is still to come.
+        visit({
+          visited_at: minutesAgo(25),
+          status: 'in_progress',
+          medication_state: 'on',
+          falls_since_last_visit: 1,
+          bp_lying: { systolic: 134, diastolic: 82 },
+          bp_standing: { systolic: 126, diastolic: 78 },
+          screening: { ...NO_CONCERNS, cognition: 'not_asked' },
+          started_by_name: NURSE.name,
+          signed_at: null,
+          signed_by_name: null,
+          note: 'Daughter with her. One fall getting out of bed at night.',
+        }),
         baseline(29, {
+          next_visit_on: day(0),
           updrs_part3_total: 27,
           rest_tremor_score: 2,
           dyskinesia_during_exam: 'none',
@@ -152,7 +179,17 @@ function seed(now: Date) {
         }),
       ],
     ],
-    [THOMAS, [baseline(33, { updrs_part3_total: 21, rest_tremor_score: 1, hoehn_yahr: 2 })]],
+    [
+      THOMAS,
+      [
+        baseline(33, {
+          updrs_part3_total: 21,
+          rest_tremor_score: 1,
+          hoehn_yahr: 2,
+          next_visit_on: day(0),
+        }),
+      ],
+    ],
     [RAJESH, [baseline(36, { updrs_part3_total: 15, rest_tremor_score: 1, hoehn_yahr: 1.5 })]],
     [ANA, [baseline(38, { updrs_part3_total: 12, rest_tremor_score: 0, hoehn_yahr: 1 })]],
     [WALTER, [baseline(80, { updrs_part3_total: 20, rest_tremor_score: 1, hoehn_yahr: 2 })]],
@@ -189,33 +226,17 @@ function seed(now: Date) {
           created_at: at(0, 9, 20),
         }),
         note({
-          kind: 'visit',
-          author_uid: DOCTOR.uid,
-          author_name: DOCTOR.name,
-          author_role: 'doctor',
-          body: 'Follow-up by video, OFF before the 11 am dose. Wearing-off about an hour before each dose, matching the watch: OFF time up 1.3 h a day on her first week. Light-headed on standing; drop of 24/8 on standing. One fall at home, no injury.\n\nPlan: fluids, rise slowly; consider a fifth daily dose at the next visit.',
-          created_at: at(2, 11, 15),
+          kind: 'phone',
+          body: 'Called Maria after her visit: the dizziness on standing is better with more to drink.',
+          created_at: at(1, 14, 0),
           addenda: [
             {
               id: id('f6000000'),
-              body: 'Called Maria: the dizziness is better with more to drink.',
+              body: 'Dr Ruiz has seen this; no change to the plan.',
               author_name: NURSE.name,
-              created_at: at(1, 14, 0),
+              created_at: at(1, 16, 30),
             },
           ],
-        }),
-      ],
-    ],
-    [
-      DANIEL,
-      [
-        note({
-          kind: 'visit',
-          author_uid: DOCTOR.uid,
-          author_name: DOCTOR.name,
-          author_role: 'doctor',
-          body: 'Baseline visit. Dyskinesia interfered with the exam. Watch monitoring started to see when it peaks before changing doses.',
-          created_at: at(26, 10, 5),
         }),
       ],
     ],
@@ -238,8 +259,23 @@ let data = seed(new Date());
 export const fakeVisitsDb = {
   visits: (patientId: string): readonly Visit[] => data.visits.get(patientId) ?? [],
 
-  addVisit(patientId: string, visit: Visit): void {
-    data.visits.set(patientId, [visit, ...fakeVisitsDb.visits(patientId)]);
+  visit: (patientId: string, visitId: string) =>
+    fakeVisitsDb.visits(patientId).find((v) => v.id === visitId),
+
+  /** Adds or replaces a visit, keeping them newest first. */
+  putVisit(patientId: string, visit: Visit): void {
+    const others = fakeVisitsDb.visits(patientId).filter((v) => v.id !== visit.id);
+    data.visits.set(
+      patientId,
+      [visit, ...others].sort((a, b) => b.visited_at.localeCompare(a.visited_at)),
+    );
+  },
+
+  removeVisit(patientId: string, visitId: string): void {
+    data.visits.set(
+      patientId,
+      fakeVisitsDb.visits(patientId).filter((v) => v.id !== visitId),
+    );
   },
 
   notes: (patientId: string): readonly Note[] => data.notes.get(patientId) ?? [],

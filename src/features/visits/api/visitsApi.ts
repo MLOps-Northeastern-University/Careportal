@@ -1,7 +1,7 @@
 import { proposedBackend, unwrap } from '@/api/client';
 import type { ProposedSchemas } from '@/api/schemas';
 import type { Note, NoteInput } from '../model/note';
-import type { Visit, VisitInput } from '../model/visit';
+import type { Visit, VisitChanges, VisitInput, VisitSetting } from '../model/visit';
 
 /*
  * Visit and note endpoints, proposed to the Backend (openapi/proposed.json). The
@@ -12,11 +12,10 @@ const toDate = (iso: string) => new Date(iso);
 const toDateOrNull = (iso: string | null) => (iso === null ? null : new Date(iso));
 
 export function toVisit(v: ProposedSchemas['Visit']): Visit {
-  return {
+  const fields = {
     id: v.id,
     visitedAt: toDate(v.visited_at),
     setting: v.setting,
-    medicationState: v.medication_state,
     lastDoseAt: toDateOrNull(v.last_dose_at),
     updrsPart3Total: v.updrs_part3_total,
     restTremorScore: v.rest_tremor_score,
@@ -40,34 +39,69 @@ export function toVisit(v: ProposedSchemas['Visit']): Visit {
     referrals: v.referrals,
     plan: v.plan,
     nextVisitOn: v.next_visit_on,
-    clinicianName: v.clinician_name,
-    recordedAt: toDate(v.recorded_at),
+    note: v.note,
+    startedAt: toDate(v.started_at),
+    startedByName: v.started_by_name,
   };
+  // The Backend guarantees a signed visit has ON or OFF and a signer; check, not assume.
+  if (v.status === 'signed' && v.medication_state && v.signed_at && v.signed_by_name) {
+    return {
+      ...fields,
+      status: 'signed',
+      medicationState: v.medication_state,
+      signedAt: toDate(v.signed_at),
+      clinicianName: v.signed_by_name,
+    };
+  }
+  return {
+    ...fields,
+    status: 'in_progress',
+    medicationState: v.medication_state,
+    signedAt: null,
+    clinicianName: null,
+  };
+}
+
+const iso = (d: Date | null | undefined) => (d == null ? d : d.toISOString());
+
+/** Only the fields given, in the Backend's names, for saving a visit in progress. */
+export function toVisitChanges(c: VisitChanges): ProposedSchemas['VisitChanges'] {
+  const body: ProposedSchemas['VisitChanges'] = {};
+  const set = <K extends keyof ProposedSchemas['VisitChanges']>(
+    key: K,
+    value: ProposedSchemas['VisitChanges'][K] | undefined,
+  ) => {
+    if (value !== undefined) body[key] = value;
+  };
+  set('visited_at', c.visitedAt?.toISOString());
+  set('setting', c.setting);
+  set('medication_state', c.medicationState);
+  set('last_dose_at', iso(c.lastDoseAt));
+  set('updrs_part3_total', c.updrsPart3Total);
+  set('rest_tremor_score', c.restTremorScore);
+  set('dyskinesia_during_exam', c.dyskinesiaDuringExam);
+  set('off_hours_per_day', c.offHoursPerDay);
+  set('dyskinesia_hours_per_day', c.dyskinesiaHoursPerDay);
+  set('hoehn_yahr', c.hoehnYahr as ProposedSchemas['VisitChanges']['hoehn_yahr']);
+  set('falls_since_last_visit', c.fallsSinceLastVisit);
+  set('freezing_of_gait', c.freezingOfGait);
+  set('bp_lying', c.bpLying);
+  set('bp_standing', c.bpStanding);
+  set('screening', c.screening && { ...c.screening });
+  set('moca_score', c.mocaScore);
+  set('exercise_advised', c.exerciseAdvised);
+  set('referrals', c.referrals);
+  set('plan', c.plan);
+  set('next_visit_on', c.nextVisitOn);
+  set('note', c.note);
+  return body;
 }
 
 export function toVisitInput(v: VisitInput): ProposedSchemas['VisitInput'] {
   return {
-    visited_at: v.visitedAt.toISOString(),
-    setting: v.setting,
+    ...toVisitChanges(v),
     medication_state: v.medicationState,
-    last_dose_at: v.lastDoseAt?.toISOString() ?? null,
-    updrs_part3_total: v.updrsPart3Total,
-    rest_tremor_score: v.restTremorScore,
-    dyskinesia_during_exam: v.dyskinesiaDuringExam,
-    off_hours_per_day: v.offHoursPerDay,
-    dyskinesia_hours_per_day: v.dyskinesiaHoursPerDay,
-    hoehn_yahr: v.hoehnYahr as ProposedSchemas['VisitInput']['hoehn_yahr'],
-    falls_since_last_visit: v.fallsSinceLastVisit,
-    freezing_of_gait: v.freezingOfGait,
-    bp_lying: v.bpLying,
-    bp_standing: v.bpStanding,
-    screening: { ...v.screening },
-    moca_score: v.mocaScore,
-    exercise_advised: v.exerciseAdvised,
-    referrals: v.referrals,
-    plan: v.plan,
-    next_visit_on: v.nextVisitOn,
-  };
+  } as ProposedSchemas['VisitInput'];
 }
 
 export function toNote(n: ProposedSchemas['Note']): Note {
@@ -91,6 +125,9 @@ export function toNote(n: ProposedSchemas['Note']): Note {
 }
 
 const patientPath = (patientId: string) => ({ path: { patient_id: patientId } });
+const visitPath = (patientId: string, visitId: string) => ({
+  path: { patient_id: patientId, visit_id: visitId },
+});
 const notePath = (patientId: string, noteId: string) => ({
   path: { patient_id: patientId, note_id: noteId },
 });
@@ -105,14 +142,57 @@ export async function listVisits(patientId: string, signal?: AbortSignal): Promi
   return data.visits.map(toVisit);
 }
 
-export async function recordVisit(patientId: string, visit: VisitInput): Promise<Visit> {
+/** Starts a visit in progress: a nurse taking the intake, or the doctor. */
+export async function startVisit(
+  patientId: string,
+  start: { visitedAt: Date; setting: VisitSetting },
+): Promise<Visit> {
   const data = await unwrap(
     proposedBackend.POST('/v1/staff/patients/{patient_id}/visits', {
       params: patientPath(patientId),
+      body: { visited_at: start.visitedAt.toISOString(), setting: start.setting },
+    }),
+  );
+  return toVisit(data);
+}
+
+/** Saves the fields given on a visit in progress. */
+export async function updateVisit(
+  patientId: string,
+  visitId: string,
+  changes: VisitChanges,
+): Promise<Visit> {
+  const data = await unwrap(
+    proposedBackend.PATCH('/v1/staff/patients/{patient_id}/visits/{visit_id}', {
+      params: visitPath(patientId, visitId),
+      body: toVisitChanges(changes),
+    }),
+  );
+  return toVisit(data);
+}
+
+/** Saves the whole visit and locks it. Doctors only. */
+export async function signVisit(
+  patientId: string,
+  visitId: string,
+  visit: VisitInput,
+): Promise<Visit> {
+  const data = await unwrap(
+    proposedBackend.POST('/v1/staff/patients/{patient_id}/visits/{visit_id}/sign', {
+      params: visitPath(patientId, visitId),
       body: toVisitInput(visit),
     }),
   );
   return toVisit(data);
+}
+
+/** Throws away a visit in progress, e.g. one started for the wrong patient. */
+export async function discardVisit(patientId: string, visitId: string): Promise<void> {
+  await unwrap(
+    proposedBackend.DELETE('/v1/staff/patients/{patient_id}/visits/{visit_id}', {
+      params: visitPath(patientId, visitId),
+    }),
+  );
 }
 
 export async function listNotes(patientId: string, signal?: AbortSignal): Promise<Note[]> {

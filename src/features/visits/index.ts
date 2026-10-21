@@ -4,6 +4,9 @@
  */
 export { LastVisitSummary } from './components/LastVisitSummary';
 export { NotesSection } from './components/NotesSection';
-export { RecordVisitForm } from './components/RecordVisitForm';
+export { StartVisitButton } from './components/StartVisitButton';
+export { VisitInProgressBanner } from './components/VisitInProgressBanner';
+export { VisitWorkspace } from './components/VisitWorkspace';
 export { VisitsSection } from './components/VisitsSection';
-export { visitKeys } from './api/queries';
+export { useVisits, visitKeys } from './api/queries';
+export { isInProgress, isSigned } from './model/visit';

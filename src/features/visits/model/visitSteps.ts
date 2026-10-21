@@ -52,9 +52,9 @@ export const VISIT_STEPS: readonly VisitStep[] = [
   },
   {
     id: 'plan',
-    title: 'Plan',
-    description: 'What happens next, and when to see them again.',
-    fields: ['plan', 'nextVisitOn'],
+    title: 'Plan and note',
+    description: 'What happened, in your words, and what happens next.',
+    fields: ['note', 'plan', 'nextVisitOn'],
   },
   {
     id: 'review',
@@ -127,7 +127,8 @@ export function stepSummary(step: VisitStepId, draft: VisitDraft): string | null
     }
     case 'plan':
       return join([
-        filled(draft.plan) && 'Plan written',
+        filled(draft.note) && 'Note',
+        filled(draft.plan) && 'plan',
         filled(draft.nextVisitOn) && 'next visit set',
       ]);
     case 'review':

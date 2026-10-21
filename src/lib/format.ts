@@ -38,6 +38,11 @@ export function formatDate(date: Date, now = new Date()): string {
     : dayMonthYear.format(date);
 }
 
+/** "3:00 pm" */
+export function formatClock(date: Date): string {
+  return timeOfDay.format(date);
+}
+
 /** "24 Oct, 3:00 pm" */
 export function formatDateTime(date: Date, now = new Date()): string {
   return `${formatDate(date, now)}, ${timeOfDay.format(date)}`;

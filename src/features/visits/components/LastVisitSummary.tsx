@@ -8,6 +8,7 @@ import {
   concernsRaised,
   describeMotorScore,
   HOEHN_YAHR_STAGES,
+  isSigned,
   MEDICATION_STATE_LABELS,
   orthostaticDrop,
   SETTING_LABELS,
@@ -26,7 +27,8 @@ export function LastVisitSummary({ patientId, now }: { patientId: string; now: D
   // The visits section below shows the error; this summary just stays out of the way.
   if (isError) return null;
 
-  const [last, previous] = visits;
+  // A visit in progress is still being filled in: the last one is the last signed.
+  const [last, previous] = visits.filter(isSigned);
   if (!last) {
     return (
       <section aria-labelledby={headingId} className="space-y-1">

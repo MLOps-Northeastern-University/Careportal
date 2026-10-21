@@ -32,8 +32,8 @@ Staff roles are Firebase custom claims. A patient isn't a claim: an account beco
 | Role | Can do | Status |
 |---|---|---|
 | Patient | Uses **AndroidApp**, not Careportal. Sees and sends only their own data through `/v1/me/...`. Their enrollment, readings, doses, check-ins and messages are what the portal displays. | Built in the Backend and the app today |
-| Nurse | Patient list, patient views, register and edit patients, messages and check-in requests | Backend accepts the role today |
-| Doctor | Everything a nurse can, plus record visits (clinical ratings) and change the dose schedule | Backend accepts the role today. Doctor-only actions aren't enforced yet; the proposed visits endpoint refuses nurses. |
+| Nurse | Patient list, patient views, register and edit patients, messages and check-in requests, start a visit and take the intake | Backend accepts the role today |
+| Doctor | Everything a nurse can, plus the motor exam, plan and referrals at a visit, signing visits, and changing the dose schedule | Backend accepts the role today. Doctor-only actions aren't enforced yet; the proposed visit endpoints refuse nurses. |
 | Admin | The admin area: staff accounts and roles, patient assignment, audit log, models, configuration | Not built. Today roles are set by `scripts/set_staff_role.py` in the Backend. |
 
 **Separation of duties:** an admin manages accounts, configuration and models, but sees no patient clinical data unless they also hold a clinician role.
@@ -68,8 +68,8 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line | `GET /v1/staff/patients/{id}/monitoring/days/{day}` |
 | Dose response | How symptoms change in the hours after each dose of the main Parkinson's medicine | `GET /v1/staff/patients/{id}/monitoring/dose-response` |
 | OFF time trend | Daily OFF time over weeks, against the baseline | `GET /v1/staff/patients/{id}/monitoring/trend` |
-| Visits | What a doctor rates and checks at each visit, in clinic or by video: ON or OFF and the last dose time, MDS-UPDRS Part III total and rest tremor, OFF and dyskinesia hours, Hoehn and Yahr, falls and freezing, lying and standing blood pressure (flags orthostatic hypotension), the yearly AAN checks (mood, hallucinations, impulse control, sleep, memory, exercise, therapy referrals) and the plan. The patient page shows the last visit, a motor score chart and every visit, with the doctor's tremor rating against the watch's estimate at that moment. Doctors only. | `GET/POST /v1/staff/patients/{id}/visits` |
-| Clinician notes | Visit, phone and general notes from the care team. A draft is seen only by its author; a signed note can't be changed or deleted, only added to with an addendum. | `GET/POST /v1/staff/patients/{id}/notes`, `PATCH/DELETE .../notes/{note_id}`, `POST .../notes/{note_id}/addenda` |
+| Visits | Each consultation, in clinic or by video. Anyone on the care team starts one and it's saved as it's filled in; a nurse takes the intake, a doctor rates the motor exam, writes the plan and signs, which locks the visit and its note. It holds ON or OFF and the last dose time, MDS-UPDRS Part III total and rest tremor, OFF and dyskinesia hours, Hoehn and Yahr, falls and freezing, lying and standing blood pressure (flags orthostatic hypotension), the yearly AAN checks and the plan. The patient page shows the last visit, a motor score chart and every visit, with the doctor's tremor rating against the watch's estimate at that moment. | `GET/POST /v1/staff/patients/{id}/visits`, `PATCH/DELETE .../visits/{visit_id}`, `POST .../visits/{visit_id}/sign` |
+| Clinician notes | Phone calls and general notes from the care team; what happened at a visit is that visit's note. A draft is seen only by its author; a signed note can't be changed or deleted, only added to with an addendum. | `GET/POST /v1/staff/patients/{id}/notes`, `PATCH/DELETE .../notes/{note_id}`, `POST .../notes/{note_id}/addenda` |
 | Visit summary | A one-page summary for the next visit, built from the data above (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
 | Edit patient and care plan | Correct contact details. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
 | Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
@@ -99,7 +99,7 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | `/patients` | Patient list with flags, next to the open patient | 1–2 |
 | `/patients/new` | Register patient, then the discharge sheet | 1 |
 | `/patients/:id` | Patient view: header, last visit, summary tiles, symptom timeline, dose response, OFF time trend, visits, notes, medicines | 1–2 |
-| `/patients/:id/visits/new` | Record a visit (doctors), in seven steps: visit, motor exam, daily life and falls, blood pressure, yearly checks, plan, then review and save | 2 |
+| `/patients/:id/visits/:visitId` | A visit in progress, in seven steps: visit, motor exam, daily life and falls, blood pressure, yearly checks, plan and note, then review and sign | 2 |
 | `/patients/:id/care-plan` | Edit the dose schedule, wrist, monitoring window and thresholds | 2 |
 | `/patients/:id/messages` | Messages and check-in requests for one patient | 2 |
 | `/inbox` | Requests and messages across all patients | 2 |
@@ -515,7 +515,7 @@ _Decided · Owner: Sam Selvaraj · Date: 2026-10-21_
 | Free-text notes only | Simplest | Nothing to chart or check the model against |
 | The full MDS-UPDRS in the portal | Every item recorded | The scale's wording belongs to the MDS and needs a licence. Slow to fill in at every visit. |
 
-**Decision:** A visit records the totals and the few items clinicians follow over time, from the MDS-UPDRS (Parts III and IV), Hoehn and Yahr and the AAN 2020 Parkinson's quality measures. Notes are separate, signed by their author, and never changed after signing: corrections go in an addendum.
+**Decision:** A visit records the totals and the few items clinicians follow over time, from the MDS-UPDRS (Parts III and IV), Hoehn and Yahr and the AAN 2020 Parkinson's quality measures. The visit's note is part of the visit, so a visit's scores and write-up are read together. A visit is started by anyone on the care team and signed by a doctor, as clinics run: the nurse takes the intake, the doctor examines. Other notes (phone calls, general) are separate, signed by their author, and never changed after signing: corrections go in an addendum.
 **Why:** Totals are what clinicians compare between visits, and the rest tremor score taken with the time and ON/OFF state is the label MLModel needs. Signed notes that can't be edited are the usual rule for clinical records, so the record shows what was known when.
 
 ## Open questions

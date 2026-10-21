@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { setAccessTokenSource } from '@/api/accessToken';
 import { fakeIdToken } from '@/mocks/fakeAccounts';
 import { fakeVisitsDb } from '../mocks/fakeVisits';
+import { checkVisit, emptyVisit } from '../model/visitForm';
 import {
   addAddendum,
   createNote,
   deleteNote,
+  discardVisit,
   listNotes,
   listVisits,
+  signVisit,
+  startVisit,
   updateNote,
+  updateVisit,
 } from './visitsApi';
 
 const MARIA = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01';
@@ -95,5 +100,81 @@ describe('the fake visits API', () => {
     const draft = await noteWhere((n) => n.signedAt === null);
     await deleteNote(MARIA, draft.id);
     expect((await listNotes(MARIA)).some((n) => n.id === draft.id)).toBe(false);
+  });
+});
+
+describe('the visit lifecycle', () => {
+  const start = () => startVisit(MARIA, { visitedAt: new Date(), setting: 'clinic' });
+  const fullVisit = () => {
+    const check = checkVisit(
+      { ...emptyVisit(new Date()), medicationState: 'on', note: 'Seen' },
+      new Date(),
+    );
+    if (!check.ok) throw new Error('fixture');
+    return check.visit;
+  };
+
+  it('starts one visit at a time, for anyone on the care team', async () => {
+    signInAs('fake-staff-nurse');
+    const visit = await start();
+    expect(visit).toMatchObject({
+      status: 'in_progress',
+      startedByName: 'Nina Patel',
+      medicationState: null,
+    });
+    await expect(start()).rejects.toMatchObject({
+      status: 409,
+      message: 'A visit is already in progress for this patient.',
+    });
+  });
+
+  it("saves a nurse's intake, but not the doctor's part", async () => {
+    signInAs('fake-staff-nurse');
+    const visit = await start();
+    const saved = await updateVisit(MARIA, visit.id, {
+      medicationState: 'off',
+      fallsSinceLastVisit: 2,
+    });
+    expect(saved).toMatchObject({ medicationState: 'off', fallsSinceLastVisit: 2 });
+    await expect(updateVisit(MARIA, visit.id, { updrsPart3Total: 30 })).rejects.toMatchObject({
+      status: 403,
+      message: 'Only doctors can record clinical ratings.',
+    });
+    await expect(signVisit(MARIA, visit.id, fullVisit())).rejects.toMatchObject({
+      status: 403,
+      message: 'Only doctors can sign a visit.',
+    });
+  });
+
+  it('is signed by a doctor, and never changes after', async () => {
+    signInAs('fake-staff-nurse');
+    const visit = await start();
+    signInAs('fake-staff-doctor');
+    const signed = await signVisit(MARIA, visit.id, fullVisit());
+    expect(signed).toMatchObject({
+      status: 'signed',
+      startedByName: 'Nina Patel',
+      clinicianName: 'Dr Elena Ruiz',
+      note: 'Seen',
+    });
+    await expect(updateVisit(MARIA, visit.id, { note: 'Changed' })).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(discardVisit(MARIA, visit.id)).rejects.toMatchObject({ status: 409 });
+    // With this one signed, another can start.
+    await expect(start()).resolves.toMatchObject({ status: 'in_progress' });
+  });
+
+  it('can be discarded while in progress', async () => {
+    const visit = await start();
+    await discardVisit(MARIA, visit.id);
+    expect((await listVisits(MARIA)).some((v) => v.id === visit.id)).toBe(false);
+  });
+
+  it('refuses values out of range, as the Backend would', async () => {
+    const visit = await start();
+    await expect(updateVisit(MARIA, visit.id, { updrsPart3Total: 140 })).rejects.toMatchObject({
+      status: 422,
+    });
   });
 });

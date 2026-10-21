@@ -1,15 +1,12 @@
-import { ChevronRightIcon, ClipboardPlusIcon } from 'lucide-react';
+import { ChevronRightIcon } from 'lucide-react';
 import { useId, useMemo } from 'react';
-import { Link } from 'react-router';
 import { Chart } from '@/components/charts/Chart';
 import { ChartLegend } from '@/components/charts/ChartLegend';
 import { ChartTable } from '@/components/charts/ChartTable';
 import { useChartTheme } from '@/components/charts/theme';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useSignedInUser } from '@/features/auth';
 import { userFacingMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { useVisits } from '../api/queries';
@@ -17,9 +14,10 @@ import { motorScoresChart } from '../charts/motorScores';
 import {
   concernsRaised,
   describeMotorScore,
+  isSigned,
   orthostaticDrop,
   SETTING_LABELS,
-  type Visit,
+  type SignedVisit,
 } from '../model/visit';
 import { VisitDetails } from './VisitDetails';
 
@@ -28,17 +26,19 @@ interface VisitsSectionProps {
   now: Date;
 }
 
-/** Every visit: the motor score over time, and each visit's full record. */
+/**
+ * Every signed visit: the motor score over time, and each visit's full record and
+ * note. A visit in progress shows above, with the way back to it.
+ */
 export function VisitsSection({ patientId, now }: VisitsSectionProps) {
   const headingId = useId();
-  const user = useSignedInUser();
-  const { data: visits, error, isPending, refetch } = useVisits(patientId);
+  const { data, error, isPending, refetch } = useVisits(patientId);
+  const visits = useMemo(() => data?.filter(isSigned), [data]);
   const theme = useChartTheme();
   const chart = useMemo(
     () => (visits ? motorScoresChart(visits, now, theme) : null),
     [visits, now, theme],
   );
-  const canRecord = user.role === 'doctor';
 
   return (
     <section id="visits" aria-labelledby={headingId} className="scroll-mt-6 space-y-4">
@@ -48,18 +48,10 @@ export function VisitsSection({ patientId, now }: VisitsSectionProps) {
             Visits
           </h2>
           <p className="text-sm text-muted-foreground">
-            Clinician ratings and checks from each consultation.
-            {!canRecord && ' Doctors record visits.'}
+            Each consultation, with its note. Anyone on the care team can start one; a doctor rates
+            the motor exam and signs it.
           </p>
         </div>
-        {canRecord && (
-          <Button asChild>
-            <Link to={`/patients/${patientId}/visits/new`}>
-              <ClipboardPlusIcon aria-hidden="true" data-icon="inline-start" />
-              Record visit
-            </Link>
-          </Button>
-        )}
       </div>
 
       {isPending && <Skeleton className="h-48 w-full" />}
@@ -71,7 +63,7 @@ export function VisitsSection({ patientId, now }: VisitsSectionProps) {
         />
       )}
       {visits && visits.length === 0 && (
-        <p className="text-muted-foreground">No visits recorded yet.</p>
+        <p className="text-muted-foreground">No signed visits yet.</p>
       )}
 
       {visits && chart && visits.some((v) => v.updrsPart3Total !== null) && (
@@ -105,7 +97,7 @@ export function VisitsSection({ patientId, now }: VisitsSectionProps) {
   );
 }
 
-function VisitRow({ patientId, visit, now }: { patientId: string; visit: Visit; now: Date }) {
+function VisitRow({ patientId, visit, now }: { patientId: string; visit: SignedVisit; now: Date }) {
   const drop = orthostaticDrop(visit.bpLying, visit.bpStanding);
   const concerns = concernsRaised(visit);
   return (

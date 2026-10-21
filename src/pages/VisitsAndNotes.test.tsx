@@ -1,11 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setAccessTokenSource } from '@/api/accessToken';
 import { fakePatientsDb } from '@/features/patients/mocks/fakeDb';
-import { recordVisit } from '@/features/visits/api/visitsApi';
 import { fakeVisitsDb } from '@/features/visits/mocks/fakeVisits';
-import { fakeAccountsDb, fakeIdToken } from '@/mocks/fakeAccounts';
+import { fakeAccountsDb } from '@/mocks/fakeAccounts';
 import { fakeAudit } from '@/mocks/fakeAudit';
 import { renderRoute } from '@/test/render';
 
@@ -96,55 +94,19 @@ describe('Visits', () => {
     expect(latest.getByText('24/8 · orthostatic hypotension')).toBeInTheDocument();
     expect(latest.getByText(/Consider a fifth daily dose/)).toBeInTheDocument();
   });
-
-  it('lets doctors record visits, and tells nurses who does', async () => {
-    await openPatient('nurse');
-    expect(region('Visits').getByText(/Doctors record visits\./)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Record visit' })).not.toBeInTheDocument();
-  });
-
-  it('refuses a nurse at the API too', async () => {
-    setAccessTokenSource(() => Promise.resolve(fakeIdToken('fake-staff-nurse')));
-    await expect(
-      recordVisit(MARIA, {
-        visitedAt: new Date(),
-        setting: 'clinic',
-        medicationState: 'on',
-        lastDoseAt: null,
-        updrsPart3Total: null,
-        restTremorScore: null,
-        dyskinesiaDuringExam: null,
-        offHoursPerDay: null,
-        dyskinesiaHoursPerDay: null,
-        hoehnYahr: null,
-        fallsSinceLastVisit: null,
-        freezingOfGait: null,
-        bpLying: null,
-        bpStanding: null,
-        screening: {
-          mood: 'not_asked',
-          psychosis: 'not_asked',
-          impulse_control: 'not_asked',
-          sleep: 'not_asked',
-          cognition: 'not_asked',
-        },
-        mocaScore: null,
-        exerciseAdvised: false,
-        referrals: [],
-        plan: '',
-        nextVisitOn: null,
-      }),
-    ).rejects.toMatchObject({ status: 403, message: 'Only doctors can record clinical ratings.' });
-  });
 });
 
-describe('Recording a visit', () => {
-  async function openForm() {
-    const user = userEvent.setup();
-    const view = renderRoute(`/patients/${MARIA}/visits/new`, { signedInAs: 'doctor' });
-    await screen.findByRole('heading', { level: 1, name: 'Record visit' });
-    return { user, ...view };
+describe('A visit', () => {
+  /** From the patient's page: Start visit, which opens the new visit. */
+  async function startVisit(as: 'doctor' | 'nurse' = 'doctor') {
+    const view = await openPatient(as);
+    const start = await screen.findByRole('button', { name: 'Start visit' });
+    await waitFor(() => expect(start).toBeEnabled());
+    await view.user.click(start);
+    await screen.findByRole('heading', { level: 1, name: 'Visit' });
+    return view;
   }
+  const inProgress = () => fakeVisitsDb.visits(MARIA).find((v) => v.status === 'in_progress');
   const stepHeading = () =>
     within(screen.getByRole('form', { name: 'Visit for Maria Alvarez' })).getByRole('heading', {
       level: 2,
@@ -152,12 +114,14 @@ describe('Recording a visit', () => {
   const steps = () => within(screen.getByRole('navigation', { name: 'Visit steps' }));
 
   // Types into a dozen fields one key at a time, so it needs more than the default 5 seconds.
-  it('goes through the visit a step at a time, shows it before saving, and saves it', async () => {
-    const { user, router } = await openForm();
+  it('is started by the doctor, filled in a step at a time, and signed with its note', async () => {
+    const { user, router } = await startVisit('doctor');
     expect(stepHeading()).toHaveTextContent('Visit');
+    expect(inProgress()).toMatchObject({
+      started_by_name: 'Dr Elena Ruiz',
+      medication_state: null,
+    });
 
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-21' } });
-    fireEvent.change(screen.getByLabelText('Time of the exam'), { target: { value: '14:30' } });
     await user.click(screen.getByRole('radio', { name: /^OFF/ }));
     await user.click(screen.getByRole('button', { name: 'Next: motor exam' }));
 
@@ -187,8 +151,9 @@ describe('Recording a visit', () => {
     );
     await user.click(sleep.getByRole('radio', { name: 'Concern' }));
     await user.click(screen.getByLabelText('Physiotherapy'));
-    await user.click(screen.getByRole('button', { name: 'Next: plan' }));
+    await user.click(screen.getByRole('button', { name: 'Next: plan and note' }));
 
+    await user.type(screen.getByRole('textbox', { name: 'Visit note' }), 'Seen in clinic.');
     await user.type(screen.getByRole('textbox', { name: 'Plan' }), 'Move to five doses a day.');
     await user.click(screen.getByRole('button', { name: 'In 3 months' }));
     expect(screen.getByLabelText('Next visit')).toHaveValue('2027-01-21');
@@ -204,9 +169,9 @@ describe('Recording a visit', () => {
     await user.click(screen.getByRole('button', { name: 'Next: review and save' }));
     expect(stepHeading()).toHaveTextContent('Review and save');
     expect(screen.getByText('25/8 · orthostatic hypotension')).toBeInTheDocument();
-    expect(screen.getByText('Move to five doses a day.')).toBeInTheDocument();
+    expect(screen.getByText('Seen in clinic.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Save visit' }));
+    await user.click(screen.getByRole('button', { name: 'Sign visit' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/patients/${MARIA}`));
     const last = within(
@@ -217,18 +182,87 @@ describe('Recording a visit', () => {
     expect(last.getByText('30 OFF')).toBeInTheDocument();
     expect(last.getByText('Was 32 OFF, 19 Oct')).toBeInTheDocument();
     expect(fakeVisitsDb.visits(MARIA)[0]).toMatchObject({
+      status: 'signed',
       updrs_part3_total: 30,
       rest_tremor_score: 2,
       hoehn_yahr: 2,
       referrals: ['physiotherapy'],
       next_visit_on: '2027-01-21',
-      clinician_name: 'Dr Elena Ruiz',
+      note: 'Seen in clinic.',
+      signed_by_name: 'Dr Elena Ruiz',
     });
-    expect(fakeAudit.all()[0]).toMatchObject({ action: 'visit.recorded', patient_id: MARIA });
+    expect(fakeAudit.all().map((e) => e.action)).toEqual(
+      expect.arrayContaining(['visit.started', 'visit.signed']),
+    );
   }, 20_000);
 
+  it('saves as it goes, and can be picked up again from the patient page', async () => {
+    const { user } = await startVisit('nurse');
+    await user.click(screen.getByRole('radio', { name: /^ON/ }));
+    await user.click(steps().getByRole('button', { name: /^Daily life/ }));
+    await user.type(screen.getByLabelText('Falls since the last visit'), '1');
+
+    expect(await screen.findByText(/^Saved/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(inProgress()).toMatchObject({ medication_state: 'on', falls_since_last_visit: 1 }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save and close' }));
+    expect(await screen.findByText(/started 21 Oct, 3:00 pm by Nina Patel/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start visit' })).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('link', { name: 'Continue visit' })[0] as HTMLElement);
+    await screen.findByRole('heading', { level: 1, name: 'Visit' });
+    expect(steps().getByRole('button', { name: /^Daily life/ })).toHaveTextContent('1 fall');
+  });
+
+  it("lets a nurse take the intake, but not the doctor's part or the signature", async () => {
+    const { user } = await startVisit('nurse');
+    await user.click(steps().getByRole('button', { name: /^Motor exam/ }));
+
+    expect(screen.getByText('The doctor rates the motor exam.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Part III total')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Sign visit' })).not.toBeInTheDocument();
+
+    await user.click(steps().getByRole('button', { name: /^Plan and note/ }));
+    expect(screen.getByRole('textbox', { name: 'Plan' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Visit note' })).toBeEnabled();
+  });
+
+  it('is finished and signed by the doctor after the nurse started it', async () => {
+    const HELEN = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e03';
+    const user = userEvent.setup();
+    const { router } = renderRoute(`/patients/${HELEN}`, { signedInAs: 'doctor' });
+    expect(await screen.findByText(/started .+ by Nina Patel/)).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('link', { name: 'Continue visit' })[0] as HTMLElement);
+    await screen.findByRole('heading', { level: 1, name: 'Visit' });
+    await user.click(screen.getByRole('button', { name: 'Sign visit' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/patients/${HELEN}`));
+    expect(fakeVisitsDb.visits(HELEN)[0]).toMatchObject({
+      status: 'signed',
+      started_by_name: 'Nina Patel',
+      signed_by_name: 'Dr Elena Ruiz',
+      falls_since_last_visit: 1,
+    });
+  });
+
+  it('can be discarded, after asking', async () => {
+    const { user, router } = await startVisit('doctor');
+    await user.click(screen.getByRole('button', { name: 'Discard visit' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard visit' }),
+    );
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/patients/${MARIA}`));
+    expect(inProgress()).toBeUndefined();
+    expect(fakeAudit.all()[0]).toMatchObject({ action: 'visit.discarded' });
+    expect(await screen.findByRole('button', { name: 'Start visit' })).toBeInTheDocument();
+  });
+
   it("doesn't move on without ON or OFF", async () => {
-    const { user } = await openForm();
+    const { user } = await startVisit();
     await user.click(screen.getByRole('button', { name: 'Next: motor exam' }));
 
     expect(stepHeading()).toHaveTextContent('Visit');
@@ -238,14 +272,14 @@ describe('Recording a visit', () => {
     expect(screen.getByRole('radio', { name: /^ON/ })).toHaveFocus();
   });
 
-  it('can be saved from any step, and opens the step with a problem', async () => {
-    const { user } = await openForm();
+  it('can be signed from any step, and opens the step with a problem', async () => {
+    const { user } = await startVisit();
     await user.click(screen.getByRole('radio', { name: /^ON/ }));
     await user.click(steps().getByRole('button', { name: /^Motor exam/ }));
     await user.type(screen.getByLabelText('Part III total'), '140');
     await user.click(steps().getByRole('button', { name: /^Plan/ }));
 
-    await user.click(screen.getByRole('button', { name: 'Save visit' }));
+    await user.click(screen.getByRole('button', { name: 'Sign visit' }));
 
     expect(stepHeading()).toHaveTextContent('Motor exam');
     expect(screen.getByText('Enter 0 to 132.')).toBeInTheDocument();
@@ -255,27 +289,28 @@ describe('Recording a visit', () => {
     ).toHaveAttribute('aria-current', 'step');
   });
 
-  it('moves on a step with Enter, rather than saving', async () => {
-    const { user } = await openForm();
+  it('moves on a step with Enter, rather than signing', async () => {
+    const { user } = await startVisit();
     await user.click(screen.getByRole('radio', { name: /^OFF/ }));
     await user.click(steps().getByRole('button', { name: /^Motor exam/ }));
     await user.type(screen.getByLabelText('Part III total'), '28{Enter}');
 
     expect(stepHeading()).toHaveTextContent('Daily life and falls');
-    expect(fakeVisitsDb.visits(MARIA)).toHaveLength(2);
+    expect(inProgress()).toBeDefined();
   });
 
   it('lists what to fix on the review step', async () => {
-    const { user } = await openForm();
+    const { user } = await startVisit();
     await user.click(steps().getByRole('button', { name: /^Review and save/ }));
 
     await user.click(screen.getByRole('button', { name: 'Go to visit' }));
     expect(stepHeading()).toHaveTextContent('Visit');
   });
 
-  it('is for doctors only', async () => {
-    renderRoute(`/patients/${MARIA}/visits/new`, { signedInAs: 'nurse' });
-    expect(await screen.findByText('Doctors record visits')).toBeInTheDocument();
+  it("says when a visit isn't open any more", async () => {
+    const signed = fakeVisitsDb.visits(MARIA)[0]!;
+    renderRoute(`/patients/${MARIA}/visits/${signed.id}`, { signedInAs: 'doctor' });
+    expect(await screen.findByText('This visit is signed')).toBeInTheDocument();
   });
 });
 
@@ -285,7 +320,7 @@ describe('Notes', () => {
     const notes = within(await screen.findByRole('list', { name: 'Notes, newest first' }));
 
     expect(notes.getByText('Draft, only you can see it')).toBeInTheDocument();
-    expect(notes.getByText(/Called Maria: the dizziness is better/)).toBeInTheDocument();
+    expect(notes.getByText(/Called Maria after her visit/)).toBeInTheDocument();
   });
 
   it("hides another clinician's draft", async () => {

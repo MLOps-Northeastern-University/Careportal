@@ -4,7 +4,8 @@
  * is part of the record and never changes. Corrections go in an addendum.
  */
 
-export type NoteKind = 'visit' | 'phone' | 'general';
+/** Notes outside a visit. What happened at a visit is the visit's own note. */
+export type NoteKind = 'phone' | 'general';
 
 export interface Addendum {
   id: string;
@@ -34,7 +35,6 @@ export interface NoteInput {
 }
 
 export const NOTE_KIND_LABELS: Record<NoteKind, string> = {
-  visit: 'Visit note',
   phone: 'Phone call',
   general: 'General',
 };

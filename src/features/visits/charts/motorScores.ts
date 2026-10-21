@@ -3,7 +3,7 @@ import type { ChartTheme } from '@/components/charts/theme';
 import type { ChartOption } from '@/components/charts/types';
 import { formatDate } from '@/lib/format';
 import { escapeHtml } from '@/lib/html';
-import type { Visit } from '../model/visit';
+import type { SignedVisit } from '../model/visit';
 
 const PAD_MS = 4 * 24 * 60 * 60 * 1000;
 
@@ -18,20 +18,20 @@ export interface MotorScoresChart {
  * aren't comparable, so they're separate series with different marks.
  */
 export function motorScoresChart(
-  visits: readonly Visit[],
+  visits: readonly SignedVisit[],
   now: Date,
   theme: ChartTheme,
 ): MotorScoresChart {
   const scored = visits
     .filter((v) => v.updrsPart3Total !== null)
     .sort((a, b) => a.visitedAt.getTime() - b.visitedAt.getTime());
-  const point = (v: Visit) => [v.visitedAt.getTime(), v.updrsPart3Total];
+  const point = (v: SignedVisit) => [v.visitedAt.getTime(), v.updrsPart3Total];
   const on = scored.filter((v) => v.medicationState === 'on');
   const off = scored.filter((v) => v.medicationState === 'off');
   const highest = Math.max(40, ...scored.map((v) => (v.updrsPart3Total ?? 0) + 8));
   const axisText = { color: theme.inkMuted, fontFamily: theme.fontFamily, fontSize: 12 };
 
-  const series = (name: string, data: Visit[], colour: string, symbol: string) => ({
+  const series = (name: string, data: SignedVisit[], colour: string, symbol: string) => ({
     name,
     type: 'line' as const,
     data: data.map(point),
@@ -100,7 +100,7 @@ export function motorScoresChart(
       : []),
   ];
 
-  const describe = (v: Visit) =>
+  const describe = (v: SignedVisit) =>
     `${v.updrsPart3Total} ${v.medicationState.toUpperCase()} on ${formatDate(v.visitedAt, now)}`;
   const label =
     scored.length === 0

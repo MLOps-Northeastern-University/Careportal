@@ -11,7 +11,7 @@ import {
   SCREENING_TOPICS,
   SETTING_LABELS,
   type BloodPressure,
-  type Visit,
+  type SignedVisit,
 } from '../model/visit';
 import { WatchComparison } from './WatchComparison';
 
@@ -20,14 +20,14 @@ const bp = (reading: BloodPressure | null) =>
 const orNot = <T,>(value: T | null, show: (v: T) => ReactNode, empty = 'Not recorded') =>
   value === null ? <span className="text-muted-foreground">{empty}</span> : show(value);
 
-/** Everything recorded at one visit, grouped as on the form. */
+/** Everything recorded at one signed visit, grouped as on the form, with its note. */
 export function VisitDetails({
   patientId,
   visit,
   now,
 }: {
   patientId: string;
-  visit: Visit;
+  visit: SignedVisit;
   now: Date;
 }) {
   const drop = orthostaticDrop(visit.bpLying, visit.bpStanding);
@@ -35,6 +35,13 @@ export function VisitDetails({
   return (
     <div className="space-y-5">
       <WatchComparison patientId={patientId} visit={visit} />
+
+      {visit.note && (
+        <section className="space-y-1.5">
+          <h4 className="text-sm font-semibold">Visit note</h4>
+          <p className="text-sm whitespace-pre-line">{visit.note}</p>
+        </section>
+      )}
 
       <Group title="When and how">
         <Row label="Seen">{`${formatDateTime(visit.visitedAt, now)}, ${SETTING_LABELS[visit.setting].toLowerCase()}`}</Row>
@@ -118,8 +125,9 @@ export function VisitDetails({
       </Group>
 
       <p className="text-xs text-muted-foreground">
-        Recorded by {visit.clinicianName}, {formatDateTime(visit.recordedAt, now)}. Recorded visits
-        don&apos;t change: corrections go in a note.
+        Started by {visit.startedByName}, {formatDateTime(visit.startedAt, now)} · signed by{' '}
+        {visit.clinicianName}, {formatDateTime(visit.signedAt, now)}. Signed visits don&apos;t
+        change: corrections go in a note.
       </p>
     </div>
   );

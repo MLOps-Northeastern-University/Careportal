@@ -77,7 +77,9 @@ export type AuditAction =
   | 'model.rollout'
   | 'model.rollback'
   | 'settings.replaced'
-  | 'visit.recorded'
+  | 'visit.started'
+  | 'visit.signed'
+  | 'visit.discarded'
   | 'note.signed'
   | 'note.addendum';
 
@@ -97,7 +99,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'model.rollout': 'Rolled out a model',
   'model.rollback': 'Rolled back a model',
   'settings.replaced': 'Changed clinic settings',
-  'visit.recorded': 'Recorded a visit',
+  'visit.started': 'Started a visit',
+  'visit.signed': 'Signed a visit',
+  'visit.discarded': 'Discarded a visit',
   'note.signed': 'Signed a note',
   'note.addendum': 'Added to a note',
 };

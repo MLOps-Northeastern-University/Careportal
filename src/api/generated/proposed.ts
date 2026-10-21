@@ -333,14 +333,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The patient's clinic and video visits, newest first */
+        /** The patient’s visits, newest first: signed, and any in progress */
         get: operations["listVisits"];
         put?: never;
         /**
-         * Record a visit: the clinician ratings and checks from one consultation
-         * @description Doctors only. Saved under the signed-in clinician and recorded in the audit log. A recorded visit is not edited; corrections go in a note.
+         * Start a visit
+         * @description Any clinician: a nurse can start the visit and take the intake. Creates a visit in progress, stamped with who started it. One in progress at a time for each patient.
          */
-        post: operations["recordVisit"];
+        post: operations["startVisit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -397,6 +397,50 @@ export interface paths {
         put?: never;
         /** Add an addendum to a signed note */
         post: operations["addAddendum"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/visits/{visit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Discard a visit in progress
+         * @description For a visit started by mistake. Signed visits are kept.
+         */
+        delete: operations["discardVisit"];
+        options?: never;
+        head?: never;
+        /**
+         * Save part of a visit in progress
+         * @description Saves the fields sent. Anyone on the care team; updrs_part3_total, rest_tremor_score, dyskinesia_during_exam, hoehn_yahr, plan, referrals are doctors only.
+         */
+        patch: operations["updateVisit"];
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/visits/{visit_id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign a visit
+         * @description Doctors only. Saves the whole visit and locks it, under the signing doctor, and records it in the audit log. Corrections afterwards go in a note.
+         */
+        post: operations["signVisit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -644,7 +688,7 @@ export interface components {
             disabled?: boolean;
         };
         /** @enum {string} */
-        AuditAction: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "visit.recorded" | "note.signed" | "note.addendum";
+        AuditAction: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded";
         /** @description Read-only: nobody can change or delete an entry. Never holds patient names or clinical data, only IDs. */
         AuditEntry: {
             /** Format: uuid */
@@ -718,6 +762,7 @@ export interface components {
             systolic: number;
             diastolic: number;
         };
+        /** @description The whole visit, as signed. Only `visited_at`, `setting` and `medication_state` need a value; anything not assessed is null. */
         VisitInput: {
             /** Format: date-time */
             visited_at: string;
@@ -763,7 +808,10 @@ export interface components {
             referrals: ("physiotherapy" | "occupational_therapy" | "speech_therapy")[];
             plan: string;
             next_visit_on: string | null;
+            /** @description The visit note: what happened and what was found, in the clinician’s words. */
+            note: string;
         };
+        /** @description One visit. While in progress, any field can be null, ON or OFF included. A signed visit has ON or OFF and a signer. */
         Visit: {
             /** Format: uuid */
             id: string;
@@ -771,11 +819,7 @@ export interface components {
             visited_at: string;
             /** @enum {string} */
             setting: "clinic" | "video";
-            /**
-             * @description ON or OFF during the exam.
-             * @enum {string}
-             */
-            medication_state: "on" | "off";
+            medication_state: ("on" | "off") | null;
             last_dose_at: string | null;
             updrs_part3_total: number | null;
             rest_tremor_score: number | null;
@@ -811,9 +855,19 @@ export interface components {
             referrals: ("physiotherapy" | "occupational_therapy" | "speech_therapy")[];
             plan: string;
             next_visit_on: string | null;
-            clinician_name: string;
+            /**
+             * @description In progress while it is being filled in; signed once a doctor signs it. Signed visits never change.
+             * @enum {string}
+             */
+            status: "in_progress" | "signed";
+            /** @description The visit note: what happened and what was found, in the clinician’s words. */
+            note: string;
             /** Format: date-time */
-            recorded_at: string;
+            started_at: string;
+            /** @description The nurse or doctor who started it. */
+            started_by_name: string;
+            signed_at: string | null;
+            signed_by_name: string | null;
         };
         VisitList: {
             visits: components["schemas"]["Visit"][];
@@ -830,8 +884,11 @@ export interface components {
         Note: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            kind: "visit" | "phone" | "general";
+            /**
+             * @description A phone call or a general note. What happened at a visit is the visit’s own note.
+             * @enum {string}
+             */
+            kind: "phone" | "general";
             body: string;
             author_uid: string;
             author_name: string;
@@ -849,7 +906,7 @@ export interface components {
         };
         NoteInput: {
             /** @enum {string} */
-            kind: "visit" | "phone" | "general";
+            kind: "phone" | "general";
             body: string;
             /** @description True to sign straight away; false keeps it as a draft. */
             sign: boolean;
@@ -861,6 +918,58 @@ export interface components {
         };
         AddendumInput: {
             body: string;
+        };
+        /** @description Starts a visit in progress. Everything else is filled in as the visit goes. */
+        VisitStart: {
+            /** Format: date-time */
+            visited_at: string;
+            /** @enum {string} */
+            setting: "clinic" | "video";
+        };
+        /** @description Any of a visit's fields, saved while it's in progress. Only the fields sent change. A nurse can't send updrs_part3_total, rest_tremor_score, dyskinesia_during_exam, hoehn_yahr, plan, referrals: those are the doctor's. */
+        VisitChanges: {
+            /** Format: date-time */
+            visited_at?: string;
+            /** @enum {string} */
+            setting?: "clinic" | "video";
+            medication_state?: ("on" | "off") | null;
+            last_dose_at?: string | null;
+            updrs_part3_total?: number | null;
+            rest_tremor_score?: number | null;
+            dyskinesia_during_exam?: ("none" | "present" | "interfered") | null;
+            off_hours_per_day?: number | null;
+            dyskinesia_hours_per_day?: number | null;
+            hoehn_yahr?: (1 | 1.5 | 2 | 2.5 | 3 | 4 | 5) | null;
+            falls_since_last_visit?: number | null;
+            freezing_of_gait?: boolean | null;
+            bp_lying?: {
+                systolic: number;
+                diastolic: number;
+            } | null;
+            bp_standing?: {
+                systolic: number;
+                diastolic: number;
+            } | null;
+            /** @description What was asked about, after the AAN Parkinson disease quality measures. */
+            screening?: {
+                /** @enum {string} */
+                mood: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                psychosis: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                impulse_control: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                sleep: "not_asked" | "no_concern" | "concern";
+                /** @enum {string} */
+                cognition: "not_asked" | "no_concern" | "concern";
+            };
+            moca_score?: number | null;
+            exercise_advised?: boolean;
+            referrals?: ("physiotherapy" | "occupational_therapy" | "speech_therapy")[];
+            plan?: string;
+            next_visit_on?: string | null;
+            /** @description The visit note: what happened and what was found, in the clinician’s words. */
+            note?: string;
         };
     };
     responses: {
@@ -1630,7 +1739,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Every recorded visit. */
+            /** @description Every visit, signed or in progress. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1643,7 +1752,7 @@ export interface operations {
             422: components["responses"]["ValidationFailed"];
         };
     };
-    recordVisit: {
+    startVisit: {
         parameters: {
             query?: never;
             header?: never;
@@ -1654,11 +1763,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VisitInput"];
+                "application/json": components["schemas"]["VisitStart"];
             };
         };
         responses: {
-            /** @description The visit as saved. */
+            /** @description The visit, in progress. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -1667,8 +1776,9 @@ export interface operations {
                     "application/json": components["schemas"]["Visit"];
                 };
             };
-            /** @description Only doctors can record clinical ratings. */
-            403: {
+            404: components["responses"]["NotFound"];
+            /** @description A visit is already in progress for this patient. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1676,7 +1786,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
-            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
         };
     };
@@ -1847,6 +1956,132 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             /** @description Drafts are edited, not added to. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    discardVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+                visit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Discarded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            /** @description This visit is signed. Signed visits are kept. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    updateVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+                visit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitChanges"];
+            };
+        };
+        responses: {
+            /** @description The visit as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visit"];
+                };
+            };
+            /** @description Only doctors can record clinical ratings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description This visit is signed. Signed visits don’t change. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    signVisit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+                visit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitInput"];
+            };
+        };
+        responses: {
+            /** @description The signed visit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visit"];
+                };
+            };
+            /** @description Only doctors can sign a visit. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description This visit is already signed. */
             409: {
                 headers: {
                     [name: string]: unknown;

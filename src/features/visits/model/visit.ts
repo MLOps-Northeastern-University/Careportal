@@ -40,12 +40,63 @@ export interface VisitInput {
   referrals: Referral[];
   plan: string;
   nextVisitOn: string | null;
+  /** The visit note: what happened and what was found, in the clinician's words. */
+  note: string;
 }
 
-export interface Visit extends VisitInput {
+/** Any of a visit's fields, saved while it's in progress. ON or OFF may not be known yet. */
+export type VisitChanges = Partial<Omit<VisitInput, 'medicationState'>> & {
+  medicationState?: MedicationState | null;
+};
+
+/** Who started a visit, and when. Every visit has them. */
+interface VisitStarted {
   id: string;
+  startedAt: Date;
+  startedByName: string;
+}
+
+/** A visit being filled in: by a nurse taking the intake, then the doctor. */
+export interface VisitInProgress extends Omit<VisitInput, 'medicationState'>, VisitStarted {
+  status: 'in_progress';
+  medicationState: MedicationState | null;
+  signedAt: null;
+  clinicianName: null;
+}
+
+/** A visit a doctor has signed. It never changes; corrections go in a note. */
+export interface SignedVisit extends VisitInput, VisitStarted {
+  status: 'signed';
+  signedAt: Date;
+  /** The doctor who signed it. */
   clinicianName: string;
-  recordedAt: Date;
+}
+
+export type Visit = VisitInProgress | SignedVisit;
+
+export const isSigned = (visit: Visit): visit is SignedVisit => visit.status === 'signed';
+export const isInProgress = (visit: Visit): visit is VisitInProgress =>
+  visit.status === 'in_progress';
+
+/**
+ * What only a doctor enters: the motor exam, the plan and referrals. A nurse can
+ * start a visit and take everything else; the doctor rates and signs.
+ */
+export const DOCTOR_ONLY_FIELDS = [
+  'updrsPart3Total',
+  'restTremorScore',
+  'dyskinesiaDuringExam',
+  'hoehnYahr',
+  'plan',
+  'referrals',
+] as const satisfies readonly (keyof VisitInput)[];
+
+/** The changes a role may save: everything for a doctor; no doctor-only fields for a nurse. */
+export function changesFor(role: 'nurse' | 'doctor', changes: VisitChanges): VisitChanges {
+  if (role === 'doctor') return changes;
+  const allowed = { ...changes };
+  for (const field of DOCTOR_ONLY_FIELDS) delete allowed[field];
+  return allowed;
 }
 
 export const SETTING_LABELS: Record<VisitSetting, string> = {
@@ -129,7 +180,9 @@ export function orthostaticDrop(
 }
 
 /** "32 OFF": the Part III total with the medication state it was taken in. */
-export function describeMotorScore(visit: Pick<Visit, 'updrsPart3Total' | 'medicationState'>) {
+export function describeMotorScore(
+  visit: Pick<SignedVisit, 'updrsPart3Total' | 'medicationState'>,
+) {
   if (visit.updrsPart3Total === null) return null;
   return `${visit.updrsPart3Total} ${MEDICATION_STATE_LABELS[visit.medicationState]}`;
 }

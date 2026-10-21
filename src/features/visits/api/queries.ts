@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Note, NoteInput } from '../model/note';
-import type { VisitInput } from '../model/visit';
+import type { Visit, VisitChanges, VisitInput, VisitSetting } from '../model/visit';
 import {
   addAddendum,
   createNote,
   deleteNote,
+  discardVisit,
   listNotes,
   listVisits,
-  recordVisit,
+  signVisit,
+  startVisit,
   updateNote,
+  updateVisit,
 } from './visitsApi';
 
 export const visitKeys = {
@@ -25,11 +28,50 @@ export function useVisits(patientId: string, enabled = true) {
   });
 }
 
-export function useRecordVisit(patientId: string) {
+/** Puts a saved visit into the list on screen, newest first, without a refetch. */
+function usePutVisit(patientId: string) {
+  const queryClient = useQueryClient();
+  return (visit: Visit) =>
+    queryClient.setQueryData<Visit[]>(visitKeys.visits(patientId), (visits = []) =>
+      [visit, ...visits.filter((v) => v.id !== visit.id)].sort(
+        (a, b) => b.visitedAt.getTime() - a.visitedAt.getTime(),
+      ),
+    );
+}
+
+export function useStartVisit(patientId: string) {
+  const put = usePutVisit(patientId);
+  return useMutation({
+    mutationFn: (start: { visitedAt: Date; setting: VisitSetting }) => startVisit(patientId, start),
+    onSuccess: put,
+  });
+}
+
+/** Saves a visit in progress as it's filled in. */
+export function useSaveVisit(patientId: string, visitId: string) {
+  const put = usePutVisit(patientId);
+  return useMutation({
+    mutationFn: (changes: VisitChanges) => updateVisit(patientId, visitId, changes),
+    onSuccess: put,
+  });
+}
+
+export function useSignVisit(patientId: string, visitId: string) {
+  const put = usePutVisit(patientId);
+  return useMutation({
+    mutationFn: (visit: VisitInput) => signVisit(patientId, visitId, visit),
+    onSuccess: put,
+  });
+}
+
+export function useDiscardVisit(patientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (visit: VisitInput) => recordVisit(patientId, visit),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: visitKeys.visits(patientId) }),
+    mutationFn: (visitId: string) => discardVisit(patientId, visitId),
+    onSuccess: (_, visitId) =>
+      queryClient.setQueryData<Visit[]>(visitKeys.visits(patientId), (visits) =>
+        visits?.filter((v) => v.id !== visitId),
+      ),
   });
 }
 

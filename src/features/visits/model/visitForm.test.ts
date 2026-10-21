@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { checkNoteText } from './note';
 import { concernsRaised, orthostaticDrop } from './visit';
-import { checkVisit, emptyVisit, type VisitDraft } from './visitForm';
+import { checkVisit, draftFromVisit, emptyVisit, parseVisit, type VisitDraft } from './visitForm';
+import { changesFor, type VisitInProgress } from './visit';
 
 const now = new Date('2026-10-21T15:00:00Z');
 const filled = (change: Partial<VisitDraft>): VisitDraft => ({
@@ -157,5 +158,59 @@ describe('checkNoteText', () => {
     expect(checkNoteText('  ', 5000)).toBe('Write the note first.');
     expect(checkNoteText('x'.repeat(5001), 5000)).toBe('Use at most 5000 characters.');
     expect(checkNoteText('Called Maria.', 5000)).toBeNull();
+  });
+});
+
+describe('parseVisit', () => {
+  it("reads what it can for saving, and leaves out what it can't", () => {
+    const { values, errors } = parseVisit(
+      filled({ medicationState: '', updrsPart3Total: '140', fallsSinceLastVisit: '2' }),
+      now,
+    );
+    expect(values).toMatchObject({ medicationState: null, fallsSinceLastVisit: 2 });
+    expect(values).not.toHaveProperty('updrsPart3Total');
+    expect(errors).toEqual({ updrsPart3Total: 'Enter 0 to 132.' });
+  });
+
+  it('keeps the note to its limit', () => {
+    expect(parseVisit(filled({ note: 'x'.repeat(5001) }), now).errors).toEqual({
+      note: 'Use at most 5000 characters.',
+    });
+  });
+});
+
+describe('draftFromVisit', () => {
+  it('puts a visit in progress back in the form as it was typed', () => {
+    const check = checkVisit(
+      filled({ updrsPart3Total: '30', lyingSystolic: '128', lyingDiastolic: '78', note: 'Seen' }),
+      now,
+    );
+    if (!check.ok) throw new Error('fixture');
+    const visit: VisitInProgress = {
+      ...check.visit,
+      id: 'v',
+      status: 'in_progress',
+      startedAt: now,
+      startedByName: 'Nina Patel',
+      signedAt: null,
+      clinicianName: null,
+    };
+    expect(draftFromVisit(visit)).toMatchObject({
+      date: '2026-10-21',
+      time: '10:40',
+      medicationState: 'off',
+      updrsPart3Total: '30',
+      lyingSystolic: '128',
+      lyingDiastolic: '78',
+      note: 'Seen',
+    });
+  });
+});
+
+describe('changesFor', () => {
+  it("drops the doctor's fields from a nurse's changes", () => {
+    const changes = { fallsSinceLastVisit: 1, updrsPart3Total: 30, plan: 'More', referrals: [] };
+    expect(changesFor('nurse', changes)).toEqual({ fallsSinceLastVisit: 1 });
+    expect(changesFor('doctor', changes)).toEqual(changes);
   });
 });

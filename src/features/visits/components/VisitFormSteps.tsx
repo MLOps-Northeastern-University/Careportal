@@ -1,4 +1,10 @@
-import { ArrowRightIcon, Building2Icon, TriangleAlertIcon, VideoIcon } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  Building2Icon,
+  LockIcon,
+  TriangleAlertIcon,
+  VideoIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -26,9 +32,11 @@ import {
   SCREENING_TOPICS,
   type Concern,
   type Referral,
-  type Visit,
+  type SignedVisit,
+  type VisitInProgress,
   type VisitInput,
 } from '../model/visit';
+import { NOTE_MAX_LENGTH } from '../model/note';
 import { PLAN_MAX_LENGTH, type VisitDraft, type VisitErrors } from '../model/visitForm';
 import { monthsAfter, VISIT_STEPS, type VisitStepId } from '../model/visitSteps';
 import { VisitDetails } from './VisitDetails';
@@ -47,6 +55,18 @@ export interface StepProps {
   errors: VisitErrors;
   set: (change: Partial<VisitDraft>) => void;
   field: (name: keyof VisitErrors) => FieldProps;
+  /** The doctor's fields (DOCTOR_ONLY_FIELDS) are read-only for this person: a nurse. */
+  locked: boolean;
+}
+
+/** Why a nurse can see but not change the doctor's part of a visit. */
+function DoctorOnly({ children }: { children: string }) {
+  return (
+    <p className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+      <LockIcon aria-hidden="true" className="size-4 shrink-0" />
+      {children}
+    </p>
+  );
 }
 
 export function VisitStep({ id, draft, errors, set, field }: StepProps) {
@@ -117,60 +137,64 @@ export function VisitStep({ id, draft, errors, set, field }: StepProps) {
   );
 }
 
-export function MotorStep({ draft, errors, set, field }: StepProps) {
+export function MotorStep({ draft, errors, set, field, locked }: StepProps) {
   return (
     <>
-      <NumberField
-        label="Part III total"
-        unit="of 132"
-        className="sm:max-w-xs"
-        field={field('updrsPart3Total')}
-        value={draft.updrsPart3Total}
-        error={errors.updrsPart3Total}
-        onChange={(v) => set({ updrsPart3Total: v })}
-      />
-      <Segmented
-        legend="Rest tremor, most affected limb (3.17)"
-        description="Rated before looking at the watch, so the watch can be checked against it."
-        value={draft.restTremorScore}
-        options={RATING_WORDS.map((word, score) => ({
-          value: String(score),
-          label: `${score} · ${word}`,
-        }))}
-        onChange={(v) => set({ restTremorScore: v })}
-      />
-      <Segmented
-        legend="Dyskinesia during the exam"
-        value={draft.dyskinesiaDuringExam}
-        options={Object.entries(DYSKINESIA_LABELS).map(([value, label]) => ({ value, label }))}
-        onChange={(v) => set({ dyskinesiaDuringExam: v as VisitDraft['dyskinesiaDuringExam'] })}
-      />
-      <FieldSet>
-        <FieldLegend variant="label">Hoehn and Yahr stage</FieldLegend>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          aria-label="Hoehn and Yahr stage"
-          className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2"
-          spacing={2}
-          value={draft.hoehnYahr}
-          onValueChange={(v) => set({ hoehnYahr: v })}
-        >
-          {HOEHN_YAHR_STAGES.map((stage) => (
-            <ToggleGroupItem
-              key={stage.value}
-              value={String(stage.value)}
-              aria-label={stage.label}
-              className="h-auto justify-start gap-3 px-3 py-2 text-left data-[state=on]:border-primary/40 data-[state=on]:bg-primary-wash"
-            >
-              <span className="w-7 shrink-0 text-base font-semibold tabular-nums">
-                {stage.value}
-              </span>
-              <span className="text-sm font-normal whitespace-normal">{stage.meaning}</span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </FieldSet>
+      {locked && <DoctorOnly>The doctor rates the motor exam.</DoctorOnly>}
+      {/* A disabled fieldset disables every control in it, so none can be changed. */}
+      <fieldset disabled={locked} className="space-y-6 disabled:opacity-70">
+        <NumberField
+          label="Part III total"
+          unit="of 132"
+          className="sm:max-w-xs"
+          field={field('updrsPart3Total')}
+          value={draft.updrsPart3Total}
+          error={errors.updrsPart3Total}
+          onChange={(v) => set({ updrsPart3Total: v })}
+        />
+        <Segmented
+          legend="Rest tremor, most affected limb (3.17)"
+          description="Rated before looking at the watch, so the watch can be checked against it."
+          value={draft.restTremorScore}
+          options={RATING_WORDS.map((word, score) => ({
+            value: String(score),
+            label: `${score} · ${word}`,
+          }))}
+          onChange={(v) => set({ restTremorScore: v })}
+        />
+        <Segmented
+          legend="Dyskinesia during the exam"
+          value={draft.dyskinesiaDuringExam}
+          options={Object.entries(DYSKINESIA_LABELS).map(([value, label]) => ({ value, label }))}
+          onChange={(v) => set({ dyskinesiaDuringExam: v as VisitDraft['dyskinesiaDuringExam'] })}
+        />
+        <FieldSet>
+          <FieldLegend variant="label">Hoehn and Yahr stage</FieldLegend>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-label="Hoehn and Yahr stage"
+            className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2"
+            spacing={2}
+            value={draft.hoehnYahr}
+            onValueChange={(v) => set({ hoehnYahr: v })}
+          >
+            {HOEHN_YAHR_STAGES.map((stage) => (
+              <ToggleGroupItem
+                key={stage.value}
+                value={String(stage.value)}
+                aria-label={stage.label}
+                className="h-auto justify-start gap-3 px-3 py-2 text-left data-[state=on]:border-primary/40 data-[state=on]:bg-primary-wash"
+              >
+                <span className="w-7 shrink-0 text-base font-semibold tabular-nums">
+                  {stage.value}
+                </span>
+                <span className="text-sm font-normal whitespace-normal">{stage.meaning}</span>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </FieldSet>
+      </fieldset>
     </>
   );
 }
@@ -282,7 +306,7 @@ export function PressureStep({ id, draft, errors, set }: StepProps) {
   );
 }
 
-export function ChecksStep({ id, draft, errors, set, field }: StepProps) {
+export function ChecksStep({ id, draft, errors, set, field, locked }: StepProps) {
   const toggleReferral = (r: Referral, on: boolean) =>
     set({ referrals: on ? [...draft.referrals, r] : draft.referrals.filter((x) => x !== r) });
 
@@ -348,10 +372,12 @@ export function ChecksStep({ id, draft, errors, set, field }: StepProps) {
               id={`${id}-ref-${r}`}
               label={REFERRAL_LABELS[r]}
               checked={draft.referrals.includes(r)}
+              disabled={locked}
               onChange={(on) => toggleReferral(r, on)}
             />
           ))}
         </div>
+        {locked && <FieldDescription>Referrals are the doctor&apos;s to make.</FieldDescription>}
       </FieldSet>
     </>
   );
@@ -361,17 +387,24 @@ function CheckCard({
   id,
   label,
   checked,
+  disabled,
   onChange,
 }: {
   id: string;
   label: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }) {
   return (
     <FieldLabel htmlFor={id}>
-      <Field orientation="horizontal">
-        <Checkbox id={id} checked={checked} onCheckedChange={(c) => onChange(c === true)} />
+      <Field orientation="horizontal" data-disabled={disabled}>
+        <Checkbox
+          id={id}
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={(c) => onChange(c === true)}
+        />
         <FieldContent>
           <FieldTitle className="font-normal">{label}</FieldTitle>
         </FieldContent>
@@ -386,14 +419,31 @@ const NEXT_VISIT_IN = [
   { months: 6, label: 'In 6 months' },
 ];
 
-export function PlanStep({ id, draft, errors, set, field }: StepProps) {
+export function PlanStep({ id, draft, errors, set, field, locked }: StepProps) {
   return (
     <>
+      <Field data-invalid={Boolean(errors.note)}>
+        <FieldLabel htmlFor={`${id}-note`}>Visit note</FieldLabel>
+        <Textarea
+          {...field('note')}
+          rows={6}
+          value={draft.note}
+          placeholder="What happened, what you found, what they told you."
+          onChange={(e) => set({ note: e.target.value })}
+        />
+        <FieldDescription>
+          {draft.note.length} of {NOTE_MAX_LENGTH}. Kept with this visit, and locked when it&apos;s
+          signed.
+        </FieldDescription>
+        <FieldError>{errors.note}</FieldError>
+      </Field>
       <Field data-invalid={Boolean(errors.plan)}>
         <FieldLabel htmlFor={`${id}-plan`}>Plan</FieldLabel>
+        {locked && <DoctorOnly>The doctor writes the plan.</DoctorOnly>}
         <Textarea
           {...field('plan')}
-          rows={6}
+          rows={4}
+          disabled={locked}
           value={draft.plan}
           placeholder="Medicine changes, advice, what to look for at the next visit."
           onChange={(e) => set({ plan: e.target.value })}
@@ -436,7 +486,10 @@ export function PlanStep({ id, draft, errors, set, field }: StepProps) {
 interface ReviewStepProps {
   patientId: string;
   patientName: string;
+  /** Who's looking: the doctor signing, or the nurse handing over. */
   clinicianName: string;
+  canSign: boolean;
+  visit: VisitInProgress;
   now: Date;
   /** The visit as it would be saved, or the errors stopping it. */
   check: { ok: true; visit: VisitInput } | { ok: false; errors: VisitErrors };
@@ -447,6 +500,8 @@ export function ReviewStep({
   patientId,
   patientName,
   clinicianName,
+  canSign,
+  visit,
   now,
   check,
   onGoTo,
@@ -455,7 +510,7 @@ export function ReviewStep({
     const steps = VISIT_STEPS.filter((s) => s.fields.some((f) => check.errors[f]));
     return (
       <div className="space-y-3">
-        <p className="text-sm">Fix these before saving:</p>
+        <p className="text-sm">{canSign ? 'Fix these before signing:' : 'Still to do:'}</p>
         <ul className="divide-y rounded-lg border">
           {steps.flatMap((step) =>
             step.fields
@@ -476,12 +531,23 @@ export function ReviewStep({
     );
   }
 
-  const preview: Visit = { ...check.visit, id: 'preview', clinicianName, recordedAt: now };
+  // As it will read once signed.
+  const preview: SignedVisit = {
+    ...check.visit,
+    id: visit.id,
+    status: 'signed',
+    startedAt: visit.startedAt,
+    startedByName: visit.startedByName,
+    signedAt: now,
+    clinicianName,
+  };
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        For {patientName}, seen {formatDate(check.visit.visitedAt, now)}. Saved under your name;
-        recorded visits don&apos;t change afterwards.
+        For {patientName}, seen {formatDate(check.visit.visitedAt, now)}.{' '}
+        {canSign
+          ? "Signing saves it under your name, with its note, and it doesn't change afterwards."
+          : 'Ready for the doctor, who rates the motor exam, writes the plan and signs.'}
       </p>
       <div className="rounded-lg border p-4">
         <VisitDetails patientId={patientId} visit={preview} now={now} />

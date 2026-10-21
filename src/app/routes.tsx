@@ -59,9 +59,9 @@ export const routes: RouteObject[] = [
                 }),
               },
               {
-                path: ':patientId/visits/new',
+                path: ':patientId/visits/:visitId',
                 lazy: async () => ({
-                  Component: (await import('@/pages/RecordVisitPage')).RecordVisitPage,
+                  Component: (await import('@/pages/VisitPage')).VisitPage,
                 }),
               },
               {

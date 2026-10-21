@@ -1,4 +1,4 @@
-import { ClipboardPlusIcon, MessageSquareIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { MessageSquareIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useEffect, useId } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { ApiError } from '@/api/errors';
@@ -15,9 +15,14 @@ import {
   usePatient,
   type PatientDetail,
 } from '@/features/patients';
-import { useSignedInUser } from '@/features/auth';
 import { MonitoringSection, MonitoringSnapshot, WatchBadges } from '@/features/monitoring';
-import { LastVisitSummary, NotesSection, VisitsSection } from '@/features/visits';
+import {
+  LastVisitSummary,
+  NotesSection,
+  StartVisitButton,
+  VisitInProgressBanner,
+  VisitsSection,
+} from '@/features/visits';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useNow } from '@/hooks/use-now';
 import { userFacingMessage } from '@/lib/errors';
@@ -63,7 +68,6 @@ function PatientView({ patient }: { patient: PatientDetail }) {
   const now = useNow();
   const headingId = useId();
   const overviewId = useId();
-  const user = useSignedInUser();
   const { hash } = useLocation();
   // Patients who haven't enrolled have no watch yet, so there's nothing to ask for.
   const enrolled = patient.status !== 'pending';
@@ -81,14 +85,7 @@ function PatientView({ patient }: { patient: PatientDetail }) {
         headingId={headingId}
         actions={
           <>
-            {user.role === 'doctor' && (
-              <Button asChild>
-                <Link to={`/patients/${patient.id}/visits/new`}>
-                  <ClipboardPlusIcon aria-hidden="true" data-icon="inline-start" />
-                  Record visit
-                </Link>
-              </Button>
-            )}
+            <StartVisitButton patientId={patient.id} />
             {enrolled && (
               <Button asChild variant="outline">
                 <Link to={`/patients/${patient.id}/messages`}>
@@ -114,6 +111,7 @@ function PatientView({ patient }: { patient: PatientDetail }) {
           />
         }
       />
+      <VisitInProgressBanner patientId={patient.id} now={now} />
       <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {[
           ['overview', 'Overview'],

@@ -6,9 +6,12 @@ import {
   type MedicationState,
   type Referral,
   type ScreeningTopic,
+  type VisitChanges,
+  type VisitInProgress,
   type VisitInput,
   type VisitSetting,
 } from './visit';
+import { NOTE_MAX_LENGTH } from './note';
 
 /** The record-visit form as typed. Empty strings are "not recorded". */
 export interface VisitDraft {
@@ -35,6 +38,7 @@ export interface VisitDraft {
   referrals: Referral[];
   plan: string;
   nextVisitOn: string;
+  note: string;
 }
 
 export type VisitDraftField = Exclude<
@@ -76,6 +80,41 @@ export function emptyVisit(now: Date): VisitDraft {
     referrals: [],
     plan: '',
     nextVisitOn: '',
+    note: '',
+  };
+}
+
+const asText = (n: number | null) => (n === null ? '' : String(n));
+
+/** A visit in progress back in the form, to carry on with it. */
+export function draftFromVisit(visit: VisitInProgress): VisitDraft {
+  const at = visit.visitedAt;
+  const clock = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return {
+    date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
+    time: clock(at),
+    setting: visit.setting,
+    medicationState: visit.medicationState ?? '',
+    lastDoseTime: visit.lastDoseAt ? clock(visit.lastDoseAt) : '',
+    updrsPart3Total: asText(visit.updrsPart3Total),
+    restTremorScore: asText(visit.restTremorScore),
+    dyskinesiaDuringExam: visit.dyskinesiaDuringExam ?? '',
+    offHoursPerDay: asText(visit.offHoursPerDay),
+    dyskinesiaHoursPerDay: asText(visit.dyskinesiaHoursPerDay),
+    hoehnYahr: asText(visit.hoehnYahr),
+    fallsSinceLastVisit: asText(visit.fallsSinceLastVisit),
+    freezingOfGait: visit.freezingOfGait === null ? '' : visit.freezingOfGait ? 'yes' : 'no',
+    lyingSystolic: asText(visit.bpLying?.systolic ?? null),
+    lyingDiastolic: asText(visit.bpLying?.diastolic ?? null),
+    standingSystolic: asText(visit.bpStanding?.systolic ?? null),
+    standingDiastolic: asText(visit.bpStanding?.diastolic ?? null),
+    screening: { ...visit.screening },
+    mocaScore: asText(visit.mocaScore),
+    exerciseAdvised: visit.exerciseAdvised,
+    referrals: [...visit.referrals],
+    plan: visit.plan,
+    nextVisitOn: visit.nextVisitOn ?? '',
+    note: visit.note,
   };
 }
 
@@ -126,104 +165,112 @@ function localMoment(date: string, time: string): Date | null {
 }
 
 /**
- * Check the form the way the Backend will. Most ratings are optional: a video
- * visit can't take blood pressure or a full motor exam. The time, the setting and
- * the medication state are needed, because no score means anything without them.
+ * Read the form as far as it can be: every field that makes sense, as it would be
+ * saved, and an error for each that doesn't. Saving a visit in progress sends the
+ * values; fields with an error stay on screen until they're fixed.
  */
-export function checkVisit(
+export function parseVisit(
   draft: VisitDraft,
   now: Date,
-): { ok: true; visit: VisitInput } | { ok: false; errors: VisitErrors } {
+): { values: VisitChanges; errors: VisitErrors } {
   const errors: VisitErrors = {};
-  const take = <T>(field: keyof VisitErrors, parsed: Parsed<T>): T | null => {
-    if (parsed.ok) return parsed.value;
-    errors[field] = parsed.error;
-    return null;
+  const values: VisitChanges = {};
+  const take = <K extends keyof VisitChanges>(
+    key: K,
+    field: keyof VisitErrors,
+    parsed: Parsed<VisitChanges[K]>,
+  ) => {
+    if (parsed.ok) values[key] = parsed.value;
+    else errors[field] = parsed.error;
   };
 
   const visitedAt = localMoment(draft.date, draft.time);
   if (!visitedAt) errors.date = 'Enter the date and time of the visit.';
   else if (visitedAt.getTime() > now.getTime() + 5 * 60_000)
     errors.date = "A visit can't be in the future.";
+  else values.visitedAt = visitedAt;
 
-  if (draft.medicationState === '')
-    errors.medicationState = 'Say whether they were ON or OFF during the exam.';
+  values.setting = draft.setting;
+  values.medicationState = draft.medicationState || null;
 
-  let lastDoseAt: Date | null = null;
-  if (draft.lastDoseTime.trim()) {
-    lastDoseAt = localMoment(draft.date, draft.lastDoseTime);
+  if (!draft.lastDoseTime.trim()) values.lastDoseAt = null;
+  else {
+    const lastDoseAt = localMoment(draft.date, draft.lastDoseTime);
     if (!lastDoseAt) errors.lastDoseTime = 'Enter a time like 07:00.';
     else if (visitedAt && lastDoseAt > visitedAt)
       errors.lastDoseTime = 'The last dose should be before the exam.';
+    else values.lastDoseAt = lastDoseAt;
   }
 
-  const updrsPart3Total = take(
+  take(
+    'updrsPart3Total',
     'updrsPart3Total',
     wholeOrNull(draft.updrsPart3Total, 0, 132, 'Enter 0 to 132.'),
   );
-  const restTremorScore = take(
+  take(
+    'restTremorScore',
     'restTremorScore',
     wholeOrNull(draft.restTremorScore, 0, 4, 'Choose 0 to 4.'),
   );
-  const offHoursPerDay = take(
+  values.dyskinesiaDuringExam = draft.dyskinesiaDuringExam || null;
+  take(
+    'offHoursPerDay',
     'offHoursPerDay',
     decimalOrNull(draft.offHoursPerDay, 0, 24, 'Enter 0 to 24 hours.'),
   );
-  const dyskinesiaHoursPerDay = take(
+  take(
+    'dyskinesiaHoursPerDay',
     'dyskinesiaHoursPerDay',
     decimalOrNull(draft.dyskinesiaHoursPerDay, 0, 24, 'Enter 0 to 24 hours.'),
   );
-  if (
-    offHoursPerDay !== null &&
-    dyskinesiaHoursPerDay !== null &&
-    offHoursPerDay + dyskinesiaHoursPerDay > 24
-  ) {
+  const off = values.offHoursPerDay;
+  const dyskinesia = values.dyskinesiaHoursPerDay;
+  if (off != null && dyskinesia != null && off + dyskinesia > 24) {
     errors.dyskinesiaHoursPerDay = 'OFF and dyskinesia time add up to more than a day.';
+    delete values.dyskinesiaHoursPerDay;
   }
-  const fallsSinceLastVisit = take(
+  values.hoehnYahr = draft.hoehnYahr ? Number(draft.hoehnYahr) : null;
+  take(
+    'fallsSinceLastVisit',
     'fallsSinceLastVisit',
     wholeOrNull(draft.fallsSinceLastVisit, 0, 99, 'Enter 0 to 99.'),
   );
-  const mocaScore = take('mocaScore', wholeOrNull(draft.mocaScore, 0, 30, 'Enter 0 to 30.'));
-  const bpLying = take('bpLying', bloodPressure(draft.lyingSystolic, draft.lyingDiastolic));
-  const bpStanding = take(
-    'bpStanding',
-    bloodPressure(draft.standingSystolic, draft.standingDiastolic),
-  );
+  values.freezingOfGait = draft.freezingOfGait === '' ? null : draft.freezingOfGait === 'yes';
+  take('bpLying', 'bpLying', bloodPressure(draft.lyingSystolic, draft.lyingDiastolic));
+  take('bpStanding', 'bpStanding', bloodPressure(draft.standingSystolic, draft.standingDiastolic));
+  values.screening = { ...draft.screening };
+  take('mocaScore', 'mocaScore', wholeOrNull(draft.mocaScore, 0, 30, 'Enter 0 to 30.'));
+  values.exerciseAdvised = draft.exerciseAdvised;
+  values.referrals = [...draft.referrals];
 
   if (draft.plan.length > PLAN_MAX_LENGTH)
     errors.plan = `Use at most ${PLAN_MAX_LENGTH} characters.`;
+  else values.plan = draft.plan.trim();
   if (draft.nextVisitOn && visitedAt && draft.nextVisitOn < draft.date) {
     errors.nextVisitOn = 'The next visit should be after this one.';
-  }
+  } else values.nextVisitOn = draft.nextVisitOn || null;
+  if (draft.note.length > NOTE_MAX_LENGTH)
+    errors.note = `Use at most ${NOTE_MAX_LENGTH} characters.`;
+  else values.note = draft.note.trim();
 
-  if (Object.keys(errors).length > 0 || !visitedAt || draft.medicationState === '') {
-    return { ok: false, errors };
-  }
+  return { values, errors };
+}
 
-  return {
-    ok: true,
-    visit: {
-      visitedAt,
-      setting: draft.setting,
-      medicationState: draft.medicationState,
-      lastDoseAt,
-      updrsPart3Total,
-      restTremorScore,
-      dyskinesiaDuringExam: draft.dyskinesiaDuringExam || null,
-      offHoursPerDay,
-      dyskinesiaHoursPerDay,
-      hoehnYahr: draft.hoehnYahr ? Number(draft.hoehnYahr) : null,
-      fallsSinceLastVisit,
-      freezingOfGait: draft.freezingOfGait === '' ? null : draft.freezingOfGait === 'yes',
-      bpLying,
-      bpStanding,
-      screening: { ...draft.screening },
-      mocaScore,
-      exerciseAdvised: draft.exerciseAdvised,
-      referrals: [...draft.referrals],
-      plan: draft.plan.trim(),
-      nextVisitOn: draft.nextVisitOn || null,
-    },
-  };
+/**
+ * Check the form the way the Backend will before signing. Most ratings are
+ * optional: a video visit can't take blood pressure or a full motor exam. The time,
+ * the setting and the medication state are needed, because no score means anything
+ * without them.
+ */
+export function checkVisit(
+  draft: VisitDraft,
+  now: Date,
+): { ok: true; visit: VisitInput } | { ok: false; errors: VisitErrors } {
+  const { values, errors } = parseVisit(draft, now);
+  if (!values.medicationState)
+    errors.medicationState = 'Say whether they were ON or OFF during the exam.';
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+  // With no errors, parseVisit has given every field a value.
+  return { ok: true, visit: { ...values, medicationState: values.medicationState } as VisitInput };
 }

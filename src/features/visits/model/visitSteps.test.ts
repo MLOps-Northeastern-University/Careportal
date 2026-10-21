@@ -44,9 +44,9 @@ describe('stepSummary', () => {
         }),
       ),
     ).toBe('2 asked · 1 concern · 1 referral');
-    expect(stepSummary('plan', draft({ plan: 'Fifth dose', nextVisitOn: '2026-11-18' }))).toBe(
-      'Plan written · next visit set',
-    );
+    expect(
+      stepSummary('plan', draft({ note: 'Seen', plan: 'Fifth dose', nextVisitOn: '2026-11-18' })),
+    ).toBe('Note · plan · next visit set');
   });
 });
 

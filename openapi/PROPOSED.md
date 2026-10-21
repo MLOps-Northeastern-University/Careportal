@@ -133,14 +133,17 @@ The models endpoints read from the model registry and monitoring in the MLModel 
 
 ## 8. Visits and clinician notes
 
-**Endpoints:** in [proposed.json](proposed.json), faked in `src/features/visits/mocks/`. Any clinician can read; only doctors record visits.
+**Endpoints:** in [proposed.json](proposed.json), faked in `src/features/visits/mocks/`. A visit runs like a consultation: anyone on the care team starts it (a nurse often takes the intake), it's saved as it's filled in, and a doctor signs it. Signing locks the visit and its note together.
 
 | Endpoint | Does |
 |---|---|
-| `GET /v1/staff/patients/{id}/visits` | Every visit, newest first, with the clinician who recorded it. |
-| `POST /v1/staff/patients/{id}/visits` | Record a visit (`VisitInput`). Doctors only: 403 "Only doctors can record clinical ratings." Only `visited_at`, `setting` and `medication_state` are required; the rest can be left out when not assessed. 201. |
+| `GET /v1/staff/patients/{id}/visits` | Every visit, newest first: signed, and any in progress (`status`), with who started and who signed it. |
+| `POST /v1/staff/patients/{id}/visits` | Start a visit (`VisitStart`: time and setting). Any clinician. One in progress at a time: 409 otherwise. 201. |
+| `PATCH /v1/staff/patients/{id}/visits/{visit_id}` | Save the fields sent (`VisitChanges`), as the visit is filled in. The motor exam, plan and referrals are doctors only: 403 "Only doctors can record clinical ratings." 409 once signed. |
+| `POST /v1/staff/patients/{id}/visits/{visit_id}/sign` | Save the whole visit (`VisitInput`, with its `note`) and lock it. Doctors only (403). Only `visited_at`, `setting` and `medication_state` need a value; the rest can be null when not assessed. 409 if already signed. |
+| `DELETE /v1/staff/patients/{id}/visits/{visit_id}` | Discard a visit in progress, such as one started for the wrong patient. 409 once signed. 204. |
 | `GET /v1/staff/patients/{id}/notes` | Signed notes, plus the caller's own drafts, newest first. |
-| `POST /v1/staff/patients/{id}/notes` | Write a note (`kind` visit, phone or general; 1 to 5000 characters), signed now or kept as a draft (`sign`). 201. |
+| `POST /v1/staff/patients/{id}/notes` | Write a note (`kind` phone or general; 1 to 5000 characters), signed now or kept as a draft (`sign`). What happened at a visit is the visit's own note. 201. |
 | `PATCH /v1/staff/patients/{id}/notes/{note_id}` | Change a draft's text, or sign it (`sign: true`). The author only (403); 409 once signed. |
 | `DELETE /v1/staff/patients/{id}/notes/{note_id}` | Delete a draft. The author only (403); 409 once signed. 204. |
 | `POST /v1/staff/patients/{id}/notes/{note_id}/addenda` | Add to a signed note (1 to 2000 characters). 409 on a draft. 201. |
@@ -156,4 +159,4 @@ What a visit holds, and why:
 - **The yearly checks in the AAN 2020 Parkinson's quality measures:** mood, hallucinations, impulse control, sleep and memory (not asked, no concern or concern), MoCA score (0–30), exercise advice and therapy referrals.
 - **Plan** (up to 2000 characters) and the next visit date.
 
-The portal stores totals and scores, never the scales' item wording, which belongs to the International Parkinson and Movement Disorder Society. Visits and signed notes are kept: neither can be edited or deleted. Recording a visit, signing a note and adding an addendum each add an audit entry (`visit.recorded`, `note.signed`, `note.addendum`), holding IDs only.
+The portal stores totals and scores, never the scales' item wording, which belongs to the International Parkinson and Movement Disorder Society. Visits and signed notes are kept: neither can be edited or deleted. Starting, signing and discarding a visit, signing a note and adding an addendum each add an audit entry (`visit.started`, `visit.signed`, `visit.discarded`, `note.signed`, `note.addendum`), holding IDs only.
