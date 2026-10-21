@@ -21,9 +21,10 @@ import {
 } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { canUse, ROLE_LABELS, useAuth, useSignedInUser } from '@/features/auth';
+import { initialsOf } from '@/lib/format';
 import { createPreference, usePreference } from '@/lib/preferences';
 import { BrandMark } from './BrandMark';
-import { NAV_GROUPS, type NavItem } from './navigation';
+import { ACCOUNT_PATH, NAV_GROUPS, type NavItem } from './navigation';
 
 type SidebarState = 'open' | 'collapsed';
 
@@ -110,18 +111,42 @@ function NavItems({ items }: { items: NavItem[] }) {
   );
 }
 
-/** Who's signed in, at the foot of the sidebar, with the way out. */
+/** Who's signed in, at the foot of the sidebar: their account page, and the way out. */
 function SignedInAs() {
   const user = useSignedInUser();
   const { signOut } = useAuth();
+  const { pathname } = useLocation();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const current = isCurrent(pathname, ACCOUNT_PATH);
+  const role = ROLE_LABELS[user.role];
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <div className="grid px-2 py-1 text-sm leading-tight group-data-[collapsible=icon]:hidden">
-          <span className="truncate font-medium">{user.displayName}</span>
-          <span className="truncate text-xs text-muted-foreground">{ROLE_LABELS[user.role]}</span>
-        </div>
+        <SidebarMenuButton
+          asChild
+          size="lg"
+          isActive={current}
+          tooltip={`Account · ${user.displayName}`}
+        >
+          <Link
+            to={ACCOUNT_PATH}
+            aria-label={`Account: ${user.displayName}, ${role}`}
+            aria-current={current ? 'page' : undefined}
+            onClick={() => isMobile && setOpenMobile(false)}
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-wash text-xs font-semibold text-primary"
+            >
+              {initialsOf(user.displayName)}
+            </span>
+            <span className="grid min-w-0 leading-tight">
+              <span className="truncate font-medium">{user.displayName}</span>
+              <span className="truncate text-xs text-muted-foreground">{role}</span>
+            </span>
+          </Link>
+        </SidebarMenuButton>
       </SidebarMenuItem>
       <SidebarMenuItem>
         <SidebarMenuButton tooltip="Sign out" onClick={() => void signOut()}>
@@ -161,7 +186,7 @@ export function AppLayout() {
           <SidebarContent>
             <MainNav />
           </SidebarContent>
-          <SidebarFooter>
+          <SidebarFooter className="border-t">
             <SignedInAs />
           </SidebarFooter>
           <SidebarRail />

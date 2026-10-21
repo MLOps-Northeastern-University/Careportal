@@ -73,3 +73,11 @@ export function formatTimeAgo(date: Date, now = new Date()): string {
   }
   return relative.format(-Math.floor(amount), 'week');
 }
+
+/** "Maria Alvarez" → "MA": something to scan for besides the name. */
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const first = words[0]?.[0] ?? '';
+  const last = words.length > 1 ? (words.at(-1)?.[0] ?? '') : '';
+  return (first + last).toUpperCase();
+}

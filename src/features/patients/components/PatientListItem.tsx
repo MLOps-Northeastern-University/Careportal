@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { initialsOf } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { describeAgeAndSex, type PatientSummary } from '../model/patient';
 import { PatientStatusLine } from './PatientStatusLine';
@@ -6,14 +7,6 @@ import { PatientStatusLine } from './PatientStatusLine';
 interface PatientListItemProps {
   patient: PatientSummary;
   selected: boolean;
-}
-
-/** "Maria Alvarez" → "MA": something to scan for besides the name. */
-function initialsOf(name: string) {
-  const words = name.trim().split(/\s+/);
-  const first = words[0]?.[0] ?? '';
-  const last = words.length > 1 ? (words.at(-1)?.[0] ?? '') : '';
-  return (first + last).toUpperCase();
 }
 
 export function PatientListItem({ patient, selected }: PatientListItemProps) {

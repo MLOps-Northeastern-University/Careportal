@@ -1,6 +1,5 @@
 import {
   BrainCircuitIcon,
-  CircleUserIcon,
   InboxIcon,
   ScrollTextIcon,
   SettingsIcon,
@@ -47,7 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
     ],
   },
-  {
-    items: [{ to: '/account', label: 'Account', icon: CircleUserIcon }],
-  },
 ];
+
+/** The account page, reached from the signed-in user at the foot of the sidebar. */
+export const ACCOUNT_PATH = '/account';
