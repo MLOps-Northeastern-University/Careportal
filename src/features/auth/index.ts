@@ -7,6 +7,7 @@ export { HomeRedirect } from './components/HomeRedirect';
 export { useAuth, useSignedInUser, type Auth } from './useAuth';
 export { RequireArea, RequireSignIn, type SignInRedirect } from './components/RequireSignIn';
 export { createUnavailableAuthClient } from './unavailableAuthClient';
+export { isHospitalEmail } from './model/hospitalEmail';
 export {
   SIGN_IN_MESSAGES,
   SignInError,

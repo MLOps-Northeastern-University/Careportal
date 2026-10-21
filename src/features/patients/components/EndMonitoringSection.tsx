@@ -87,7 +87,7 @@ export function EndMonitoringSection({
               onChange={(event) => setReason(event.target.value)}
             />
             <FieldDescription id="end-reason-hint">
-              Kept with the patient&apos;s record and in the audit log.
+              Kept with the patient&apos;s record. The audit log notes who ended it, and when.
             </FieldDescription>
             <FieldError>{problem}</FieldError>
           </Field>

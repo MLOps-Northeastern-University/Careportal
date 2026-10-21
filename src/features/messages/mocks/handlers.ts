@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 import type { ProposedSchemas } from '@/api/schemas';
 import { fakePatientsDb } from '@/features/patients/mocks/fakeDb';
 import { requireClinician } from '@/mocks/auth';
+import { fakeAudit } from '@/mocks/fakeAudit';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
 import { fakeMessagesDb, toWire } from './fakeMessages';
@@ -93,6 +94,7 @@ const sendMessage = http.post<{ patientId: string }>(
       sent_at: new Date().toISOString(),
       answered_at: null,
     });
+    fakeAudit.record(staff, 'message.sent', { patientId: patient.id });
     return HttpResponse.json(toWire(saved), { status: 201 });
   },
 );
@@ -138,6 +140,7 @@ const requestCheckIn = http.post<{ patientId: string }>(
       sent_at: new Date().toISOString(),
       answered_at: null,
     });
+    fakeAudit.record(staff, 'check_in.requested', { patientId: patient.id });
     return HttpResponse.json(toWire(saved), { status: 201 });
   },
 );

@@ -1,7 +1,9 @@
+import { adminHandlers, resetAdminData } from '@/features/admin/mocks/handlers';
 import { messageHandlers, resetMessageData } from '@/features/messages/mocks/handlers';
 import { monitoringHandlers } from '@/features/monitoring/mocks/handlers';
 import { patientHandlers, resetPatientData } from '@/features/patients/mocks/handlers';
 import { fakeAccountsDb } from './fakeAccounts';
+import { fakeAudit } from './fakeAudit';
 import { fakeClinic } from './fakeClinic';
 import { systemHandlers } from './systemHandlers';
 
@@ -14,12 +16,15 @@ export const handlers = [
   ...patientHandlers,
   ...monitoringHandlers,
   ...messageHandlers,
+  ...adminHandlers,
 ];
 
 /** Puts every feature's fake data back to its starting state. */
 export function resetFakeData() {
   resetPatientData();
   resetMessageData();
+  resetAdminData();
   fakeAccountsDb.reset();
   fakeClinic.reset();
+  fakeAudit.reset();
 }

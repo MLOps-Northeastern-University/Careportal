@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 import type { BackendSchemas } from '@/api/schemas';
 import { requireClinician } from '@/mocks/auth';
+import { fakeAudit } from '@/mocks/fakeAudit';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
 import { carePlanHandlers } from './carePlanHandlers';
@@ -92,6 +93,7 @@ const getPatient = http.get<{ patientId: string }>(
 
     const patient = fakePatientsDb.find(params.patientId);
     if (!patient) return apiError(404, NOT_FOUND);
+    fakeAudit.record(staff, 'patient.viewed', { patientId: patient.id });
     return HttpResponse.json(toDetail(patient));
   },
 );
@@ -136,6 +138,7 @@ const registerPatient = http.post(apiUrl('/v1/staff/patients'), async ({ request
     conditions: patient.conditions,
     monitoring_days: patient.monitoring_days,
   };
+  fakeAudit.record(staff, 'patient.registered', { patientId: patient.id });
   return HttpResponse.json(created, { status: 201 });
 });
 
@@ -174,6 +177,10 @@ const replacePrescription = http.put<{ patientId: string }>(
     if (!fakePatientsDb.find(params.patientId)) return apiError(404, NOT_FOUND);
 
     const { medicines } = body as BackendSchemas['PrescriptionUpdate'];
+    fakeAudit.record(staff, 'prescription.replaced', {
+      patientId: params.patientId,
+      detail: medicines.length === 1 ? '1 medicine' : `${medicines.length} medicines`,
+    });
     return HttpResponse.json(
       fakePatientsDb.replacePrescription(
         params.patientId,

@@ -9,7 +9,7 @@ const EXPLANATIONS: Record<PortalArea, { title: string; description: string }> =
   patients: {
     title: 'Patient data is for clinicians',
     description:
-      'Admin accounts manage staff, models and settings, but see no patient data. Ask another admin if you need a clinician role too.',
+      'Admin accounts manage staff, models and settings, but see no patient data. Clinical work needs a separate clinician account.',
   },
   admin: {
     title: 'This area is for admins',

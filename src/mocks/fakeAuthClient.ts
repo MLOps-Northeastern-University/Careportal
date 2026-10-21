@@ -6,6 +6,7 @@ import {
 } from '@/features/auth/model/authClient';
 import type { SignOutReason, StaffUser } from '@/features/auth/model/session';
 import { DEMO_PASSWORD, fakeAccountsDb, fakeIdToken, type FakeAccount } from './fakeAccounts';
+import { fakeAudit } from './fakeAudit';
 
 /*
  * A sign-in service that behaves like Firebase's, for development and tests.
@@ -108,6 +109,7 @@ export function createFakeAuthClient({
       wrongPasswords.delete(key);
       const signedIn =
         fakeAccountsDb.update(account.uid, { lastSignInAt: new Date().toISOString() }) ?? account;
+      fakeAudit.record(signedIn, 'signed_in');
       const user = toStaffUser(signedIn);
       update({ status: 'signed_in', user, endedBecause: null });
       return user;

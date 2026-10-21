@@ -11,7 +11,6 @@ import {
   FieldLegend,
   FieldSet,
 } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { userFacingMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
@@ -20,13 +19,13 @@ import { useCarePlan, useReplaceCarePlan } from '../api/queries';
 import {
   carePlanDraft,
   checkCarePlan,
-  THRESHOLDS,
   type CarePlan,
   type CarePlanDraft,
   type CarePlanErrors,
   type Wrist,
 } from '../model/carePlan';
 import { SectionCard } from './SectionCard';
+import { ThresholdFields } from './ThresholdFields';
 
 const WRISTS: { value: Wrist; label: string }[] = [
   { value: 'left', label: 'Left wrist' },
@@ -114,31 +113,12 @@ function CarePlanForm({ patientId, plan, now }: { patientId: string; plan: CareP
               ? "These are the clinic's defaults. Changing them here changes them for this patient only."
               : 'Set for this patient.'}
           </FieldDescription>
-          <div className="grid gap-6 sm:grid-cols-2">
-            {THRESHOLDS.map((t) => (
-              <Field key={t.key} data-invalid={Boolean(errors[t.key])}>
-                <FieldLabel htmlFor={`threshold-${t.key}`}>
-                  {t.label} ({t.unit === 'hours' ? 'hours' : '%'})
-                </FieldLabel>
-                <Input
-                  id={`threshold-${t.key}`}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={draft.thresholds[t.key]}
-                  aria-invalid={Boolean(errors[t.key])}
-                  aria-describedby={`threshold-${t.key}-hint`}
-                  onChange={(event) =>
-                    setDraft((d) => ({
-                      ...d,
-                      thresholds: { ...d.thresholds, [t.key]: event.target.value },
-                    }))
-                  }
-                />
-                <FieldDescription id={`threshold-${t.key}-hint`}>{t.hint}</FieldDescription>
-                <FieldError>{errors[t.key]}</FieldError>
-              </Field>
-            ))}
-          </div>
+          <ThresholdFields
+            idPrefix="threshold"
+            draft={draft.thresholds}
+            errors={errors}
+            onChange={(thresholds) => setDraft((d) => ({ ...d, thresholds }))}
+          />
         </FieldSet>
 
         {replace.isError && (

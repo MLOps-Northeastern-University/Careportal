@@ -11,6 +11,13 @@ export function formatPercent(fraction: number): string {
   return wholePercent.format(fraction);
 }
 
+const ratePercent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+
+/** For small rates, where whole percent would round to 0: 0.003 → "0.3%". */
+export function formatRate(fraction: number): string {
+  return ratePercent.format(fraction);
+}
+
 // Day before month ("29 Oct"), as on the clinic's paper forms, and lower-case "3:00 pm".
 const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const dayMonthYear = new Intl.DateTimeFormat('en-GB', {

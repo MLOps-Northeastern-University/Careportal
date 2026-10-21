@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import { requireClinician } from '@/mocks/auth';
+import { fakeAudit } from '@/mocks/fakeAudit';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
 import { fakeCarePlans } from './fakeCarePlans';
@@ -74,6 +75,11 @@ const updatePatient = http.patch<{ patientId: string }>(
     }
 
     fakePatientsDb.update(patient.id, body as Parameters<typeof fakePatientsDb.update>[1]);
+    // Which fields, not their values: the audit log holds no personal details.
+    fakeAudit.record(staff, 'patient.updated', {
+      patientId: patient.id,
+      detail: Object.keys(body).join(', '),
+    });
     return new HttpResponse(null, { status: 204 });
   },
 );
@@ -115,6 +121,7 @@ const replaceCarePlan = http.put<{ patientId: string }>(
 
     if (!fakePatientsDb.find(params.patientId)) return apiError(404, NOT_FOUND);
     const update = body as Parameters<typeof fakeCarePlans.replace>[1];
+    fakeAudit.record(staff, 'care_plan.replaced', { patientId: params.patientId });
     return HttpResponse.json(fakeCarePlans.replace(params.patientId, update, staff.displayName));
   },
 );
@@ -138,6 +145,8 @@ const endMonitoring = http.post<{ patientId: string }>(
     if (patient.status !== 'active') return apiError(409, 'Only active monitoring can be ended.');
 
     fakePatientsDb.endMonitoring(patient.id);
+    // The reason stays with the patient's record; it may be clinical, so not in the log.
+    fakeAudit.record(staff, 'monitoring.ended', { patientId: patient.id });
     return new HttpResponse(null, { status: 204 });
   },
 );

@@ -1,4 +1,13 @@
-import { CircleUserIcon, InboxIcon, UsersIcon, type LucideIcon } from 'lucide-react';
+import {
+  BrainCircuitIcon,
+  CircleUserIcon,
+  InboxIcon,
+  ScrollTextIcon,
+  SettingsIcon,
+  UserCogIcon,
+  UsersIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { PortalArea } from '@/features/auth';
 import { UnreadBadge } from '@/features/messages';
@@ -26,6 +35,16 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/patients', label: 'Patients', icon: UsersIcon },
       { to: '/inbox', label: 'Inbox', icon: InboxIcon, badge: UnreadBadge },
+    ],
+  },
+  {
+    label: 'Admin',
+    area: 'admin',
+    items: [
+      { to: '/admin/staff', label: 'Staff', icon: UserCogIcon },
+      { to: '/admin/audit', label: 'Audit log', icon: ScrollTextIcon },
+      { to: '/admin/models', label: 'Models', icon: BrainCircuitIcon },
+      { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
     ],
   },
   {

@@ -79,10 +79,10 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Feature | What it does | Proposed endpoint |
 |---|---|---|
 | Staff accounts | Invite staff, grant or remove `nurse` / `doctor` / `admin`, deactivate accounts | `GET/POST /v1/admin/staff`, `PATCH /v1/admin/staff/{uid}` |
-| Patient assignment | Which clinicians see which patients | `PUT /v1/admin/patients/{id}/assignees` |
+| Patient assignment | Which clinicians see which patients. Not built yet: every clinician sees every patient, as the Backend does today. | `PUT /v1/admin/patients/{id}/assignees` |
 | Audit log | Who viewed or changed which patient, and when. Searchable, read-only. | `GET /v1/admin/audit` |
 | Models | The live model version, rollouts in progress, error and drift status, and rollout or rollback controls | `GET /v1/admin/models`, `POST /v1/admin/models/{id}/rollout`, `.../rollback` |
-| Configuration | Clinic details, monitoring defaults, dose-schedule templates | `GET/PUT /v1/admin/config` |
+| Configuration | Clinic details, monitoring defaults and default alert thresholds. Dose-schedule templates later. | `GET/PUT /v1/admin/settings` |
 
 ### Out of scope
 
@@ -211,17 +211,21 @@ Every address the portal runs on must be allowed in both **the Backend's CORS li
 
 ```text
 Careportal/
-├── openapi/              the Backend contract: backend.json, how to update it, proposed additions
+├── openapi/              the Backend contract (backend.json) and the endpoints proposed to it (proposed.json, PROPOSED.md)
 ├── src/
 │   ├── app/              providers, routes, layout, data-cache settings
 │   ├── api/              typed Backend client, error handling, generated/ (never edited by hand)
 │   ├── features/         one folder per feature (see Code conventions)
-│   │   └── patients/
+│   │   ├── auth/         sign-in, roles, idle sign-out, route guards
+│   │   ├── patients/     list, registration, patient page, medicines, care plan
+│   │   ├── monitoring/   summary tiles and the charts
+│   │   ├── messages/     inbox and conversations
+│   │   └── admin/        staff, audit log, models, clinic settings
 │   ├── pages/            route screens: compose features, own no data logic
-│   ├── components/       shared UI pieces (ui/ holds the shadcn components)
+│   ├── components/       shared UI pieces (ui/ holds the shadcn components, charts/ the chart wrapper)
 │   ├── hooks/            small React hooks (tab title, online status, debounce, phone width)
 │   ├── lib/              formatting and error helpers
-│   ├── mocks/            the fake API: setup and shared helpers (features add their own handlers)
+│   ├── mocks/            the fake API and fake sign-in: accounts, audit log, clinic settings, shared helpers (features add their own handlers)
 │   ├── styles/           shadcn's base styles (an unchanged copy)
 │   ├── test/             test setup and render helpers
 │   └── config.ts         every setting, read once from VITE_* variables

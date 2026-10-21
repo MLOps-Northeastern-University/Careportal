@@ -5,13 +5,7 @@ import type { ProposedSchemas } from '@/api/schemas';
  * thresholds every patient starts with. Admins change them in the admin area.
  */
 
-export interface FakeClinicSettings {
-  clinic_name: string;
-  default_monitoring_days: number;
-  default_alert_thresholds: ProposedSchemas['AlertThresholds'];
-  updated_at: string;
-  updated_by: string;
-}
+export type FakeClinicSettings = ProposedSchemas['ClinicSettings'];
 
 function seed(): FakeClinicSettings {
   return {

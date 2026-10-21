@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { LoadingState } from '@/components/states/LoadingState';
 import { HomeRedirect, RequireArea, RequireSignIn } from '@/features/auth';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -65,6 +65,37 @@ export const routes: RouteObject[] = [
                 }),
               },
             ],
+          },
+        ],
+      },
+      {
+        path: 'admin',
+        element: <RequireArea area="admin" />,
+        children: [
+          { index: true, element: <Navigate to="/admin/staff" replace /> },
+          {
+            path: 'staff',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/AdminStaffPage')).AdminStaffPage,
+            }),
+          },
+          {
+            path: 'audit',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/AdminAuditPage')).AdminAuditPage,
+            }),
+          },
+          {
+            path: 'models',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/AdminModelsPage')).AdminModelsPage,
+            }),
+          },
+          {
+            path: 'settings',
+            lazy: async () => ({
+              Component: (await import('@/pages/admin/AdminSettingsPage')).AdminSettingsPage,
+            }),
           },
         ],
       },

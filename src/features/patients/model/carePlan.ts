@@ -146,34 +146,28 @@ export function checkDetails(
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, update };
 }
 
-// ---- Watch and alerts ------------------------------------------------------------
+// ---- Alert thresholds, as typed -------------------------------------------------------
 
-export interface CarePlanDraft {
-  watchWrist: Wrist | '';
-  /** As typed: hours as "1.5", shares as percent "20". */
-  thresholds: Record<keyof AlertThresholds, string>;
+/** As typed: hours as "1.5", shares as percent "20". Shared with the clinic's settings. */
+export type ThresholdsDraft = Record<keyof AlertThresholds, string>;
+export type ThresholdErrors = Partial<Record<keyof AlertThresholds, string>>;
+
+export function thresholdsDraft(thresholds: AlertThresholds): ThresholdsDraft {
+  return Object.fromEntries(
+    THRESHOLDS.map((t) => [
+      t.key,
+      t.unit === 'percent'
+        ? String(Math.round(thresholds[t.key] * 100))
+        : String(thresholds[t.key]),
+    ]),
+  ) as ThresholdsDraft;
 }
 
-export type CarePlanErrors = Partial<Record<'watchWrist' | keyof AlertThresholds, string>>;
-
-const toTyped = (unit: 'hours' | 'percent', value: number) =>
-  unit === 'percent' ? String(Math.round(value * 100)) : String(value);
-
-export function carePlanDraft(plan: CarePlan): CarePlanDraft {
-  const thresholds = Object.fromEntries(
-    THRESHOLDS.map((t) => [t.key, toTyped(t.unit, plan.alertThresholds[t.key])]),
-  ) as CarePlanDraft['thresholds'];
-  return { watchWrist: plan.watchWrist ?? '', thresholds };
-}
-
-export function checkCarePlan(
-  draft: CarePlanDraft,
-): { ok: true; update: CarePlanUpdate } | { ok: false; errors: CarePlanErrors } {
-  const errors: CarePlanErrors = {};
+export function checkThresholds(
+  draft: ThresholdsDraft,
+): { ok: true; thresholds: AlertThresholds } | { ok: false; errors: ThresholdErrors } {
+  const errors: ThresholdErrors = {};
   const values: Partial<AlertThresholds> = {};
-
-  if (draft.watchWrist === '') errors.watchWrist = 'Choose the wrist the watch is worn on.';
-
   for (const t of THRESHOLDS) {
     const percent = t.unit === 'percent';
     // Shares are typed as percent; rounded, since 0.05 * 100 isn't exactly 5.
@@ -181,7 +175,7 @@ export function checkCarePlan(
       ? { min: Math.round(t.range.min * 100), max: Math.round(t.range.max * 100) }
       : t.range;
     const check = checkNumber(
-      draft.thresholds[t.key],
+      draft[t.key],
       shown,
       percent
         ? `Enter ${shown.min} to ${shown.max} percent.`
@@ -190,10 +184,34 @@ export function checkCarePlan(
     if (!check.ok) errors[t.key] = check.error;
     else values[t.key] = percent ? check.value / 100 : check.value;
   }
+  return Object.keys(errors).length > 0
+    ? { ok: false, errors }
+    : { ok: true, thresholds: values as AlertThresholds };
+}
 
-  if (Object.keys(errors).length > 0 || draft.watchWrist === '') return { ok: false, errors };
+// ---- Watch and alerts ------------------------------------------------------------
+
+export interface CarePlanDraft {
+  watchWrist: Wrist | '';
+  thresholds: ThresholdsDraft;
+}
+
+export type CarePlanErrors = ThresholdErrors & { watchWrist?: string };
+
+export function carePlanDraft(plan: CarePlan): CarePlanDraft {
+  return { watchWrist: plan.watchWrist ?? '', thresholds: thresholdsDraft(plan.alertThresholds) };
+}
+
+export function checkCarePlan(
+  draft: CarePlanDraft,
+): { ok: true; update: CarePlanUpdate } | { ok: false; errors: CarePlanErrors } {
+  const thresholds = checkThresholds(draft.thresholds);
+  const errors: CarePlanErrors = thresholds.ok ? {} : { ...thresholds.errors };
+  if (draft.watchWrist === '') errors.watchWrist = 'Choose the wrist the watch is worn on.';
+
+  if (!thresholds.ok || draft.watchWrist === '') return { ok: false, errors };
   return {
     ok: true,
-    update: { watchWrist: draft.watchWrist, alertThresholds: values as AlertThresholds },
+    update: { watchWrist: draft.watchWrist, alertThresholds: thresholds.thresholds },
   };
 }

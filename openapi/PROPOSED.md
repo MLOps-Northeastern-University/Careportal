@@ -111,3 +111,22 @@ Until the Backend can push, the portal checks for new messages every minute whil
 The thresholds are the numbers behind the list's flags (item 1): `off_hours_increase` and `dyskinesia_hours` in hours a day, `missed_dose_share` and `low_wear_share` as 0–1 shares. Ranges are in `AlertThresholds`. Every change here belongs in the audit log, with who made it.
 
 The watch wrist moves from enrollment into the care plan, so a summary's `watch_wrist` (item 4) is the care plan's.
+
+## 7. Admin area
+
+**Endpoints:** in [proposed.json](proposed.json), faked in `src/features/admin/mocks/`. All need the `admin` role (403 "Only admins can do this." otherwise); the Backend's `STAFF_ROLES` gains `admin`, and admins don't pass `current_staff`, so they see no patient data.
+
+| Endpoint | Does |
+|---|---|
+| `GET /v1/admin/staff` | Every staff account: email, name, role (or none), on or off, last sign-in. |
+| `POST /v1/admin/staff` | Invite: creates the Firebase account with the role claim and emails a password link. Hospital emails only. 409 if it exists. |
+| `PATCH /v1/admin/staff/{uid}` | Change `role` (or `null` for no access) or `disabled`. 409 for your own account, and for removing the last active admin. |
+| `GET /v1/admin/audit` | Read-only log, newest first, filtered by `action`, `actor` (part of an email) or `patient_id`, paged. Entries hold IDs only: no names, no clinical data. |
+| `GET /v1/admin/models` | Each model: live and previous version, versions registered, any rollout and its traffic share, health, error rate, drift. |
+| `POST /v1/admin/models/{id}/rollout` | Send a share of traffic to a newer version; at `traffic_share: 1` it becomes live. 409 while another version is rolling out. |
+| `POST /v1/admin/models/{id}/rollback` | Stop the rollout, or with none, go back to the previous live version. |
+| `GET`/`PUT /v1/admin/settings` | Clinic name, default monitoring days and default alert thresholds (item 6). Patients whose care plan uses the defaults follow changes. |
+
+Every write here, and every patient view, write or message in the staff endpoints, adds an audit entry (`AuditAction` lists them). Patient assignment (which clinicians see which patients) isn't proposed yet: today every clinician sees every patient, as in the Backend.
+
+The models endpoints read from the model registry and monitoring in the MLModel repo; the portal only shows their state and starts rollouts.

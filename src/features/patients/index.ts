@@ -10,6 +10,7 @@ export { PatientHeader } from './components/PatientHeader';
 export { PatientList } from './components/PatientList';
 export { PrescriptionSection } from './components/PrescriptionSection';
 export { RegisterPatientForm } from './components/RegisterPatientForm';
+export { ThresholdFields } from './components/ThresholdFields';
 export { WatchAndAlertsSection } from './components/WatchAndAlertsSection';
 export {
   patientKeys,
@@ -21,3 +22,11 @@ export {
 export type { EnrollmentCode, NewPatient } from './model/enrollment';
 export type { Medicine, MedicineInput } from './model/medicine';
 export type { PatientDetail, PatientSummary } from './model/patient';
+export {
+  checkThresholds,
+  thresholdsDraft,
+  type AlertThresholds,
+  type ThresholdErrors,
+  type ThresholdsDraft,
+} from './model/carePlan';
+export { DEFAULT_MONITORING_DAYS, MONITORING_DAYS_RANGE } from './model/enrollment';
