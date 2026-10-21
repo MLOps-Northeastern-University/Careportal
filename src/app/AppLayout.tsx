@@ -1,6 +1,7 @@
 import { LogOutIcon } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import {
   Sidebar,
   SidebarContent,
@@ -126,6 +127,7 @@ export function AppLayout() {
           <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
             <SidebarTrigger className="-ml-1" />
             <span className="text-sm font-medium">Careportal</span>
+            <ThemeToggle className="ml-auto" />
           </header>
           <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
             <OfflineBanner />

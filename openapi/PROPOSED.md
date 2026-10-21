@@ -69,7 +69,7 @@ The full definitions, with every field, are in **[proposed.json](proposed.json)*
 | `…/monitoring/summary` | 14-day averages: OFF hours a day and the first-week baseline, dyskinesia hours a day, dose adherence, wear time; watch wrist, last sync, the patient's time zone, first and last day with data | The four tiles, and the watch and sync badges |
 | `…/monitoring/days/{day}` | One day: the tremor estimate with an 80% interval and the dyskinesia likelihood per 10-minute interval while the watch was worn; every scheduled dose, taken or not; check-ins | The symptom timeline, today and the two days before |
 | `…/monitoring/trend?days=30` | OFF hours, dyskinesia hours and wear time for each day | OFF time trend |
-| `…/monitoring/dose-response?days=14` | The average tremor estimate from an hour before a levodopa dose to five hours after, now and over the first week | Dose response |
+| `…/monitoring/dose-response?days=14` | The average tremor estimate from an hour before a dose of the patient's main Parkinson's medicine to five hours after, now and over the first week | Dose response |
 
 **Conventions the portal relies on:**
 

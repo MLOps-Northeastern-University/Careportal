@@ -10,7 +10,7 @@ import { ChartPanel, PanelState } from './ChartPanel';
 // The table shows every half hour; the chart has the finer detail.
 const TABLE_STEP_MINUTES = 30;
 
-/** How symptoms change around a levodopa dose, now and in the first week. */
+/** How symptoms change around a dose of the main Parkinson's medicine, now and in the first week. */
 export function DoseResponsePanel({ patientId }: { patientId: string }) {
   const { data, error, isPending, refetch } = useDoseResponse(patientId);
   const theme = useChartTheme();
@@ -20,7 +20,7 @@ export function DoseResponsePanel({ patientId }: { patientId: string }) {
     return (
       <ChartPanel
         title="Dose response"
-        description="No levodopa is prescribed, so there are no doses to compare."
+        description="No Parkinson's medicine is scheduled, so there are no doses to compare."
       >
         {null}
       </ChartPanel>
@@ -30,9 +30,7 @@ export function DoseResponsePanel({ patientId }: { patientId: string }) {
   return (
     <ChartPanel
       title="Dose response"
-      description={
-        data ? describeOnWindow(data) : 'Average tremor estimate around a levodopa dose.'
-      }
+      description={data ? describeOnWindow(data) : 'Average tremor estimate around a dose.'}
     >
       {chart && data ? (
         <>

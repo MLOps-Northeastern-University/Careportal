@@ -4,9 +4,19 @@
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 @import '@fontsource-variable/atkinson-hyperlegible-mono';
 
-/* Dark mode follows the operating system. Pure CSS, so there's no flash of the
-   wrong theme on load and no inline script for the security policy to allow. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Dark mode follows the operating system unless a theme is chosen in the portal,
+   which sets data-theme on <html> (src/lib/theme.ts). Each colour token holds both
+   values in light-dark(), so one list serves both themes. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   /* Atkinson Hyperlegible: letters that look alike (1 l I, O 0) don't, which matters
@@ -68,92 +78,59 @@
  * Cool neutrals leaning slightly green, toward the brand. MedNova clinical green for
  * the main action and selection. Red and amber are kept for status: needs review and
  * data issue. Stable gets no colour. Every text colour is 4.5:1 or more on its surface.
+ * Each token is light-dark(light value, dark value).
  */
 :root {
-  --background: #f5f7f6;
-  --foreground: #121a16;
-  --card: #ffffff;
-  --card-foreground: #121a16;
-  --popover: #ffffff;
-  --popover-foreground: #121a16;
-  --primary: #0e7a4f;
-  --primary-foreground: #ffffff;
-  --primary-wash: #e3f3ec;
-  --secondary: #edf1ef;
-  --secondary-foreground: #121a16;
-  --muted: #edf1ef;
-  --muted-foreground: #64706a;
-  --ink-2: #45514b;
-  --accent: #edf1ef;
-  --accent-foreground: #121a16;
-  --destructive: #b42318;
-  --destructive-wash: #fdecea;
-  --warning: #a15c07;
-  --warning-wash: #fdf1dc;
-  --info: #1d4ed8;
-  --info-wash: #e7edfd;
-  --border: #dfe5e2;
-  --input: #c5cec9;
-  --ring: #0e7a4f;
-  --chart-1: #6250d6;
-  --chart-2: #e87ba4;
-  --chart-3: #eda100;
-  --chart-4: #9a9893;
-  --chart-5: #64706a;
+  color-scheme: light dark;
+  --background: light-dark(#f5f7f6, #0c1210);
+  --foreground: light-dark(#121a16, #e9efec);
+  --card: light-dark(#ffffff, #141b18);
+  --card-foreground: light-dark(#121a16, #e9efec);
+  --popover: light-dark(#ffffff, #141b18);
+  --popover-foreground: light-dark(#121a16, #e9efec);
+  --primary: light-dark(#0e7a4f, #5ed4a0);
+  --primary-foreground: light-dark(#ffffff, #0c1210);
+  --primary-wash: light-dark(#e3f3ec, #12291f);
+  --secondary: light-dark(#edf1ef, #1b2420);
+  --secondary-foreground: light-dark(#121a16, #e9efec);
+  --muted: light-dark(#edf1ef, #1b2420);
+  --muted-foreground: light-dark(#64706a, #8a9790);
+  --ink-2: light-dark(#45514b, #b6c2bc);
+  --accent: light-dark(#edf1ef, #1b2420);
+  --accent-foreground: light-dark(#121a16, #e9efec);
+  --destructive: light-dark(#b42318, #f97066);
+  --destructive-wash: light-dark(#fdecea, #3a1714);
+  --warning: light-dark(#a15c07, #f5b544);
+  --warning-wash: light-dark(#fdf1dc, #36270c);
+  --info: light-dark(#1d4ed8, #93b4fd);
+  --info-wash: light-dark(#e7edfd, #16213d);
+  --border: light-dark(#dfe5e2, #27322d);
+  --input: light-dark(#c5cec9, #38453f);
+  --ring: light-dark(#0e7a4f, #5ed4a0);
+  --chart-1: light-dark(#6250d6, #9085e9);
+  --chart-2: light-dark(#e87ba4, #d55181);
+  --chart-3: light-dark(#eda100, #c98500);
+  --chart-4: light-dark(#9a9893, #7a7973);
+  --chart-5: light-dark(#64706a, #8a9790);
   --radius: 0.625rem;
   /* The logo's tile: one green in both themes, so the mark never changes. */
   --brand-tile: #0e7a4f;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #121a16;
-  --sidebar-primary: #0e7a4f;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #edf1ef;
-  --sidebar-accent-foreground: #121a16;
-  --sidebar-border: #dfe5e2;
-  --sidebar-ring: #0e7a4f;
+  --sidebar: light-dark(#ffffff, #141b18);
+  --sidebar-foreground: light-dark(#121a16, #e9efec);
+  --sidebar-primary: light-dark(#0e7a4f, #5ed4a0);
+  --sidebar-primary-foreground: light-dark(#ffffff, #0c1210);
+  --sidebar-accent: light-dark(#edf1ef, #1b2420);
+  --sidebar-accent-foreground: light-dark(#121a16, #e9efec);
+  --sidebar-border: light-dark(#dfe5e2, #27322d);
+  --sidebar-ring: light-dark(#0e7a4f, #5ed4a0);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0c1210;
-    --foreground: #e9efec;
-    --card: #141b18;
-    --card-foreground: #e9efec;
-    --popover: #141b18;
-    --popover-foreground: #e9efec;
-    --primary: #5ed4a0;
-    --primary-foreground: #0c1210;
-    --primary-wash: #12291f;
-    --secondary: #1b2420;
-    --secondary-foreground: #e9efec;
-    --muted: #1b2420;
-    --muted-foreground: #8a9790;
-    --ink-2: #b6c2bc;
-    --accent: #1b2420;
-    --accent-foreground: #e9efec;
-    --destructive: #f97066;
-    --destructive-wash: #3a1714;
-    --warning: #f5b544;
-    --warning-wash: #36270c;
-    --info: #93b4fd;
-    --info-wash: #16213d;
-    --border: #27322d;
-    --input: #38453f;
-    --ring: #5ed4a0;
-    --chart-1: #9085e9;
-    --chart-2: #d55181;
-    --chart-3: #c98500;
-    --chart-4: #7a7973;
-    --chart-5: #8a9790;
-    --sidebar: #141b18;
-    --sidebar-foreground: #e9efec;
-    --sidebar-primary: #5ed4a0;
-    --sidebar-primary-foreground: #0c1210;
-    --sidebar-accent: #1b2420;
-    --sidebar-accent-foreground: #e9efec;
-    --sidebar-border: #27322d;
-    --sidebar-ring: #5ed4a0;
-  }
+/* A theme chosen in the portal (ThemeToggle) wins over the system's. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @layer base {
@@ -165,7 +142,6 @@
   }
   html {
     @apply font-sans;
-    color-scheme: light dark;
   }
 }
 

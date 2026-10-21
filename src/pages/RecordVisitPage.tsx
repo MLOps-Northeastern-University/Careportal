@@ -46,7 +46,7 @@ export function RecordVisitPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <div className="space-y-2">
         <Link
           to={back}
@@ -61,6 +61,7 @@ export function RecordVisitPage() {
         key={patient.id}
         patientId={patient.id}
         patientName={patient.fullName}
+        clinicianName={user.displayName}
         now={now}
         onSaved={() => void navigate(`${back}#visits`)}
         onCancel={() => void navigate(back)}

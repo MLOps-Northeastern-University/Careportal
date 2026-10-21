@@ -3,6 +3,7 @@ import { cleanup, configure } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { setAccessTokenSource } from '@/api/accessToken';
+import { resetPreferences } from '@/lib/preferences';
 import { fakeIdToken } from '@/mocks/fakeAccounts';
 import { resetFakeData } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
@@ -28,6 +29,9 @@ afterEach(() => {
   // Each test starts with the same fake patients, whatever the last one changed.
   resetFakeData();
   cleanup();
+  // And with no theme or panel choices left from the last.
+  resetPreferences();
+  delete document.documentElement.dataset.theme;
 });
 
 afterAll(() => {

@@ -6,6 +6,10 @@ import { createAuthClient } from '@/app/authClient';
 import { createQueryClient } from '@/app/queryClient';
 import { config } from '@/config';
 import { connectAuthToApi } from '@/features/auth';
+import { applyTheme } from '@/lib/theme';
+
+// Before anything renders, so a chosen theme shows from the first frame.
+applyTheme();
 
 const FAKE_API_START_TIMEOUT_MS = 5000;
 

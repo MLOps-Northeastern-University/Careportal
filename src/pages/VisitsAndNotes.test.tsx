@@ -79,7 +79,7 @@ describe('Visits', () => {
     );
     expect(latest.getByText('The watch agrees with the clinician.')).toBeInTheDocument();
     expect(latest.getByText('24/8 · orthostatic hypotension')).toBeInTheDocument();
-    expect(latest.getByText(/Consider a fifth levodopa dose/)).toBeInTheDocument();
+    expect(latest.getByText(/Consider a fifth daily dose/)).toBeInTheDocument();
   });
 
   it('lets doctors record visits, and tells nurses who does', async () => {
@@ -130,34 +130,67 @@ describe('Recording a visit', () => {
     await screen.findByRole('heading', { level: 1, name: 'Record visit' });
     return { user, ...view };
   }
+  const stepHeading = () =>
+    within(screen.getByRole('form', { name: 'Visit for Maria Alvarez' })).getByRole('heading', {
+      level: 2,
+    });
+  const steps = () => within(screen.getByRole('navigation', { name: 'Visit steps' }));
 
   // Types into a dozen fields one key at a time, so it needs more than the default 5 seconds.
-  it('saves the visit under the doctor, and shows it on the patient page', async () => {
+  it('goes through the visit a step at a time, shows it before saving, and saves it', async () => {
     const { user, router } = await openForm();
+    expect(stepHeading()).toHaveTextContent('Visit');
 
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-21' } });
     fireEvent.change(screen.getByLabelText('Time of the exam'), { target: { value: '14:30' } });
-    await user.click(screen.getByLabelText('OFF: medicine worn off'));
+    await user.click(screen.getByRole('radio', { name: /^OFF/ }));
+    await user.click(screen.getByRole('button', { name: 'Next: motor exam' }));
+
+    expect(stepHeading()).toHaveTextContent('Motor exam');
+    expect(stepHeading()).toHaveFocus();
     await user.type(screen.getByLabelText('Part III total'), '30');
     await user.click(screen.getByRole('radio', { name: '2 · Mild' }));
+    await user.click(screen.getByRole('radio', { name: '2 · Both sides, balance intact' }));
+    await user.click(screen.getByRole('button', { name: 'Next: daily life and falls' }));
+
     await user.type(screen.getByLabelText('Falls since the last visit'), '0');
+    await user.click(screen.getByRole('button', { name: 'Next: blood pressure' }));
+
     const lying = within(screen.getByRole('group', { name: 'Lying, after 5 minutes' }));
     await user.type(lying.getByLabelText('Systolic'), '130');
     await user.type(lying.getByLabelText('Diastolic'), '80');
     const standing = within(screen.getByRole('group', { name: 'Standing, after 3 minutes' }));
     await user.type(standing.getByLabelText('Systolic'), '105');
     await user.type(standing.getByLabelText('Diastolic'), '72');
-
     expect(
       screen.getByText(/Drops 25\/8 on standing\. That meets orthostatic hypotension/),
     ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next: yearly checks' }));
 
     const sleep = within(
       screen.getByRole('radiogroup', { name: 'Sleep, including acting out dreams' }),
     );
     await user.click(sleep.getByRole('radio', { name: 'Concern' }));
     await user.click(screen.getByLabelText('Physiotherapy'));
+    await user.click(screen.getByRole('button', { name: 'Next: plan' }));
+
     await user.type(screen.getByRole('textbox', { name: 'Plan' }), 'Move to five doses a day.');
+    await user.click(screen.getByRole('button', { name: 'In 3 months' }));
+    expect(screen.getByLabelText('Next visit')).toHaveValue('2027-01-21');
+
+    // The step list sums up what's been entered so far.
+    expect(steps().getByRole('button', { name: /^Motor exam/ })).toHaveTextContent(
+      'Part III 30 · tremor 2 · H&Y 2',
+    );
+    expect(steps().getByRole('button', { name: /^Blood pressure/ })).toHaveTextContent(
+      '130/80 → 105/72',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Next: review and save' }));
+    expect(stepHeading()).toHaveTextContent('Review and save');
+    expect(screen.getByText('25/8 · orthostatic hypotension')).toBeInTheDocument();
+    expect(screen.getByText('Move to five doses a day.')).toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: 'Save visit' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/patients/${MARIA}`));
@@ -171,19 +204,58 @@ describe('Recording a visit', () => {
     expect(fakeVisitsDb.visits(MARIA)[0]).toMatchObject({
       updrs_part3_total: 30,
       rest_tremor_score: 2,
+      hoehn_yahr: 2,
       referrals: ['physiotherapy'],
+      next_visit_on: '2027-01-21',
       clinician_name: 'Dr Elena Ruiz',
     });
     expect(fakeAudit.all()[0]).toMatchObject({ action: 'visit.recorded', patient_id: MARIA });
   }, 20_000);
 
-  it('asks for ON or OFF before saving, and goes to it', async () => {
+  it("doesn't move on without ON or OFF", async () => {
     const { user } = await openForm();
-    await user.click(screen.getByRole('button', { name: 'Save visit' }));
+    await user.click(screen.getByRole('button', { name: 'Next: motor exam' }));
 
+    expect(stepHeading()).toHaveTextContent('Visit');
     expect(
       screen.getByText('Say whether they were ON or OFF during the exam.'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^ON/ })).toHaveFocus();
+  });
+
+  it('can be saved from any step, and opens the step with a problem', async () => {
+    const { user } = await openForm();
+    await user.click(screen.getByRole('radio', { name: /^ON/ }));
+    await user.click(steps().getByRole('button', { name: /^Motor exam/ }));
+    await user.type(screen.getByLabelText('Part III total'), '140');
+    await user.click(steps().getByRole('button', { name: /^Plan/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Save visit' }));
+
+    expect(stepHeading()).toHaveTextContent('Motor exam');
+    expect(screen.getByText('Enter 0 to 132.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Part III total')).toHaveFocus();
+    expect(
+      steps().getByRole('button', { name: /^Motor exam, has something to fix/ }),
+    ).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('moves on a step with Enter, rather than saving', async () => {
+    const { user } = await openForm();
+    await user.click(screen.getByRole('radio', { name: /^OFF/ }));
+    await user.click(steps().getByRole('button', { name: /^Motor exam/ }));
+    await user.type(screen.getByLabelText('Part III total'), '28{Enter}');
+
+    expect(stepHeading()).toHaveTextContent('Daily life and falls');
+    expect(fakeVisitsDb.visits(MARIA)).toHaveLength(2);
+  });
+
+  it('lists what to fix on the review step', async () => {
+    const { user } = await openForm();
+    await user.click(steps().getByRole('button', { name: /^Review and save/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Go to visit' }));
+    expect(stepHeading()).toHaveTextContent('Visit');
   });
 
   it('is for doctors only', async () => {

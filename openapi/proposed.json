@@ -108,7 +108,7 @@
     },
     "/v1/staff/patients/{patient_id}/monitoring/dose-response": {
       "get": {
-        "summary": "Average symptoms in the hours around a levodopa dose",
+        "summary": "Average symptoms in the hours around a dose",
         "operationId": "getDoseResponse",
         "parameters": [
           {
@@ -1580,7 +1580,7 @@
         "properties": {
           "medicine_name": {
             "type": ["string", "null"],
-            "description": "The levodopa medicine the doses are of. Null with no levodopa prescribed."
+            "description": "The patient's main Parkinson's medicine, the one the doses are of. Null with none scheduled."
           },
           "period_days": {
             "type": "integer"
@@ -2198,7 +2198,7 @@
               {
                 "type": "string",
                 "format": "date-time",
-                "description": "The last levodopa dose before the exam."
+                "description": "The last dose of Parkinson's medicine before the exam."
               },
               {
                 "type": "null"
@@ -2465,7 +2465,7 @@
               {
                 "type": "string",
                 "format": "date-time",
-                "description": "The last levodopa dose before the exam."
+                "description": "The last dose of Parkinson's medicine before the exam."
               },
               {
                 "type": "null"

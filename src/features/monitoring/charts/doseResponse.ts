@@ -179,8 +179,8 @@ export function doseResponseChart(response: DoseResponse, theme: ChartTheme): Do
     { label: 'OFF threshold', color: theme.inkMuted, mark: 'dashed' },
   ];
 
-  const medicine = response.medicineName ?? 'levodopa';
-  const label = `Average tremor estimate around a ${medicine} dose, over ${response.dosesCounted} doses. ${describeOnWindow(response)}`;
+  const medicine = response.medicineName ? `${response.medicineName} ` : '';
+  const label = `Average tremor estimate around a ${medicine}dose, over ${response.dosesCounted} doses. ${describeOnWindow(response)}`;
 
   return { option, label, legend };
 }

@@ -39,9 +39,7 @@ export function VisitDetails({
       <Group title="When and how">
         <Row label="Seen">{`${formatDateTime(visit.visitedAt, now)}, ${SETTING_LABELS[visit.setting].toLowerCase()}`}</Row>
         <Row label="During the exam">{MEDICATION_STATE_LABELS[visit.medicationState]}</Row>
-        <Row label="Last levodopa dose">
-          {orNot(visit.lastDoseAt, (d) => formatDateTime(d, now))}
-        </Row>
+        <Row label="Last dose">{orNot(visit.lastDoseAt, (d) => formatDateTime(d, now))}</Row>
       </Group>
 
       <Group title="Motor exam">

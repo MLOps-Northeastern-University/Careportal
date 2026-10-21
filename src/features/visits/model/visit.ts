@@ -68,15 +68,15 @@ export const DYSKINESIA_LABELS: Record<DyskinesiaDuringExam, string> = {
 };
 
 /** Modified Hoehn and Yahr stages, with what each means in a few words. */
-export const HOEHN_YAHR_STAGES: { value: number; label: string }[] = [
-  { value: 1, label: '1 · One side only' },
-  { value: 1.5, label: '1.5 · One side and the trunk' },
-  { value: 2, label: '2 · Both sides, balance intact' },
-  { value: 2.5, label: '2.5 · Both sides, recovers on pull test' },
-  { value: 3, label: '3 · Balance impaired, independent' },
-  { value: 4, label: '4 · Severe disability, can stand and walk' },
-  { value: 5, label: '5 · Wheelchair or bed unless helped' },
-];
+export const HOEHN_YAHR_STAGES: { value: number; meaning: string; label: string }[] = [
+  { value: 1, meaning: 'One side only' },
+  { value: 1.5, meaning: 'One side and the trunk' },
+  { value: 2, meaning: 'Both sides, balance intact' },
+  { value: 2.5, meaning: 'Both sides, recovers on pull test' },
+  { value: 3, meaning: 'Balance impaired, independent' },
+  { value: 4, meaning: 'Severe disability, can stand and walk' },
+  { value: 5, meaning: 'Wheelchair or bed unless helped' },
+].map((stage) => ({ ...stage, label: `${stage.value} · ${stage.meaning}` }));
 
 /** What a clinician should ask about each year (AAN 2020), in the order asked. */
 export const SCREENING_TOPICS: { key: ScreeningTopic; label: string; short: string }[] = [

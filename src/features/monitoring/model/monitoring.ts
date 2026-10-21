@@ -82,7 +82,7 @@ export interface DoseResponsePoint {
   tremorHigh: number;
 }
 
-/** The average tremor estimate in the hours around a levodopa dose. */
+/** The average tremor estimate in the hours around a dose of the main Parkinson's medicine. */
 export interface DoseResponse {
   medicineName: string | null;
   periodDays: number;

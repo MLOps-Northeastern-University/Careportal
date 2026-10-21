@@ -58,3 +58,10 @@ export function visiblePatients(
     .filter(filter.matches)
     .toSorted((a, b) => urgency(a) - urgency(b) || a.fullName.localeCompare(b.fullName));
 }
+
+/** How many patients each filter chip would show. */
+export function filterCounts(patients: readonly PatientSummary[]): Record<PatientFilterId, number> {
+  return Object.fromEntries(
+    PATIENT_FILTERS.map((filter) => [filter.id, patients.filter(filter.matches).length]),
+  ) as Record<PatientFilterId, number>;
+}

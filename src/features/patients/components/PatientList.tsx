@@ -1,14 +1,15 @@
-import { PlusIcon } from 'lucide-react';
+import { PanelLeftCloseIcon, PlusIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { userFacingMessage } from '@/lib/errors';
 import { usePatientList } from '../api/queries';
-import { visiblePatients, type PatientFilterId } from '../model/list';
+import { filterCounts, visiblePatients, type PatientFilterId } from '../model/list';
 import { PatientFilters } from './PatientFilters';
 import { PatientListItem } from './PatientListItem';
 
@@ -17,10 +18,12 @@ const SEARCH_DELAY_MS = 300;
 interface PatientListProps {
   /** The patient open on the right, highlighted in the list. */
   selectedId?: string;
+  /** Collapses the list to give the patient more room. Without it, the list stays. */
+  onHide?: () => void;
 }
 
 /** The patient list: search, filter chips, and every patient with their main flag. */
-export function PatientList({ selectedId }: PatientListProps) {
+export function PatientList({ selectedId, onHide }: PatientListProps) {
   const headingId = useId();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<PatientFilterId>('all');
@@ -33,6 +36,7 @@ export function PatientList({ selectedId }: PatientListProps) {
     () => (data ? visiblePatients(data.patients, filter) : []),
     [data, filter],
   );
+  const counts = useMemo(() => (data ? filterCounts(data.patients) : undefined), [data]);
 
   const isFiltered = search.trim() !== '' || filter !== 'all';
   const clearFilters = () => {
@@ -41,87 +45,117 @@ export function PatientList({ selectedId }: PatientListProps) {
   };
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id={headingId} className="text-lg font-semibold tracking-tight">
-          Patients{' '}
-          {data && <span className="font-normal text-muted-foreground">({patients.length})</span>}
-        </h2>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/patients/new">
-            <PlusIcon aria-hidden="true" data-icon="inline-start" />
-            Register patient
-          </Link>
-        </Button>
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col overflow-hidden rounded-xl border bg-card md:max-h-[calc(100svh-3rem)]"
+    >
+      <div className="space-y-3 border-b p-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id={headingId} className="text-lg font-semibold tracking-tight">
+            Patients{' '}
+            {data && <span className="font-normal text-muted-foreground">({patients.length})</span>}
+          </h2>
+          <div className="flex items-center gap-1">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/patients/new" aria-label="Register patient">
+                <PlusIcon aria-hidden="true" data-icon="inline-start" />
+                Register
+              </Link>
+            </Button>
+            {onHide && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Hide patient list"
+                    className="hidden md:inline-flex"
+                    onClick={onHide}
+                  >
+                    <PanelLeftCloseIcon aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Hide patient list</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        </div>
+
+        <PatientFilters
+          filter={filter}
+          onFilterChange={setFilter}
+          search={search}
+          onSearchChange={setSearch}
+          counts={counts}
+        />
       </div>
 
-      <PatientFilters
-        filter={filter}
-        onFilterChange={setFilter}
-        search={search}
-        onSearchChange={setSearch}
-      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {isPending && <PatientListSkeleton />}
 
-      {isPending && <PatientListSkeleton />}
+        {isError && !data && (
+          <div className="p-3">
+            <ErrorState
+              title="Couldn't load patients"
+              message={userFacingMessage(error)}
+              onRetry={() => void refetch()}
+            />
+          </div>
+        )}
 
-      {isError && !data && (
-        <ErrorState
-          title="Couldn't load patients"
-          message={userFacingMessage(error)}
-          onRetry={() => void refetch()}
-        />
-      )}
-
-      {data && (
-        <>
-          {/* Announces the result count to screen readers as filters change. */}
-          <p className="sr-only" aria-live="polite">
-            {patients.length === 1 ? '1 patient shown' : `${patients.length} patients shown`}
-          </p>
-
-          {patients.length === 0 ? (
-            isFiltered ? (
-              <EmptyState
-                title="No patients match"
-                description="Try a different name or filter."
-                action={
-                  <Button variant="outline" size="sm" onClick={clearFilters}>
-                    Clear search and filters
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState
-                title="No patients yet"
-                description="Register a patient at discharge to start monitoring them."
-                action={
-                  <Button asChild size="sm">
-                    <Link to="/patients/new">Register patient</Link>
-                  </Button>
-                }
-              />
-            )
-          ) : (
-            <ul className="space-y-1">
-              {patients.map((patient) => (
-                <PatientListItem
-                  key={patient.id}
-                  patient={patient}
-                  selected={patient.id === selectedId}
-                />
-              ))}
-            </ul>
-          )}
-
-          {data.total > data.patients.length && (
-            <p className="text-sm text-muted-foreground">
-              Showing {data.patients.length} of {data.total} patients. Search by name to find
-              others.
+        {data && (
+          <>
+            {/* Announces the result count to screen readers as filters change. */}
+            <p className="sr-only" aria-live="polite">
+              {patients.length === 1 ? '1 patient shown' : `${patients.length} patients shown`}
             </p>
-          )}
-          {isFetching && <p className="text-xs text-muted-foreground">Updating…</p>}
-        </>
-      )}
+
+            {patients.length === 0 ? (
+              <div className="p-3">
+                {isFiltered ? (
+                  <EmptyState
+                    title="No patients match"
+                    description="Try a different name or filter."
+                    action={
+                      <Button variant="outline" size="sm" onClick={clearFilters}>
+                        Clear search and filters
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    title="No patients yet"
+                    description="Register a patient at discharge to start monitoring them."
+                    action={
+                      <Button asChild size="sm">
+                        <Link to="/patients/new">Register patient</Link>
+                      </Button>
+                    }
+                  />
+                )}
+              </div>
+            ) : (
+              <ul aria-label="Patients, most urgent first" className="divide-y">
+                {patients.map((patient) => (
+                  <PatientListItem
+                    key={patient.id}
+                    patient={patient}
+                    selected={patient.id === selectedId}
+                  />
+                ))}
+              </ul>
+            )}
+
+            {data.total > data.patients.length && (
+              <p className="border-t px-3 py-2.5 text-sm text-muted-foreground">
+                Showing {data.patients.length} of {data.total} patients. Search by name to find
+                others.
+              </p>
+            )}
+            {isFetching && <p className="px-3 py-2 text-xs text-muted-foreground">Updating…</p>}
+          </>
+        )}
+      </div>
     </section>
   );
 }

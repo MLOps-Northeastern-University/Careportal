@@ -96,7 +96,7 @@ function seed(now: Date) {
           bp_standing: { systolic: 104, diastolic: 70 },
           screening: { ...NO_CONCERNS, sleep: 'concern', cognition: 'not_asked' },
           exercise_advised: true,
-          plan: 'Wearing off about an hour before each dose, as the watch shows. Consider a fifth levodopa dose; review with the watch data at the next visit. Fluids and rising slowly for the drop in blood pressure on standing.',
+          plan: 'Wearing off about an hour before each dose, as the watch shows. Consider a fifth daily dose; review with the watch data at the next visit. Fluids and rising slowly for the drop in blood pressure on standing.',
           next_visit_on: day(3),
         }),
         baseline(22, {

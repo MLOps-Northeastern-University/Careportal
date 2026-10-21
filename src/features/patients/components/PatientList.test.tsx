@@ -17,7 +17,7 @@ async function patientList() {
   const list = await within(section).findByRole('list');
   return within(list)
     .getAllByRole('link')
-    .map((link) => fixtureNames.find((name) => link.textContent?.startsWith(name)));
+    .map((link) => fixtureNames.find((name) => link.textContent?.includes(name)));
 }
 
 describe('PatientList', () => {
@@ -95,9 +95,11 @@ describe('PatientList', () => {
 
     await user.click(screen.getByRole('link', { name: /Maria Alvarez/ }));
 
-    // The patient page loads on first use, so the address changes once it has.
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/patients/${patientFixtures[0]?.id}`),
+    // The patient page loads on first use, so the address changes once it has. It's the
+    // biggest page, and with the whole suite running alongside that can take a while.
+    await waitFor(
+      () => expect(router.state.location.pathname).toBe(`/patients/${patientFixtures[0]?.id}`),
+      { timeout: 10_000 },
     );
     expect(screen.getByRole('link', { name: /Maria Alvarez/ })).toHaveAttribute(
       'aria-current',

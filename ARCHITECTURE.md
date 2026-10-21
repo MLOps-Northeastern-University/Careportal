@@ -63,10 +63,10 @@ Works against today's Backend once it accepts a Parkinson's condition.
 |---|---|---|
 | Patient list flags | Filters **All / Needs review / Data issues**. Each patient shows their most important flag, e.g. "Off time up 1.3 h a day", "Dyskinesia 3.1 h a day", "29% of doses not logged", "Watch worn 54% this week" or "Stable against baseline". | `GET /v1/staff/patients` (adds flag and severity) |
 | Patient header details | Age, sex, years since diagnosis, predominant side, watch and wrist, last sync, next visit | `GET /v1/staff/patients/{id}` (extended) |
-| Clinical scores | MDS-UPDRS Part III OFF and ON from the last visit, Hoehn and Yahr stage, levodopa schedule, NMSQ result and date | `GET /v1/staff/patients/{id}/clinical` |
+| Clinical scores | MDS-UPDRS Part III OFF and ON from the last visit, Hoehn and Yahr stage, Parkinson's medicine schedule, NMSQ result and date | `GET /v1/staff/patients/{id}/clinical` |
 | Summary tiles | Daily OFF time, daily dyskinesia, dose adherence and wear time, each against the patient's 14-day baseline | `GET /v1/staff/patients/{id}/monitoring/summary` |
 | Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line | `GET /v1/staff/patients/{id}/monitoring/days/{day}` |
-| Dose response | How symptoms change in the hours after each levodopa dose | `GET /v1/staff/patients/{id}/monitoring/dose-response` |
+| Dose response | How symptoms change in the hours after each dose of the main Parkinson's medicine | `GET /v1/staff/patients/{id}/monitoring/dose-response` |
 | OFF time trend | Daily OFF time over weeks, against the baseline | `GET /v1/staff/patients/{id}/monitoring/trend` |
 | Visits | What a doctor rates and checks at each visit, in clinic or by video: ON or OFF and the last dose time, MDS-UPDRS Part III total and rest tremor, OFF and dyskinesia hours, Hoehn and Yahr, falls and freezing, lying and standing blood pressure (flags orthostatic hypotension), the yearly AAN checks (mood, hallucinations, impulse control, sleep, memory, exercise, therapy referrals) and the plan. The patient page shows the last visit, a motor score chart and every visit, with the doctor's tremor rating against the watch's estimate at that moment. Doctors only. | `GET/POST /v1/staff/patients/{id}/visits` |
 | Clinician notes | Visit, phone and general notes from the care team. A draft is seen only by its author; a signed note can't be changed or deleted, only added to with an addendum. | `GET/POST /v1/staff/patients/{id}/notes`, `PATCH/DELETE .../notes/{note_id}`, `POST .../notes/{note_id}/addenda` |
@@ -99,7 +99,7 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | `/patients` | Patient list with flags, next to the open patient | 1–2 |
 | `/patients/new` | Register patient, then the discharge sheet | 1 |
 | `/patients/:id` | Patient view: header, last visit, summary tiles, symptom timeline, dose response, OFF time trend, visits, notes, medicines | 1–2 |
-| `/patients/:id/visits/new` | Record a visit (doctors) | 2 |
+| `/patients/:id/visits/new` | Record a visit (doctors), in seven steps: visit, motor exam, daily life and falls, blood pressure, yearly checks, plan, then review and save | 2 |
 | `/patients/:id/care-plan` | Edit the dose schedule, wrist, monitoring window and thresholds | 2 |
 | `/patients/:id/messages` | Messages and check-in requests for one patient | 2 |
 | `/inbox` | Requests and messages across all patients | 2 |
@@ -148,7 +148,7 @@ The portal hides screens a role can't use, but that's only for a smooth experien
 
 ### Patient data in the browser
 
-- Patient data lives **only in memory** (the TanStack Query cache). Never in `localStorage`, `sessionStorage` or IndexedDB. The Firebase SDK stores only its own sign-in state.
+- Patient data lives **only in memory** (the TanStack Query cache). Never in `localStorage`, `sessionStorage` or IndexedDB. The Firebase SDK stores only its own sign-in state. `localStorage` holds two display choices and nothing else: the theme (`mednova.theme`) and whether the patient list is folded (`mednova.patient-list`), in `src/lib/preferences.ts`.
 - **No names or phone numbers in URLs.** Name search should move from the query string into a request body, which is a Backend change.
 - **The one-time code is shown once** after registering a patient, and the portal never stores it. If it's lost, staff generate a new one (needs a Backend endpoint).
 - **No patient data in logs, analytics or error reports.** Error reports are scrubbed before sending, and the portal uses no third-party analytics.
@@ -439,7 +439,7 @@ How it's set up:
 - **Components live in `src/components/ui/`.** They're added with `npx shadcn@4.22.1 add <name>`. The CLI isn't installed: it runs on demand, which keeps its dependencies (with a known vulnerable glob library) out of the project.
 - **shadcn's base styles are a copy** in `src/styles/shadcn.css`, unchanged from v4.22.1 and excluded from Prettier, so an update is a clean copy-paste.
 - **We fixed one generated file:** `src/hooks/use-mobile.ts` set state inside an effect, causing an extra render. It now uses `useSyncExternalStore`.
-- **Dark mode follows the operating system in pure CSS** (`prefers-color-scheme`): no flash of the wrong theme, and no inline script for the security policy to allow.
+- **Dark mode follows the operating system, unless a theme is chosen** in the header or on the sign-in page (light, dark or match the system). The choice sets `data-theme` on `<html>` from the app's own module before the first render, so there's no inline script for the security policy to allow. Each colour token holds both values in `light-dark()`, so there's one list of tokens, not two.
 - **Lint:** the `ui/` folder may export helpers next to components (`buttonVariants`) and shadow names, which shadcn does by design. Every correctness rule still applies there.
 - **Prettier sorts Tailwind classes** (`prettier-plugin-tailwindcss`), so class lists stay in one consistent order.
 

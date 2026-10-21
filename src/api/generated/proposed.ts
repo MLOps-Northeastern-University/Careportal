@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Average symptoms in the hours around a levodopa dose */
+        /** Average symptoms in the hours around a dose */
         get: operations["getDoseResponse"];
         put?: never;
         post?: never;
@@ -515,7 +515,7 @@ export interface components {
             tremor_high: number;
         };
         DoseResponse: {
-            /** @description The levodopa medicine the doses are of. Null with no levodopa prescribed. */
+            /** @description The patient's main Parkinson's medicine, the one the doses are of. Null with none scheduled. */
             medicine_name: string | null;
             period_days: number;
             doses_counted: number;
