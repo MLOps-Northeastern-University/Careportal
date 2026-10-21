@@ -13,6 +13,7 @@ import {
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router';
+import { RingSpinner } from '@/components/states/rings';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
@@ -234,15 +235,7 @@ function Conversation({ patientId, name }: { patientId: string; name: string }) 
 
         {ask.isPending && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span aria-hidden="true" className="flex gap-1">
-              {[0, 150, 300].map((delay) => (
-                <span
-                  key={delay}
-                  className="size-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-none"
-                  style={{ animationDelay: `${delay}ms` }}
-                />
-              ))}
-            </span>
+            <RingSpinner size={16} />
             Looking through {firstName}&apos;s data…
           </p>
         )}

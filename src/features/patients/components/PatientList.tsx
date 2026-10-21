@@ -127,6 +127,7 @@ export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
                   />
                 ) : (
                   <EmptyState
+                    nothingYet
                     title="No patients yet"
                     description="Register a patient at discharge to start monitoring them."
                     action={

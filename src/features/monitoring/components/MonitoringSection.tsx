@@ -31,6 +31,7 @@ export function MonitoringSection({ patientId, now }: MonitoringSectionProps) {
   if (!summary) {
     return error instanceof ApiError && error.status === 404 ? (
       <EmptyState
+        nothingYet
         title="No monitoring data yet"
         description="Symptoms and doses appear here once the watch first syncs."
       />

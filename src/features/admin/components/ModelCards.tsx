@@ -51,7 +51,7 @@ export function ModelCards({ now }: { now: Date }) {
       />
     );
   }
-  if (models.length === 0) return <EmptyState title="No models yet" />;
+  if (models.length === 0) return <EmptyState nothingYet title="No models yet" />;
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">

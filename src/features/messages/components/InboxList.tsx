@@ -26,6 +26,7 @@ export function InboxList({ now }: { now: Date }) {
   if (data.length === 0) {
     return (
       <EmptyState
+        nothingYet
         title="No messages yet"
         description="Messages patients send from the app appear here."
       />

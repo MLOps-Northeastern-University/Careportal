@@ -1,13 +1,8 @@
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckIcon,
-  CircleAlertIcon,
-  LoaderIcon,
-} from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CircleAlertIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { ErrorState } from '@/components/states/ErrorState';
+import { RingSpinner } from '@/components/states/rings';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -342,10 +337,7 @@ function SaveStatus({
     <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
       {saving ? (
         <>
-          <LoaderIcon
-            aria-hidden="true"
-            className="size-3.5 animate-spin motion-reduce:animate-none"
-          />
+          <RingSpinner size={14} />
           Saving…
         </>
       ) : failed ? (

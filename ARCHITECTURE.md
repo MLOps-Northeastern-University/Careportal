@@ -450,6 +450,7 @@ _Update · 2026-10-21 · Owner: Sam Selvaraj:_ the portal now follows the Carepo
 - **Colour is for what needs a look.** Red is needs review, amber is a data issue. Stable gets no colour, now that green is the brand. Each state is also a shape (`FlagMark`: diamond, triangle, check, empty ring), so it reads without colour.
 - **The font is Atkinson Hyperlegible Next**, with its mono for codes and IDs, from the Braille Institute: letters that look alike (1 l I, O 0) don't, which matters for doses and enrollment codes. Bundled with the app, like Geist was.
 - **The logo is the dose ring:** a 24-hour dial, the day so far in bold, breaks at each dose, a dot at now and the symptom line inside. Below 24 px it switches to a solid cut (`src/app/BrandMark.tsx`, `public/favicon.svg`).
+- **The ring does two jobs besides the logo** (`src/components/states/rings.tsx`). Loading: the bold arc going round the faint ring, like the day passing, still for anyone who asks for reduced motion. Nothing recorded yet (no watch data, no messages): the faint ring with its dose breaks and no symptom line. Not for errors or "not found".
 - **Chart colours are unchanged** (tremor violet, dyskinesia pink, doses amber), so they never clash with the brand or the status colours.
 
 ### 8. Forms and validation

@@ -24,6 +24,16 @@ describe('EmptyState', () => {
     expect(screen.getByText('Add one')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
   });
+
+  it('shows the empty dose ring only when nothing has been recorded yet', () => {
+    const { container, rerender } = renderWithProviders(
+      <EmptyState nothingYet title="No messages yet" />,
+    );
+    expect(container.querySelector('[data-slot="empty-icon"] svg')).toBeInTheDocument();
+
+    rerender(<EmptyState title="Patient not found" />);
+    expect(container.querySelector('[data-slot="empty-icon"]')).not.toBeInTheDocument();
+  });
 });
 
 describe('ErrorState', () => {
