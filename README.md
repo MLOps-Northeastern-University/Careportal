@@ -1,6 +1,8 @@
-<img src="docs/images/mednova-mark.svg" width="72" alt="The MedNova mark: a green tile with a 24-hour dose ring and a symptom line inside">
+<p align="center">
+  <img src="docs/images/mednova-mark.svg" width="72" alt="The MedNova mark: a green tile with a 24-hour dose ring and a symptom line inside">
+</p>
 
-# Careportal
+<h1 align="center">Careportal</h1>
 
 The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
 
