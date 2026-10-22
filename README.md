@@ -20,11 +20,15 @@ The clinician and admin web portal for MedNova, our Parkinson's monitoring syste
 
 ## Screenshots
 
-The sign-in page, with the demo accounts the development build offers. All data in the portal is synthetic.
+All data in the portal is synthetic.
+
+**Signing in**, with the demo accounts the development build offers:
 
 ![The Careportal sign-in page: on the left, what the portal does and an example day of tremor and dyskinesia with doses and OFF time; on the right, the sign-in card](docs/images/sign-in.png)
 
-<img src="docs/images/sign-in-phone.png" width="260" alt="The sign-in page on a phone: the MedNova name above the sign-in card">
+**A patient**, as a doctor sees them: who is due today and the patient list on the left, the patient's overview in the middle (the watch's last 14 days, medicines now, the last visit and its plan), and the assistant on the right answering a question with its sources.
+
+![The patient page for Daniel Okafor: the patient list with who is due today, the overview with OFF time, dyskinesia, dose adherence and wear time, medicines and the last visit, and the assistant pane answering what changed since the last visit](docs/images/patient.png)
 
 ## The MedNova mark
 
