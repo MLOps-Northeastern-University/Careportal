@@ -1,3 +1,5 @@
+<img src="docs/images/mednova-mark.svg" width="72" alt="The MedNova mark: a green tile with a 24-hour dose ring and a symptom line inside">
+
 # Careportal
 
 The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
@@ -15,6 +17,25 @@ The clinician and admin web portal for MedNova, our Parkinson's monitoring syste
 - Keeps the care team's notes: each visit's own note, plus phone and general notes (drafts only the author sees, signed notes with addenda)
 - Answers questions about the open patient from their data, with sources, in an assistant pane
 - Lets admins manage staff accounts and roles, read the audit log and roll models out or back
+
+## Screenshots
+
+The sign-in page, with the demo accounts the development build offers. All data in the portal is synthetic.
+
+![The Careportal sign-in page: on the left, what the portal does and an example day of tremor and dyskinesia with doses and OFF time; on the right, the sign-in card](docs/images/sign-in.png)
+
+<img src="docs/images/sign-in-phone.png" width="260" alt="The sign-in page on a phone: the MedNova name above the sign-in card">
+
+## The MedNova mark
+
+<img src="docs/images/mednova-mark.svg" width="88" alt="The MedNova mark on its green tile"> <img src="docs/images/mednova-mark-light.svg" width="88" alt="The MedNova mark in green on white">
+
+A **dose ring**: a 24-hour dial with midnight at the top. The bold arc is the day so far, the breaks are the doses, the dot is now, and the line inside is that day's symptoms.
+
+- **Green tile** for the app icon and on dark or neutral backgrounds. **Green on white** for white backgrounds and paper, such as the printed discharge sheet, reports and slides.
+- **Below about 24 px** the faint part of the ring can't be seen, so a solid version is used instead: the favicon ([public/favicon.svg](public/favicon.svg)).
+- **The ring on its own** is the loading indicator (the arc going round, like the day passing) and the "nothing recorded yet" empty state (the faint ring with no symptom line).
+- The artwork is in [src/app/BrandMark.tsx](src/app/BrandMark.tsx); the files here are copies of it for documents.
 
 ## Related repos
 
