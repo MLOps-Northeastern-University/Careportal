@@ -24,7 +24,7 @@ import { AssistantPane, AssistantToggle } from '@/features/assistant';
 import { canUse, ROLE_LABELS, useAuth, useSignedInUser } from '@/features/auth';
 import { initialsOf } from '@/lib/format';
 import { createPreference, usePreference } from '@/lib/preferences';
-import { BrandMark } from './BrandMark';
+import { FlippingBrandMark } from './BrandMark';
 import { ACCOUNT_PATH, NAV_GROUPS, type NavItem } from './navigation';
 
 type SidebarState = 'open' | 'collapsed';
@@ -183,7 +183,7 @@ export function AppLayout() {
           <SidebarHeader>
             {/* Collapsed, the logo and the toggle stack in the narrow strip. */}
             <div className="flex items-center gap-2 px-1 py-1.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
-              <BrandMark size={28} />
+              <FlippingBrandMark size={28} />
               <div className="grid leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="font-semibold">MedNova</span>
                 <span className="text-xs text-muted-foreground">Parkinson&apos;s Monitoring</span>

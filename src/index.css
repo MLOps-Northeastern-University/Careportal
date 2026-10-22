@@ -9,6 +9,8 @@
    values in light-dark(), so one list serves both themes.
    data-theme="light" on any element keeps that part light whatever the theme, as
    the sign-in card is; both the dark: variant and the tokens respect it. */
+/* Screens tall enough for the roomier sign-in page (most desktops, not most laptops). */
+@custom-variant tall (@media (min-height: 56rem));
 @custom-variant dark {
   &:where([data-theme='dark'], [data-theme='dark'] *):not(:where([data-theme='light'] *)) {
     @slot;
@@ -80,10 +82,16 @@
      one tile (MedicalPattern's 360 px), so the loop has no seam. Both stop for
      anyone who has asked for reduced motion (motion-reduce:animate-none). */
   --animate-drift: drift 140s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
   --animate-breathe: breathe 12s ease-in-out infinite alternate;
   @keyframes drift {
     to {
       transform: translate3d(360px, 360px, 0);
+    }
+  }
+  @keyframes float {
+    50% {
+      translate: 0 -6px;
     }
   }
   @keyframes breathe {
