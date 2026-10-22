@@ -25,6 +25,7 @@ import {
 import { useSignedInUser, type StaffRole } from '@/features/auth';
 import { userFacingMessage } from '@/lib/errors';
 import { formatTimeAgo } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { useStaff, useUpdateStaff } from '../api/queries';
 import { ROLE_CHOICES, type StaffAccount } from '../model/admin';
 
@@ -78,8 +79,10 @@ export function StaffTable({ now }: { now: Date }) {
       )}
 
       <div className="overflow-x-auto rounded-lg border">
+        {/* On a phone each row is a small card, so nothing is squeezed; the column
+            names are still there for screen readers. */}
         <Table>
-          <TableHeader>
+          <TableHeader className="max-sm:sr-only">
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Role</TableHead>
@@ -93,8 +96,14 @@ export function StaffTable({ now }: { now: Date }) {
             {staff.map((account) => {
               const isMe = account.uid === me.uid;
               return (
-                <TableRow key={account.uid} className={account.disabled ? 'opacity-60' : undefined}>
-                  <TableCell>
+                <TableRow
+                  key={account.uid}
+                  className={cn(
+                    'max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:p-3 max-sm:*:p-0',
+                    account.disabled && 'opacity-60',
+                  )}
+                >
+                  <TableCell className="max-sm:col-span-2 max-sm:whitespace-normal">
                     <span className="block font-medium">
                       {account.displayName}
                       {isMe && <span className="font-normal text-muted-foreground"> (you)</span>}
@@ -121,11 +130,20 @@ export function StaffTable({ now }: { now: Date }) {
                     </NativeSelect>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {account.lastSignInAt ? formatTimeAgo(account.lastSignInAt, now) : 'Never'}
+                    {account.lastSignInAt ? (
+                      <>
+                        <span className="sm:hidden">Last signed in </span>
+                        {formatTimeAgo(account.lastSignInAt, now)}
+                      </>
+                    ) : (
+                      <>
+                        Never<span className="sm:hidden"> signed in</span>
+                      </>
+                    )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right max-sm:col-span-2 max-sm:text-left max-sm:empty:hidden">
                     {account.disabled ? (
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-start gap-2 sm:justify-end">
                         <Badge variant="secondary">Turned off</Badge>
                         <Button
                           size="sm"

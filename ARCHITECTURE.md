@@ -194,7 +194,7 @@ The portal hides screens a role can't use, but that's only for a smooth experien
 
 - **WCAG 2.1 AA:** keyboard navigation, visible focus, contrast, labels for screen readers. Automated `axe` checks run in the end-to-end tests.
 - **Charts don't rely on color alone.** Lines also differ in style, and every chart has a text summary for screen readers.
-- **Browsers:** the last two versions of Chrome, Edge, Firefox and Safari. Built for desktop first, and works on tablets 768 px and wider.
+- **Browsers:** the last two versions of Chrome, Edge, Firefox and Safari. Built for desktop first, and works on phones (checked at 390 px) and tablets. On a phone: the patient list and a patient are one screen at a time; the sidebar, the assistant and editors slide over the page; tables stack each row into a card; nothing scrolls sideways; and form text is 16 px so phones don't zoom in on it.
 - **Speed:** each route loads its own code, and the chart library loads only with the patient view. Target under 300 KB of JavaScript (gzipped) for the first page, checked in CI.
 
 ## Environments and deployment

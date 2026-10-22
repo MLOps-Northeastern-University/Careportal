@@ -50,7 +50,7 @@ export function LastVisitSummary({ patientId, now }: { patientId: string; now: D
         Last visit · {formatDate(last.visitedAt, now)}, {SETTING_LABELS[last.setting].toLowerCase()}
         , {MEDICATION_STATE_LABELS[last.medicationState]} · {last.clinicianName}
       </h3>
-      <dl className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-8 gap-y-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-x-8">
         <Item label="MDS-UPDRS Part III">
           {describeMotorScore(last) ?? 'Not rated'}
           {previous && describeMotorScore(previous) && (

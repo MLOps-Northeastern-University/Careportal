@@ -11,7 +11,7 @@ interface PatientFactsProps {
 /** Monitoring period, enrollment code, phone and reminders, as a list of label and value. */
 export function PatientFacts({ patient, now }: PatientFactsProps) {
   return (
-    <dl className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-x-8 gap-y-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-x-8">
       <Fact label="Monitoring">
         <MonitoringPeriod patient={patient} now={now} />
       </Fact>

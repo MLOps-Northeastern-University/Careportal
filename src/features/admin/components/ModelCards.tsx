@@ -77,7 +77,8 @@ function ModelCard({ model, now }: { model: ModelStatus; now: Date }) {
 
   return (
     <section aria-labelledby={headingId} className="space-y-4 rounded-xl border p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* The status stays top right, however long the description. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="space-y-1">
           <h2 id={headingId} className="text-lg font-semibold tracking-tight">
             {model.name}

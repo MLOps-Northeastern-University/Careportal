@@ -274,8 +274,9 @@ export function VisitWorkspace({
             <ErrorState title="Couldn't sign the visit" message={userFacingMessage(sign.error)} />
           )}
 
-          <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/95 p-3 shadow-sm backdrop-blur">
-            <div className="flex flex-wrap gap-1">
+          {/* On a phone the step buttons come first, Save and close and Discard below. */}
+          <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-xl border bg-card/95 p-2 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-3">
+            <div className="flex justify-between gap-1 sm:justify-start">
               <Button type="button" variant="ghost" onClick={saveAndClose}>
                 Save and close
               </Button>
@@ -288,7 +289,7 @@ export function VisitWorkspace({
                 }}
               />
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2 max-sm:*:flex-1">
               {previous && (
                 <Button type="button" variant="outline" onClick={() => goTo(previous.id)}>
                   <ArrowLeftIcon aria-hidden="true" data-icon="inline-start" />
@@ -299,7 +300,7 @@ export function VisitWorkspace({
                   than signing half a visit. */}
               {following && (
                 <Button type="submit" onClick={() => (intent.current = 'next')}>
-                  Next: {following.title.toLowerCase()}
+                  Next<span className="max-sm:sr-only">: {following.title.toLowerCase()}</span>
                   <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
                 </Button>
               )}

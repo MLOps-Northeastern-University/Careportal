@@ -73,7 +73,7 @@ export function AssistantPane({ patientId }: { patientId?: string }) {
         side="right"
         showCloseButton={false}
         aria-describedby={undefined}
-        className="w-full gap-0 p-0 sm:max-w-md"
+        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
       >
         <AssistantBody patientId={patientId} onClose={close} inSheet />
       </SheetContent>

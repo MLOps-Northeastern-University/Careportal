@@ -113,8 +113,9 @@ export function AuditLog({ now }: { now: Date }) {
               isPlaceholderData && 'opacity-60',
             )}
           >
+            {/* On a phone each entry is stacked, so the action isn't cut off. */}
             <Table>
-              <TableHeader>
+              <TableHeader className="max-sm:sr-only">
                 <TableRow>
                   <TableHead>When</TableHead>
                   <TableHead>Who</TableHead>
@@ -124,23 +125,26 @@ export function AuditLog({ now }: { now: Date }) {
               </TableHeader>
               <TableBody>
                 {data.entries.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell className="whitespace-nowrap">
+                  <TableRow
+                    key={entry.id}
+                    className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:p-3 max-sm:*:p-0"
+                  >
+                    <TableCell className="whitespace-nowrap max-sm:row-start-1 max-sm:text-xs max-sm:text-muted-foreground">
                       {formatDateTime(entry.at, now)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-sm:col-span-2 max-sm:whitespace-normal">
                       <span className="block">{entry.actorName}</span>
                       <span className="block text-xs text-muted-foreground">
                         {entry.actorEmail}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-sm:col-span-2 max-sm:font-medium max-sm:whitespace-normal">
                       <span className="block">{describeAction(entry.action)}</span>
                       {entry.detail && (
                         <span className="block text-xs text-muted-foreground">{entry.detail}</span>
                       )}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
+                    <TableCell className="font-mono text-xs max-sm:col-start-2 max-sm:row-start-1">
                       {entry.patientId ? (
                         <button
                           type="button"

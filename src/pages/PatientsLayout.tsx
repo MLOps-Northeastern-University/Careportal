@@ -26,6 +26,7 @@ export function PatientsLayout() {
   // Also on a patient's own sub-pages, like their messages.
   const match = useMatch({ path: '/patients/:patientId', end: false });
   const selectedId = match?.params.patientId;
+  const onPatientPage = useMatch('/patients/:patientId') !== null;
   const hidden = usePreference(listPanel) === 'hidden' && selectedId !== undefined;
   const now = useNow();
 
@@ -53,7 +54,7 @@ export function PatientsLayout() {
       </div>
 
       <div className={cn('min-w-0', !selectedId && 'hidden md:block')}>
-        {selectedId && (
+        {onPatientPage && (
           <Link
             to="/patients"
             className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground md:hidden"

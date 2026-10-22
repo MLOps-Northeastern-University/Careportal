@@ -132,12 +132,14 @@ export function RegisterPatientForm({ onRegistered, onCancel }: RegisterPatientF
             <FieldError>{errors.sex}</FieldError>
           </FieldSet>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/60 px-3 py-2.5 text-sm">
-            <span className="text-muted-foreground">Condition</span>
-            <span className="font-medium">Parkinson&apos;s disease</span>
-            <span className="text-muted-foreground">
-              · the only condition MedNova monitors for now
-            </span>
+          <div className="space-y-0.5 rounded-lg bg-muted/60 px-3 py-2.5 text-sm">
+            <p>
+              <span className="text-muted-foreground">Condition </span>
+              <span className="font-medium">Parkinson&apos;s disease</span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              The only condition MedNova monitors for now.
+            </p>
           </div>
         </Section>
 
