@@ -54,6 +54,8 @@ export default defineConfig(({ command }) => ({
     restoreMocks: true,
     // Dates and times show the same in every test run, wherever the machine is.
     env: { TZ: 'UTC' },
+    // Room for a few waits for pages loading on first use (see src/test/setup.ts).
+    testTimeout: 20_000,
     // Unit and component tests only. The end-to-end tests in e2e/ run in a browser (Playwright).
     include: ['src/**/*.test.{ts,tsx}'],
     // `npm run test:coverage`, in CI: fails if coverage of the code that ships drops below these.

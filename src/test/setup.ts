@@ -9,8 +9,10 @@ import { resetFakeData } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
 
 // Pages load their code on first use. The first test to open one waits for that, which
-// takes longer than the default 1 second when the whole suite runs in parallel.
-configure({ asyncUtilTimeout: 3000 });
+// takes longer than the default 1 second when the whole suite runs in parallel, and
+// several seconds with coverage on. A wait ends as soon as the element appears, so this
+// only gives a slow first load room; it doesn't slow passing tests.
+configure({ asyncUtilTimeout: 8000 });
 
 // Every request in tests goes to the fake API. A request with no handler fails
 // the test, so a missing mock can never silently reach a real server.
