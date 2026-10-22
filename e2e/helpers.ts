@@ -31,6 +31,9 @@ export async function expectAccessible(page: Page) {
   await page.mouse.move(0, 0);
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await expect(page.getByText(/^Loading/)).toHaveCount(0);
+  // Every request answered: a part still waiting for its data can be mid-change, like a
+  // button fading back in as it's enabled, which axe would judge halfway.
+  await page.waitForLoadState('networkidle');
   // Two frames, so an entrance animation that starts with the page has started.
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
@@ -41,6 +44,9 @@ export async function expectAccessible(page: Page) {
       .getAnimations()
       .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
   );
+  // Any transition still running (a hover, a fade as a button is enabled) jumps to its
+  // end, so axe only ever sees finished states, however slow the machine.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
