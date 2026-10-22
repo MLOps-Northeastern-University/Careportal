@@ -22,7 +22,7 @@ Patient ── watch + AndroidApp ──HTTPS──▶  Backend API  ◀──HT
 Three rules shape everything below:
 
 1. **All data goes through the Backend API, and the Backend makes every permission decision.** The portal never talks to the database or the model directly, and it never decides on its own who may see or change what.
-2. **The portal keeps no patient data beyond the open session.** Nothing is saved in the browser, and nothing about a patient goes into URLs, logs or error reports.
+2. **The portal keeps no patient data beyond the open session.** No patient data is saved in the browser (only display choices, such as the theme), and nothing about a patient goes into URLs, logs or error reports.
 3. **The portal is built against the Backend's API contract.** Its API types are generated from the Backend's OpenAPI spec, so an API change that breaks the portal fails the build.
 
 ## Users and roles
@@ -62,16 +62,16 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Feature | What it does | Proposed endpoint |
 |---|---|---|
 | Patient list flags | Filters **All / Needs review / Data issues**. Each patient shows their most important flag, e.g. "Off time up 1.3 h a day", "Dyskinesia 3.1 h a day", "29% of doses not logged", "Watch worn 54% this week" or "Stable against baseline". | `GET /v1/staff/patients` (adds flag and severity) |
+| Due today | The patients booked for today, at the top of the list, with whether their visit is not started, in progress or seen. Booked from each visit's next-visit date. | `GET /v1/staff/visits/due` |
 | Patient header details | Age, sex, years since diagnosis, predominant side, watch and wrist, last sync, next visit | `GET /v1/staff/patients/{id}` (extended) |
-| Clinical scores | MDS-UPDRS Part III OFF and ON from the last visit, Hoehn and Yahr stage, Parkinson's medicine schedule, NMSQ result and date | `GET /v1/staff/patients/{id}/clinical` |
-| Summary tiles | Daily OFF time, daily dyskinesia, dose adherence and wear time, each against the patient's 14-day baseline | `GET /v1/staff/patients/{id}/monitoring/summary` |
+| Overview | What to read before seeing them, first on the patient's page: monitoring day, phone and reminders; the watch's 14-day OFF time, dyskinesia, dose adherence and wear time against the baseline; medicines now; and the last visit's scores and the plan made then | `GET /v1/staff/patients/{id}`, `.../monitoring/summary`, `.../visits` |
 | Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line | `GET /v1/staff/patients/{id}/monitoring/days/{day}` |
 | Dose response | How symptoms change in the hours after each dose of the main Parkinson's medicine | `GET /v1/staff/patients/{id}/monitoring/dose-response` |
 | OFF time trend | Daily OFF time over weeks, against the baseline | `GET /v1/staff/patients/{id}/monitoring/trend` |
 | Visits | Each consultation, in clinic or by video. Anyone on the care team starts one and it's saved as it's filled in; a nurse takes the intake, a doctor rates the motor exam, writes the plan and signs, which locks the visit and its note. It holds ON or OFF and the last dose time, MDS-UPDRS Part III total and rest tremor, OFF and dyskinesia hours, Hoehn and Yahr, falls and freezing, lying and standing blood pressure (flags orthostatic hypotension), the yearly AAN checks and the plan. The patient page shows the last visit, a motor score chart and every visit, with the doctor's tremor rating against the watch's estimate at that moment. | `GET/POST /v1/staff/patients/{id}/visits`, `PATCH/DELETE .../visits/{visit_id}`, `POST .../visits/{visit_id}/sign` |
 | Clinician notes | Phone calls and general notes from the care team; what happened at a visit is that visit's note. A draft is seen only by its author; a signed note can't be changed or deleted, only added to with an addendum. | `GET/POST /v1/staff/patients/{id}/notes`, `PATCH/DELETE .../notes/{note_id}`, `POST .../notes/{note_id}/addenda` |
 | Assistant | A pane on the right that answers questions about the open patient ("what changed since the last visit?") from their data, with a link to each source. Read-only. The model runs behind the Backend (see [decision 13](#13-assistant)); the conversation stays in memory and starts again for each patient. | `POST /v1/staff/patients/{id}/assistant/questions` |
-| Visit summary | A one-page summary for the next visit, built from the data above (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
+| Visit summary | A one-page summary for the next visit, built from the data above. Not built yet; the overview covers most of it for now (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
 | Edit patient and care plan | Correct contact details. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
 | Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
 | End monitoring | Close the monitoring window early | `POST /v1/staff/patients/{id}/end-monitoring` |
@@ -96,10 +96,10 @@ Works against today's Backend once it accepts a Parkinson's condition.
 
 | Route | Screen | Phase |
 |---|---|---|
-| `/sign-in` | Sign in, forgot password | 1 |
+| `/sign-in`, `/sign-in/reset` | Sign in; reset a forgotten password | 1 |
 | `/patients` | Patient list with flags, next to the open patient, with who is due today first | 1–2 |
 | `/patients/new` | Register patient, then the discharge sheet | 1 |
-| `/patients/:id` | Patient view: header, last visit, summary tiles, symptom timeline, dose response, OFF time trend, visits, notes, medicines | 1–2 |
+| `/patients/:id` | Patient view: header, the overview, the monitoring charts (symptom timeline, dose response, OFF time trend), visits, notes, medicines | 1–2 |
 | `/patients/:id/visits/:visitId` | A visit in progress, in seven steps: visit, motor exam, daily life and falls, blood pressure, yearly checks, plan and note, then review and sign | 2 |
 | `/patients/:id/care-plan` | Edit the dose schedule, wrist, monitoring window and thresholds | 2 |
 | `/patients/:id/messages` | Messages and check-in requests for one patient | 2 |
@@ -152,12 +152,12 @@ The portal hides screens a role can't use, but that's only for a smooth experien
 - Patient data lives **only in memory** (the TanStack Query cache). Never in `localStorage`, `sessionStorage` or IndexedDB. The Firebase SDK stores only its own sign-in state. `localStorage` holds four display choices and nothing else: the theme (`mednova.theme`), whether the sidebar is collapsed (`mednova.sidebar`), whether the patient list is folded (`mednova.patient-list`) and whether the assistant is open (`mednova.assistant`). The assistant's conversation is never stored, in `src/lib/preferences.ts`.
 - **No names or phone numbers in URLs.** Name search should move from the query string into a request body, which is a Backend change.
 - **The one-time code is shown once** after registering a patient, and the portal never stores it. If it's lost, staff generate a new one (needs a Backend endpoint).
-- **No patient data in logs, analytics or error reports.** Error reports are scrubbed before sending, and the portal uses no third-party analytics.
+- **No patient data in logs, analytics or error reports.** Error reports, once added, are scrubbed before sending, and the portal uses no third-party analytics.
 - The printed discharge sheet shows only the patient's name, the code, its expiry and the enrollment steps.
 
 ### Web security
 
-- **Security headers**, set in the hosting config (`firebase.json`):
+- **Security headers**, to be set in the hosting config (`firebase.json`) when deployment is set up:
 
   | Header | Setting |
   |---|---|
@@ -169,7 +169,7 @@ The portal hides screens a role can't use, but that's only for a smooth experien
 
 - HTTPS everywhere (Firebase Hosting does this by default).
 - React escapes everything it renders. We never use `dangerouslySetInnerHTML`.
-- The dependency lockfile is committed. Dependabot (npm), `npm audit` and CodeQL run in CI.
+- The dependency lockfile is committed. Dependabot (npm and GitHub Actions) and `npm audit` run in CI; CodeQL is planned.
 - **No secrets in the portal.** The Firebase web config is public by design. Anything secret belongs in the Backend.
 
 ### What the Backend must enforce
@@ -184,7 +184,7 @@ The portal hides screens a role can't use, but that's only for a smooth experien
 ## Error handling
 
 - Every screen has a loading, an empty and an error state.
-- Network errors and 5xx responses retry twice with backoff, then show an error with **Try again**.
+- Network errors, 5xx responses and rate limits retry twice with backoff, then show an error with **Try again**. Only a real failure to reach the Backend says "Can't reach the server"; any other error is a fault in the portal, isn't retried, and is logged to the console.
 - 400 and 409 responses show the Backend's message next to the form field it concerns.
 - An app-wide error boundary catches crashes and shows a recovery screen instead of a blank page.
 - A banner appears while the browser is offline.
@@ -192,10 +192,10 @@ The portal hides screens a role can't use, but that's only for a smooth experien
 
 ## Accessibility and performance
 
-- **WCAG 2.1 AA:** keyboard navigation, visible focus, contrast, labels for screen readers. Automated `axe` checks run in the end-to-end tests.
+- **WCAG 2.1 AA:** keyboard navigation, visible focus, contrast, labels for screen readers. Automated `axe` checks are planned, with the end-to-end tests.
 - **Charts don't rely on color alone.** Lines also differ in style, and every chart has a text summary for screen readers.
 - **Browsers:** the last two versions of Chrome, Edge, Firefox and Safari. Built for desktop first, and works on phones (checked at 390 px) and tablets. On a phone: the patient list and a patient are one screen at a time; the sidebar, the assistant and editors slide over the page; tables stack each row into a card; nothing scrolls sideways; and form text is 16 px so phones don't zoom in on it.
-- **Speed:** each route loads its own code, and the chart library loads only with the patient view. Target under 300 KB of JavaScript (gzipped) for the first page, checked in CI.
+- **Speed:** each route loads its own code, and the chart library loads only with the patient view. Target under 300 KB of JavaScript (gzipped) for the first page; a CI check for it is planned.
 
 ## Environments and deployment
 
@@ -223,11 +223,13 @@ Careportal/
 │   │   ├── patients/     list, registration, patient page, medicines, care plan
 │   │   ├── monitoring/   summary tiles and the charts
 │   │   ├── messages/     inbox and conversations
+│   │   ├── visits/       visits (start, fill in, sign), their notes, due today
+│   │   ├── assistant/    the assistant pane and its fake answers
 │   │   └── admin/        staff, audit log, models, clinic settings
 │   ├── pages/            route screens: compose features, own no data logic
-│   ├── components/       shared UI pieces (ui/ holds the shadcn components, charts/ the chart wrapper)
-│   ├── hooks/            small React hooks (tab title, online status, debounce, phone width)
-│   ├── lib/              formatting and error helpers
+│   ├── components/       shared UI pieces: ui/ (the shadcn components), charts/ (the chart wrapper), states/ (loading, empty and error, with the dose ring), the theme button and the sign-in wallpaper
+│   ├── hooks/            small React hooks (tab title, online status, debounce, media queries, theme)
+│   ├── lib/              formatting and error helpers, the theme, and display choices saved in the browser
 │   ├── mocks/            the fake API and fake sign-in: accounts, audit log, clinic settings, shared helpers (features add their own handlers)
 │   ├── styles/           shadcn's base styles (an unchanged copy)
 │   ├── test/             test setup and render helpers
@@ -237,7 +239,7 @@ Careportal/
 └── package.json, vite.config.ts, tsconfig.json
 ```
 
-Tests sit next to the code they test (`*.test.ts(x)`). Playwright end-to-end tests will live in `e2e/`.
+Tests sit next to the code they test (`*.test.ts(x)`). Playwright end-to-end tests are planned, in `e2e/`.
 
 ## Code conventions
 
@@ -259,7 +261,7 @@ features/patients/
 | Rule | Why |
 |---|---|
 | Screens use the portal's own types (`fullName`), never the Backend's (`full_name`). Only `api/mappers.ts` knows both. | A renamed or re-typed Backend field is fixed in one mapper. |
-| Only a feature's `<feature>Api.ts` knows its URLs, and every call goes through the typed `backend` client. | A changed path or parameter is a build error in one file. |
+| Only a feature's `<feature>Api.ts` knows its URLs, and every call goes through a typed client: `backend` for what the Backend has, `proposedBackend` for what's proposed. | A changed path or parameter is a build error in one file. |
 | Things that grow (flag kinds, filters, nav items) are **registries**: a list or object with one entry per item. | Adding one means adding an entry, not editing `if` statements across components. |
 | Unknown values from the Backend get a safe fallback (e.g. an unknown flag kind shows as "Needs review"). | The Backend can add things before the portal supports them, without breaking it. |
 | Fields the Backend doesn't send yet are **optional**, live in `Proposed…Fields` types, and are listed in `openapi/PROPOSED.md`. | The same code works against the fake API and today's real Backend. |
@@ -278,15 +280,14 @@ features/patients/
 | Unit | Vitest | Formatting, baseline comparisons, validation schemas, idle-timer logic |
 | Component | React Testing Library + MSW (fake API) | Each screen's loading, empty, error and success states. Form validation. Backend error messages. Role-based visibility. |
 | Charts | Vitest with chart options as data | The timeline's series, bands, dose markers and missing-data gaps come out right for given inputs |
-| End-to-end | Playwright + axe | Sign in, register a patient, open a patient view, record a rating, idle sign-out, admin grants a role, accessibility |
+| End-to-end (planned) | Playwright + axe | Sign in, register a patient, open a patient view, run a visit, idle sign-out, admin grants a role, accessibility |
 | Contract | Generated types + the TypeScript compiler | A Backend API change that breaks the portal fails the build |
 
-Tests use synthetic data from `tests/fixtures/` only, never real or MJFF data.
+Tests use synthetic data only (each feature's fixtures, in its `mocks/`), never real or MJFF data.
 
 ## Observability
 
-- Front-end errors go to Sentry, with patient data scrubbed before sending.
-- Page-load metrics (Web Vitals) are reported with the errors.
+- **Planned:** front-end errors go to Sentry, with patient data scrubbed before sending, and page-load metrics (Web Vitals) with them. Until then, faults in the portal are logged to the browser's console.
 - Every build shows its version and commit on the Account screen, so a bug report maps to exact code.
 
 ## Backend work this depends on
@@ -300,7 +301,7 @@ To agree with the Backend owner before building the matching screens.
 | Name search in a request body (e.g. `POST /v1/staff/patients/search`) | Keeps names out of URLs and server logs | 1 |
 | Generate a new code (e.g. `POST /v1/staff/patients/{id}/new-code`) | Codes are shown once. Staff need a way to replace a lost one. | 1 |
 | Who am I (`GET /v1/staff/me`) | Show the signed-in name and role, and which screens to offer | 1 |
-| Monitoring, rating and care-plan endpoints | See [Phase 2](#phase-2-monitoring-views) | 2 |
+| Monitoring, visits, notes, messages, care plan, due today and assistant endpoints | See [Phase 2](#phase-2-monitoring-views) and [openapi/PROPOSED.md](openapi/PROPOSED.md) | 2 |
 | `admin` role and admin endpoints (roles set through the Firebase Admin SDK) | See [Phase 3](#phase-3-admin-area) | 3 |
 | Audit log and rate limits | See [What the Backend must enforce](#what-the-backend-must-enforce) | 2–3 |
 

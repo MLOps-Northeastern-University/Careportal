@@ -1,6 +1,6 @@
 # Proposed Backend additions
 
-Fields and parameters Careportal is ready for but the Backend doesn't provide yet. The portal treats all of them as optional and works without them. The fake API (`src/mocks/`) already returns them, so the screens can be built and tested now.
+Fields, parameters and whole endpoints Careportal is ready for but the Backend doesn't provide yet. New fields on existing endpoints are optional, so the portal works against today's Backend without them; the screens built on new endpoints wait for them. The fake API (`src/mocks/` and each feature's `mocks/`) already provides all of it, so every screen can be built and tested now.
 
 To agree with the Backend team. Once an item is built, regenerate the types (see [README.md](README.md)) and remove it from this list.
 

@@ -2,7 +2,7 @@
 
 The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
 
-> **Status:** in development. Every screen works against the fake API with synthetic data: sign-in with demo accounts; the patient list, registration and discharge sheet; the patient page with its monitoring charts, visits and notes; recording a visit; messages and the inbox; the care plan; and the admin area (staff, audit log, models, settings). Every staff patient endpoint in the Backend (list, details, register, prescription) is connected and faked. Endpoints the Backend doesn't have yet are proposed in [openapi/PROPOSED.md](openapi/PROPOSED.md), with their definitions in `openapi/proposed.json`. Sign-in with Firebase needs the project's web settings.
+> **Status:** in development. Every screen works against the fake API with synthetic data, on desktop and on phones, in light and dark: sign-in with demo accounts; the patient list with who is due today; registration and the discharge sheet; the patient page (an overview first, then the monitoring charts, visits, notes and medicines); visits started by anyone on the care team and signed by a doctor; messages and the inbox; the care plan; the assistant pane; and the admin area (staff, audit log, models, settings). Every staff patient endpoint in the Backend (list, details, register, prescription) is connected and faked. Endpoints the Backend doesn't have yet are proposed in [openapi/PROPOSED.md](openapi/PROPOSED.md), with their definitions in `openapi/proposed.json`. Sign-in with Firebase needs the project's web settings.
 
 ## What this repo does
 
@@ -10,8 +10,10 @@ The clinician and admin web portal for MedNova, our Parkinson's monitoring syste
 - Lists patients with flags for who needs review or has data problems
 - Shows each patient's daily OFF time, dyskinesia, dose adherence and watch wear time against their baseline
 - Shows a symptom timeline (tremor with the model's uncertainty, dyskinesia, doses, check-ins), dose response and OFF time trends
-- Lets doctors record visits (motor scores, falls, blood pressure, yearly checks, plan) and compares their tremor rating with the watch's
-- Keeps the care team's notes: drafts only the author sees, signed notes with addenda
+- Shows who is due to be seen today, and an overview of each patient to read before seeing them
+- Runs each visit: anyone on the care team starts it and takes the intake, a doctor rates the motor exam, writes the plan and signs. Compares the doctor's tremor rating with the watch's
+- Keeps the care team's notes: each visit's own note, plus phone and general notes (drafts only the author sees, signed notes with addenda)
+- Answers questions about the open patient from their data, with sources, in an assistant pane
 - Lets admins manage staff accounts and roles, read the audit log and roll models out or back
 
 ## Related repos
@@ -27,7 +29,7 @@ The clinician and admin web portal for MedNova, our Parkinson's monitoring syste
 
 The options we considered for each technical choice and why we picked the one we did: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Stack:** React and TypeScript, built with Vite. shadcn/ui components (on Radix) styled with Tailwind CSS, React Router for pages, TanStack Query for API data. Tests use Vitest and Testing Library.
+**Stack:** React and TypeScript, built with Vite. shadcn/ui components (on Radix) styled with Tailwind CSS, React Router for pages, TanStack Query for API data, Apache ECharts for charts. The fake API is Mock Service Worker. Tests use Vitest and Testing Library.
 
 UI components live in `src/components/ui/` and are our own code. To add one, run `npx shadcn@4.22.1 add <name>` (for example `table`), then format with `npm run format`.
 
@@ -58,7 +60,7 @@ Run `npm run check` before you commit. If it passes locally, the App checks in C
 | `npm run lint` | Lint with oxlint, including accessibility rules |
 | `npm run typecheck` | TypeScript type-check |
 | `npm run format` | Format all code with Prettier |
-| `npm run gen:api` | Regenerate the API types from `openapi/backend.json` |
+| `npm run gen:api` | Regenerate the API types from `openapi/backend.json` and `openapi/proposed.json` |
 
 ## Configuration
 
@@ -67,7 +69,7 @@ Settings come from `VITE_*` environment variables, listed in [.env.example](.env
 | Setting | Default | What it does |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8000` in development | The Backend's address. Required for production builds. |
-| `VITE_USE_FAKE_API` | `true` in development | Answers API calls with the fake API in `src/mocks`, so no Backend is needed, and signs in with demo accounts: `nurse@`, `doctor@` or `admin@mednova-hospital.org`, password `mednova-demo`. Set to `false` to use a real Backend. Production builds never include the fake API. |
+| `VITE_USE_FAKE_API` | `true` in development | Answers API calls with the fake API in `src/mocks`, so no Backend is needed, and signs in with demo accounts: `nurse@`, `doctor@` or `admin@mednova-hospital.org`, password `mednova-demo` (`newstaff@` has no role yet and `former@` is turned off, to try those cases). Set to `false` to use a real Backend. Production builds never include the fake API. |
 | `VITE_STAFF_EMAIL_DOMAINS` | `mednova-hospital.org` | Email domains staff sign in with, separated by commas. Must match the Backend's `STAFF_EMAIL_DOMAINS`. |
 
 ## API client
