@@ -61,13 +61,22 @@ export function ChoiceCards({
           <FieldLabel key={v} htmlFor={`${name}-${v}`}>
             <Field orientation="horizontal">
               <FieldContent>
-                <FieldTitle>
+                <FieldTitle id={`${name}-${v}-label`}>
                   {Icon && <Icon aria-hidden="true" className="size-4 text-muted-foreground" />}
                   {label}
                 </FieldTitle>
-                {description && <FieldDescription>{description}</FieldDescription>}
+                {description && (
+                  <FieldDescription id={`${name}-${v}-description`}>{description}</FieldDescription>
+                )}
               </FieldContent>
-              <RadioGroupItem id={`${name}-${v}`} value={v} aria-invalid={Boolean(error)} />
+              {/* Named by its title, not the whole card: a label around a button isn't read by every screen reader. */}
+              <RadioGroupItem
+                id={`${name}-${v}`}
+                value={v}
+                aria-labelledby={`${name}-${v}-label`}
+                aria-describedby={description ? `${name}-${v}-description` : undefined}
+                aria-invalid={Boolean(error)}
+              />
             </Field>
           </FieldLabel>
         ))}

@@ -83,7 +83,15 @@ export function Conversation({ patientId, patientName, now }: ConversationProps)
         {thread.canMessage && <CheckInButton checkIn={checkIn} waiting={checkInWaiting} />}
       </header>
 
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+      {/* Focusable, so the thread can be scrolled from the keyboard (WCAG 2.1.1). */}
+      <div
+        ref={scroller}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        role="region"
+        aria-label="Message history"
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset sm:px-6"
+      >
         {thread.messages.length === 0 ? (
           <EmptyState
             nothingYet

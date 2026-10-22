@@ -33,7 +33,7 @@ export const CHART_THEMES: Record<'light' | 'dark', ChartTheme> = {
   light: {
     surface: '#ffffff',
     ink: '#121a16',
-    inkMuted: '#64706a',
+    inkMuted: '#5f6b65',
     gridLine: '#e4e9e6',
     axisLine: '#c5cec9',
     tremor: '#6250d6',

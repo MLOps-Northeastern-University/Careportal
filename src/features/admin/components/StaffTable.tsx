@@ -100,7 +100,7 @@ export function StaffTable({ now }: { now: Date }) {
                   key={account.uid}
                   className={cn(
                     'max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:p-3 max-sm:*:p-0',
-                    account.disabled && 'opacity-60',
+                    account.disabled && 'bg-muted/50',
                   )}
                 >
                   <TableCell className="max-sm:col-span-2 max-sm:whitespace-normal">

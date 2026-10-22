@@ -119,10 +119,16 @@ export function RegisterPatientForm({ onRegistered, onCancel }: RegisterPatientF
               {SEX_OPTIONS.map((option) => (
                 <FieldLabel key={option.value} htmlFor={`register-sex-${option.value}`}>
                   <Field orientation="horizontal">
-                    <FieldTitle className="flex-1 font-normal">{option.label}</FieldTitle>
+                    <FieldTitle
+                      id={`register-sex-${option.value}-label`}
+                      className="flex-1 font-normal"
+                    >
+                      {option.label}
+                    </FieldTitle>
                     <RadioGroupItem
                       id={`register-sex-${option.value}`}
                       value={option.value}
+                      aria-labelledby={`register-sex-${option.value}-label`}
                       aria-invalid={Boolean(errors.sex)}
                     />
                   </Field>

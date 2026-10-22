@@ -119,7 +119,7 @@
   --secondary: light-dark(#edf1ef, #1b2420);
   --secondary-foreground: light-dark(#121a16, #e9efec);
   --muted: light-dark(#edf1ef, #1b2420);
-  --muted-foreground: light-dark(#64706a, #8a9790);
+  --muted-foreground: light-dark(#5f6b65, #8a9790);
   --ink-2: light-dark(#45514b, #b6c2bc);
   --accent: light-dark(#edf1ef, #1b2420);
   --accent-foreground: light-dark(#121a16, #e9efec);
