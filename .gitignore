@@ -40,6 +40,8 @@ service-account*.json
 node_modules/
 dist/
 coverage/
+playwright-report/
+test-results/
 *.local
 *.log
 

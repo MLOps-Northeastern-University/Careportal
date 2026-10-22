@@ -9,13 +9,30 @@
     "react/rules-of-hooks": "error",
     "react/react-in-jsx-scope": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
-    "no-underscore-dangle": ["warn", { "allow": ["__APP_VERSION__", "__GIT_COMMIT__"] }],
+    "no-underscore-dangle": [
+      "warn",
+      {
+        "allow": ["__APP_VERSION__", "__GIT_COMMIT__"]
+      }
+    ],
     "import/no-unassigned-import": [
       "warn",
-      { "allow": ["**/*.css", "@testing-library/jest-dom/vitest"] }
+      {
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+      }
     ],
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
-    "no-console": ["warn", { "allow": ["warn", "error"] }]
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "no-console": [
+      "warn",
+      {
+        "allow": ["warn", "error"]
+      }
+    ]
   },
   "overrides": [
     {
@@ -24,7 +41,13 @@
         "react/only-export-components": "off",
         "no-shadow": "off"
       }
+    },
+    {
+      "files": ["scripts/**"],
+      "rules": {
+        "no-console": "off"
+      }
     }
   ],
-  "ignorePatterns": ["dist", "coverage", "src/api/generated"]
+  "ignorePatterns": ["dist", "coverage", "src/api/generated", "playwright-report", "test-results"]
 }

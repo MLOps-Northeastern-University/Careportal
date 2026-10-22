@@ -54,5 +54,36 @@ export default defineConfig(({ command }) => ({
     restoreMocks: true,
     // Dates and times show the same in every test run, wherever the machine is.
     env: { TZ: 'UTC' },
+    // Unit and component tests only. The end-to-end tests in e2e/ run in a browser (Playwright).
+    include: ['src/**/*.test.{ts,tsx}'],
+    // `npm run test:coverage`, in CI: fails if coverage of the code that ships drops below these.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test/**',
+        // Generated from the contracts, and the shadcn components, used as they come.
+        'src/api/generated/**',
+        'src/components/ui/**',
+        // The fake API: development and tests only, never in a production build.
+        'src/mocks/**',
+        'src/features/*/mocks/**',
+        // Startup wiring, run by the end-to-end tests instead.
+        'src/main.tsx',
+        'src/env.d.ts',
+      ],
+      reporter: ['text-summary', 'html'],
+      // A little under what the tests reach, so coverage can't quietly slip. Stricter for
+      // sign-in and the API client, where a gap is a security gap.
+      thresholds: {
+        statements: 90,
+        branches: 84,
+        functions: 89,
+        lines: 91,
+        'src/features/auth/**': { statements: 92, branches: 88, functions: 90, lines: 95 },
+        'src/api/**': { statements: 90, branches: 84, functions: 80, lines: 95 },
+      },
+    },
   },
 }));
