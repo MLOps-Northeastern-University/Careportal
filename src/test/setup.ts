@@ -18,7 +18,25 @@ configure({ asyncUtilTimeout: 8000 });
 // the test, so a missing mock can never silently reach a real server.
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
+  server.events.on('request:start', ({ requestId }) => inFlight.add(requestId));
+  server.events.on('request:end', ({ requestId }) => inFlight.delete(requestId));
 });
+
+/** Requests the fake API is still answering. Tests remove only their own listeners. */
+const inFlight = new Set<string>();
+const SETTLE_LIMIT_MS = 2000;
+
+/**
+ * Wait for requests still being answered, such as the ones cancelled when a test signs
+ * out, so none is left over when the next test starts.
+ */
+async function requestsSettled() {
+  const start = Date.now();
+  while (inFlight.size > 0 && Date.now() - start < SETTLE_LIMIT_MS) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  inFlight.clear();
+}
 
 // API calls made outside a rendered app (the api/ tests) go as the demo nurse.
 // renderRoute() signs in its own account.
@@ -26,11 +44,14 @@ beforeEach(() => {
   setAccessTokenSource(() => Promise.resolve(fakeIdToken('fake-staff-nurse')));
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Unmount first, which cancels the app's requests, then let those finish before the
+  // fake API is reset.
+  cleanup();
+  await requestsSettled();
   server.resetHandlers();
   // Each test starts with the same fake patients, whatever the last one changed.
   resetFakeData();
-  cleanup();
   // And with no theme or panel choices left from the last.
   resetPreferences();
   delete document.documentElement.dataset.theme;

@@ -37,14 +37,15 @@ const NOT_FOR_CLINICIANS = 'This area is for admins';
 
 /** Every request the app sends during a test. */
 let requests: Request[] = [];
+const record = ({ request }: { request: Request }) => {
+  requests.push(request);
+};
 beforeEach(() => {
   requests = [];
-  server.events.on('request:start', ({ request }) => {
-    requests.push(request);
-  });
+  server.events.on('request:start', record);
 });
 afterEach(() => {
-  server.events.removeAllListeners();
+  server.events.removeListener('request:start', record);
 });
 
 const pathOf = (page: string) => (page === 'visit' ? openVisitPath() : page);

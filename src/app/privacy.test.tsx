@@ -59,17 +59,22 @@ beforeEach(() => {
     });
   }
 });
+/** The address of every request sent in this test. */
+let requestUrls: string[] = [];
+const record = ({ request }: { request: Request }) => {
+  requestUrls.push(request.url);
+};
+beforeEach(() => {
+  requestUrls = [];
+  server.events.on('request:start', record);
+});
 afterEach(() => {
-  server.events.removeAllListeners();
+  server.events.removeListener('request:start', record);
 });
 
 /** A doctor's session touching every kind of patient data: list, overview, messages, care plan, assistant. */
 async function busySession() {
   const user = userEvent.setup();
-  const requestUrls: string[] = [];
-  server.events.on('request:start', ({ request }) => {
-    requestUrls.push(request.url);
-  });
   const view = renderRoute('/patients', { signedInAs: 'doctor' });
   const addresses: string[] = [];
   const titles: string[] = [];
@@ -105,7 +110,7 @@ async function busySession() {
   await screen.findByRole('heading', { level: 1, name: 'Care plan' });
   note();
 
-  return { ...view, user, addresses, titles, requestUrls };
+  return { ...view, user, addresses, titles };
 }
 
 describe('Patient data stays in memory', () => {
@@ -121,7 +126,7 @@ describe('Patient data stays in memory', () => {
   }, 30_000);
 
   it('puts only random IDs in page addresses, and nothing in tab titles', async () => {
-    const { addresses, titles, requestUrls } = await busySession();
+    const { addresses, titles } = await busySession();
 
     expect(addresses.length).toBeGreaterThan(3);
     for (const address of addresses) expectNoPatientDetails(address, `Address ${address}`);

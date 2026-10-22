@@ -130,14 +130,15 @@ describe('Monitoring on the patient page', () => {
 
   it('asks for no watch data before the patient enrolls', async () => {
     const summaryRequests = vi.fn<() => void>();
-    server.events.on('request:start', ({ request }) => {
+    const record = ({ request }: { request: Request }) => {
       if (request.url.includes('/monitoring/')) summaryRequests();
-    });
+    };
+    server.events.on('request:start', record);
     const patient = await openPatient(GEORGE);
 
     expect(patient.queryByText('Symptom timeline')).not.toBeInTheDocument();
     expect(summaryRequests).not.toHaveBeenCalled();
-    server.events.removeAllListeners();
+    server.events.removeListener('request:start', record);
   });
 
   it('keeps the rest of the page when monitoring data fails to load', async () => {
