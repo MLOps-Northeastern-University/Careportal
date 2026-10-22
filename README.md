@@ -150,6 +150,9 @@ Newest first. One row per milestone, not per small change.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
-| 2026-10-21 | Sam Selvaraj | Patient list: search, Needs review / Data issues filters, most urgent first, built on the Backend's list endpoint and the fake API | — |
-| 2026-10-21 | Sam Selvaraj | App setup: React + TypeScript app shell, navigation, error handling, tests and CI app checks | — |
-| 2026-10-12 | Sam Selvaraj | Repo setup: README, ARCHITECTURE.md, CI checks (secret scan, data file guard, Markdown lint) and the `dev` branch flow | — |
+| 2026-10-21 | Sam Selvaraj | Security and testing: tests of access by role, privacy and injection; coverage thresholds; a production build check; Playwright end-to-end and accessibility tests in CI | — |
+| 2026-10-21 | Sam Selvaraj | Assistant: a pane that answers questions about the open patient from their data, with sources | — |
+| 2026-10-21 | Sam Selvaraj | Visits and notes: the patient overview, who is due today, visits started by the care team and signed by a doctor, clinician notes | — |
+| 2026-10-21 | Sam Selvaraj | Admin area: staff and roles, audit log, model rollouts, clinic settings | — |
+| 2026-10-21 | Sam Selvaraj | Patient care: sign-in and roles, the patient list, registration and the discharge sheet, the patient page with monitoring charts and medicines, the care plan, messages and the inbox | — |
+| 2026-10-21 | Sam Selvaraj | App setup: React + TypeScript app shell, the MedNova design with light and dark themes, phone layouts, the typed API layer with a fake API, and CI app checks | — |
