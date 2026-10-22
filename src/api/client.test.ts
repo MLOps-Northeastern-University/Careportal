@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 import { apiError, apiUrl } from '@/mocks/http';
 import { server } from '@/mocks/server';
+import { setAccessTokenSource } from './accessToken';
 import { backend, unwrap } from './client';
 import { ApiError, NetworkError } from './errors';
 
@@ -50,5 +51,49 @@ describe('unwrap', () => {
     const error = await healthz().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(NetworkError);
     expect(error).not.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('the sign-in token', () => {
+  /** The headers and address of the next call to /healthz. */
+  function captureNextCall() {
+    const seen: { authorization: string | null; url: string }[] = [];
+    server.use(
+      http.get(apiUrl('/healthz'), ({ request }) => {
+        seen.push({ authorization: request.headers.get('Authorization'), url: request.url });
+        return HttpResponse.json({ status: 'ok' });
+      }),
+    );
+    return seen;
+  }
+
+  it('goes with every call, read fresh each time so a refreshed token is used', async () => {
+    const seen = captureNextCall();
+    let token = 'token-1';
+    setAccessTokenSource(() => Promise.resolve(token));
+
+    await healthz();
+    token = 'token-2';
+    await healthz();
+
+    expect(seen.map((s) => s.authorization)).toEqual(['Bearer token-1', 'Bearer token-2']);
+  });
+
+  it('only in the Authorization header, never in the address', async () => {
+    const seen = captureNextCall();
+    setAccessTokenSource(() => Promise.resolve('secret-token'));
+
+    await healthz();
+
+    expect(seen[0]?.url).not.toContain('secret-token');
+  });
+
+  it("isn't sent once signed out", async () => {
+    const seen = captureNextCall();
+    setAccessTokenSource(() => Promise.resolve(null));
+
+    await healthz();
+
+    expect(seen[0]?.authorization).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { createMemoryRouter } from 'react-router';
+import { createMemoryRouter, type InitialEntry } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { Providers } from '@/app/Providers';
 import { createQueryClient } from '@/app/queryClient';
@@ -32,8 +32,8 @@ function testProviders({ signedInAs = 'nurse' }: RenderOptions) {
   return { authClient, queryClient };
 }
 
-/** Render the real app at a given URL, with a fresh data cache. */
-export function renderRoute(path: string, options: RenderOptions = {}) {
+/** Render the real app at a given URL (or history entry, with state), with a fresh data cache. */
+export function renderRoute(path: InitialEntry, options: RenderOptions = {}) {
   const { authClient, queryClient } = testProviders(options);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const view = render(

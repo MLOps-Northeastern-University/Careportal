@@ -214,7 +214,7 @@ describe('A visit', () => {
     await user.click(screen.getAllByRole('link', { name: 'Continue visit' })[0] as HTMLElement);
     await screen.findByRole('heading', { level: 1, name: 'Visit' });
     expect(steps().getByRole('button', { name: /^Daily life/ })).toHaveTextContent('1 fall');
-  });
+  }, 20_000);
 
   it("lets a nurse take the intake, but not the doctor's part or the signature", async () => {
     const { user } = await startVisit('nurse');

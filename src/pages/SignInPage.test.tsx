@@ -1,8 +1,9 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw/http';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setAccessTokenSource } from '@/api/accessToken';
+import { SignInError } from '@/features/auth';
 import { listPatients } from '@/features/patients/api/patientsApi';
 import { fakeIdToken } from '@/mocks/fakeAccounts';
 import { apiError, apiUrl } from '@/mocks/http';
@@ -176,5 +177,79 @@ describe('Resetting a password', () => {
     expect(
       await screen.findByText(/If nobody@mednova-hospital\.org is a care team account/),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Sign-in hardening', () => {
+  it('locks an account after five wrong passwords, even for the right one', async () => {
+    renderRoute('/sign-in', { signedInAs: null });
+    const user = userEvent.setup();
+    const email = await screen.findByLabelText('Hospital email');
+    const password = screen.getByLabelText('Password');
+    await user.type(email, 'nurse@mednova-hospital.org');
+    for (let i = 0; i < 5; i++) {
+      await user.clear(password);
+      await user.type(password, `wrong-${i}`);
+      await user.click(screen.getByRole('button', { name: 'Sign in' }));
+      await screen.findByText('That email and password don’t match an account.');
+    }
+
+    await user.clear(password);
+    await user.type(password, 'mednova-demo');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByText(/^Too many tries/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it("shows a plain message, never the error's details, when something unexpected fails", async () => {
+    const { authClient } = renderRoute('/sign-in', { signedInAs: null });
+    vi.spyOn(authClient, 'signIn').mockRejectedValue(new Error('auth/internal at firebase.js:812'));
+
+    await signIn('nurse@mednova-hospital.org');
+
+    expect(
+      await screen.findByText("Sign-in isn't available right now. Please try again in a moment."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/firebase/)).not.toBeInTheDocument();
+  });
+
+  it('lets password managers fill the form, and never shows the password', async () => {
+    renderRoute('/sign-in', { signedInAs: null });
+
+    expect(await screen.findByLabelText('Hospital email')).toHaveAttribute(
+      'autocomplete',
+      'username',
+    );
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password');
+  });
+});
+
+describe('Resetting a password, when it fails', () => {
+  async function requestReset(email: string, fails?: Error) {
+    const user = userEvent.setup();
+    const { authClient } = renderRoute('/sign-in/reset', { signedInAs: null });
+    if (fails) vi.spyOn(authClient, 'sendPasswordReset').mockRejectedValue(fails);
+    await user.type(await screen.findByLabelText('Hospital email'), email);
+    await act(() => user.click(screen.getByRole('button', { name: 'Send reset link' })));
+  }
+
+  it('checks the address first', async () => {
+    await requestReset('not an email');
+    expect(await screen.findByText('Enter your hospital email address.')).toBeInTheDocument();
+  });
+
+  it("says why, when sign-in can't send it", async () => {
+    await requestReset('nurse@mednova-hospital.org', new SignInError('too_many_attempts'));
+    expect(await screen.findByText(/^Too many tries/)).toBeInTheDocument();
+  });
+
+  it("shows a plain message, never the error's details, for anything else", async () => {
+    await requestReset('nurse@mednova-hospital.org', new Error('smtp relay 10.0.0.12 refused'));
+    expect(
+      await screen.findByText("Sign-in isn't available right now. Please try again in a moment."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/smtp/)).not.toBeInTheDocument();
   });
 });
