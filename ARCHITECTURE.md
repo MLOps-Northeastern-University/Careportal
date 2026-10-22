@@ -168,8 +168,10 @@ The portal hides screens a role can't use, but that's only for a smooth experien
   | `Permissions-Policy` | Camera, microphone and location turned off |
 
 - HTTPS everywhere (Firebase Hosting does this by default).
-- React escapes everything it renders. We never use `dangerouslySetInnerHTML`.
+- React escapes everything it renders. We never use `dangerouslySetInnerHTML`. Chart tooltips are the one place HTML is built, and they escape every value, numbers included.
+- **Links never leave the portal.** Links made from data, like the assistant's sources, go only to the portal's own pages; a source kind the portal doesn't know is dropped. After signing in, the portal goes back only to one of its own pages (never `https://…`, `//host` or `/\host`), and not to one the new account can't use.
 - The dependency lockfile is committed. Dependabot (npm and GitHub Actions) and `npm audit` run in CI; CodeQL is planned.
+- **Nothing from development ships.** `npm run check:build` fails CI if the production build contains the fake API, the demo accounts or password, synthetic patients or source maps.
 - **No secrets in the portal.** The Firebase web config is public by design. Anything secret belongs in the Backend.
 
 ### What the Backend must enforce
@@ -192,10 +194,10 @@ The portal hides screens a role can't use, but that's only for a smooth experien
 
 ## Accessibility and performance
 
-- **WCAG 2.1 AA:** keyboard navigation, visible focus, contrast, labels for screen readers. Automated `axe` checks are planned, with the end-to-end tests.
+- **WCAG 2.1 AA:** keyboard navigation, visible focus, contrast, labels for screen readers. Automated `axe` checks run on every main page in the end-to-end tests, in light and dark, on a desktop and a phone.
 - **Charts don't rely on color alone.** Lines also differ in style, and every chart has a text summary for screen readers.
 - **Browsers:** the last two versions of Chrome, Edge, Firefox and Safari. Built for desktop first, and works on phones (checked at 390 px) and tablets. On a phone: the patient list and a patient are one screen at a time; the sidebar, the assistant and editors slide over the page; tables stack each row into a card; nothing scrolls sideways; and form text is 16 px so phones don't zoom in on it.
-- **Speed:** each route loads its own code, and the chart library loads only with the patient view. Target under 300 KB of JavaScript (gzipped) for the first page; a CI check for it is planned.
+- **Speed:** each route loads its own code, and the chart library loads only with the patient view. Under 300 KB of JavaScript (gzipped) for the first page, checked in CI by `npm run check:build` (about 230 KB now).
 
 ## Environments and deployment
 
@@ -234,12 +236,14 @@ Careportal/
 │   ├── styles/           shadcn's base styles (an unchanged copy)
 │   ├── test/             test setup and render helpers
 │   └── config.ts         every setting, read once from VITE_* variables
+├── e2e/                  Playwright end-to-end and accessibility tests
+├── scripts/              check-build.mjs: what the production build may contain, and its size
 ├── firebase.json         hosting config and security headers (comes with deployment)
 ├── .env.example
-└── package.json, vite.config.ts, tsconfig.json
+└── package.json, vite.config.ts, playwright.config.ts, tsconfig.json
 ```
 
-Tests sit next to the code they test (`*.test.ts(x)`). Playwright end-to-end tests are planned, in `e2e/`.
+Tests sit next to the code they test (`*.test.ts(x)`). The tests that cut across the app (access, privacy, injection) are in `src/app/`. Playwright end-to-end tests are in `e2e/`.
 
 ## Code conventions
 
@@ -280,8 +284,25 @@ features/patients/
 | Unit | Vitest | Formatting, baseline comparisons, validation schemas, idle-timer logic |
 | Component | React Testing Library + MSW (fake API) | Each screen's loading, empty, error and success states. Form validation. Backend error messages. Role-based visibility. |
 | Charts | Vitest with chart options as data | The timeline's series, bands, dose markers and missing-data gaps come out right for given inputs |
-| End-to-end (planned) | Playwright + axe | Sign in, register a patient, open a patient view, run a visit, idle sign-out, admin grants a role, accessibility |
+| Security | Vitest + the fake API | See below |
+| End-to-end | Playwright + axe, in Chromium on a desktop and a phone (Pixel 7) | Signing in and out, finding a patient, starting and discarding a visit, replying to a patient, role access, nothing scrolling sideways, and WCAG 2.1 AA on every main page in light and dark |
 | Contract | Generated types + the TypeScript compiler | A Backend API change that breaks the portal fails the build |
+
+**Security tests:**
+
+| What | Where |
+|---|---|
+| Every page, for every role: clinicians can't open the admin area, admins can't open patient pages, and the portal doesn't even ask for data the role can't see. Signed out, every page goes to sign-in without one API call. | `src/app/access.test.tsx` |
+| Every staff and admin endpoint in both contracts refuses no token, forged or malformed tokens, turned-off accounts, the wrong role and accounts with no role, with the same message whatever the reason. New endpoints are picked up from the contracts. | `src/mocks/auth.test.ts` |
+| No patient names or phone numbers in browser storage, cookies, page addresses, tab titles, request addresses or the console, through a session that touches every kind of patient data. Signing out, an idle sign-out and an expired session each drop every patient from memory, and the back button doesn't bring one back. | `src/app/privacy.test.tsx` |
+| HTML and scripts in names, patient messages, assistant answers and Backend error messages show as text and never run; links from data stay in the portal; chart tooltips escape every value. | `src/app/injection.test.tsx` |
+| Returning after sign-in: never to another site, never to a page the account can't use. | `returnPath.test.ts`, `access.test.tsx` |
+| The token goes with every call, fresh each time, only in the `Authorization` header, and not once signed out. | `src/api/client.test.ts` |
+| A production build never uses the fake API or the demo accounts, and won't start without the Backend's address. | `src/config.test.ts`, `src/app/authClient.test.ts` |
+| Five wrong passwords lock the account; error messages never show internal details; a password reset says the same whether or not the account exists. | `src/pages/SignInPage.test.tsx` |
+| The same in a real browser: sign-in redirects, admins typing a patient's address, storage after a session, a reload against a new window, and a script in a message. | `e2e/security.spec.ts` |
+
+**Coverage:** `npm run test:coverage` measures the code that ships (not the fake API, tests, generated types or the shadcn components) and fails CI under 90% of statements, 84% of branches, 89% of functions and 91% of lines. Sign-in (`features/auth`) and the API client (`api/`) have higher floors. It's at about 93% of statements and 87% of branches now.
 
 Tests use synthetic data only (each feature's fixtures, in its `mocks/`), never real or MJFF data.
 
@@ -408,6 +429,8 @@ _Decided · Owner: Sam Selvaraj · Date: 2026-10-12_
 _Update · 2026-10-19:_ Once the app code lands, CI also runs ESLint, the TypeScript type-check, Vitest, the production build with the JavaScript size check, `npm audit` and Playwright end-to-end tests, then deploys a Firebase preview. A push to `dev` deploys to staging, and a push to `main` deploys to production.
 
 _Update · 2026-10-21:_ The app setup landed. The App checks job runs Prettier, oxlint, the type-check, Vitest, the production build and `npm audit` for production dependencies. Checks now run on pushes to **every** branch, not just `dev` and `main`, because work happens on personal branches without PRs. Playwright, the size check and deployments come with later steps.
+
+_Update · 2026-10-21, later:_ The App checks job now runs the tests with coverage thresholds, and checks the production build for anything from development and for its size. A second job, **End-to-end and accessibility**, runs the Playwright tests with axe in Chromium, on a desktop and a phone, and keeps the report and traces when one fails. Deployments still come later.
 
 - **oxlint instead of ESLint.** The current Vite template ships oxlint. It fills the same role, runs much faster, and has the React, TypeScript, accessibility (jsx-a11y), import and Vitest rules built in, so there are fewer packages to maintain. Warnings fail CI (`--deny-warnings`).
 - **Three rules are adjusted on purpose** in `.oxlintrc.json`: `react-in-jsx-scope` is off (it predates React's automatic JSX runtime), `prefer-tag-over-role` is off (`role="status"` is the standard ARIA pattern for loading and offline notices, and `<output>` is meant for calculation results), and the build-time constants `__APP_VERSION__` and `__GIT_COMMIT__` are allowed despite their underscores.

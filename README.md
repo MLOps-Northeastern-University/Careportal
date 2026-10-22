@@ -74,10 +74,11 @@ npm run dev   # start the portal at http://localhost:5173
 ```bash
 npm test             # run all tests once
 npm run test:watch   # rerun tests as you edit
-npm run check        # everything CI runs: format, lint, type-check, tests, build
+npm run check        # what the App checks in CI run: format, lint, type-check, tests with coverage, build, build check
+npm run test:e2e     # end-to-end and accessibility tests in a browser (first: npx playwright install chromium)
 ```
 
-Run `npm run check` before you commit. If it passes locally, the App checks in CI pass too.
+Run `npm run check` before you commit. If it passes locally, the App checks in CI pass too. CI also runs `npm run test:e2e`.
 
 | Command | What it does |
 |---|---|
@@ -87,6 +88,9 @@ Run `npm run check` before you commit. If it passes locally, the App checks in C
 | `npm run lint` | Lint with oxlint, including accessibility rules |
 | `npm run typecheck` | TypeScript type-check |
 | `npm run format` | Format all code with Prettier |
+| `npm run test:coverage` | Run the tests and fail under the coverage thresholds; the report is in `coverage/` |
+| `npm run test:e2e` | Playwright end-to-end and axe accessibility tests, on a desktop and a phone, against the fake API |
+| `npm run check:build` | After a build: fail if `dist/` has anything from development (fake API, demo accounts, synthetic patients, source maps), or the first page is over 300 KB of JavaScript gzipped |
 | `npm run gen:api` | Regenerate the API types from `openapi/backend.json` and `openapi/proposed.json` |
 
 ## Configuration
@@ -122,7 +126,8 @@ Every PR and every push, on any branch, runs [.github/workflows/checks.yml](.git
 | Secret scan | Fails if a key, token or password is committed (gitleaks) |
 | Data file guard | Fails on data or model files (`.csv`, `.h5`, `.pt` and similar) or any file over 5 MB. Small synthetic test data may go in `tests/fixtures/`. |
 | Markdown lint | Fails on broken Markdown. Rules are relaxed; see `.markdownlint-cli2.yaml`. |
-| App checks | Formatting, lint, type-check, tests and the production build, then an audit of production dependencies for known vulnerabilities |
+| App checks | Formatting, lint, type-check, tests with coverage thresholds, the production build and a check that it holds nothing from development and fits the size budget, then an audit of production dependencies for known vulnerabilities |
+| End-to-end and accessibility | Playwright tests in Chromium, on a desktop and a phone: the main journeys, access by role, privacy in the browser, and axe checks of every main page in light and dark. Keeps the report and traces when a test fails. |
 
 Dependabot opens PRs to keep the workflow's actions and the npm packages up to date.
 
