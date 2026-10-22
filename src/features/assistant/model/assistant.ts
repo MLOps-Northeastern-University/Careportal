@@ -4,8 +4,20 @@
  * Read-only: it changes nothing, and its answers are for checking, not acting on.
  */
 
-export type SourceKind =
-  'monitoring_summary' | 'monitoring_trend' | 'visit' | 'medicines' | 'messages' | 'notes';
+export const SOURCE_KINDS = [
+  'monitoring_summary',
+  'monitoring_trend',
+  'visit',
+  'medicines',
+  'messages',
+  'notes',
+] as const;
+
+export type SourceKind = (typeof SOURCE_KINDS)[number];
+
+export function isSourceKind(kind: unknown): kind is SourceKind {
+  return SOURCE_KINDS.includes(kind as SourceKind);
+}
 
 export interface AssistantSource {
   kind: SourceKind;

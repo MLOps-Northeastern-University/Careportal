@@ -8,6 +8,7 @@ export { useAuth, useSignedInUser, type Auth } from './useAuth';
 export { RequireArea, RequireSignIn, type SignInRedirect } from './components/RequireSignIn';
 export { createUnavailableAuthClient } from './unavailableAuthClient';
 export { isHospitalEmail } from './model/hospitalEmail';
+export { returnPath } from './model/returnPath';
 export {
   SIGN_IN_MESSAGES,
   SignInError,

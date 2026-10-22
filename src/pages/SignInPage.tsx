@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
-  homePath,
+  returnPath,
   SIGN_IN_MESSAGES,
   SignInError,
   useAuth,
@@ -37,7 +37,7 @@ export function SignInPage() {
   const [pending, setPending] = useState(false);
 
   // Already signed in, or just did: go where they were heading.
-  if (auth.user) return <Navigate to={from ?? homePath(auth.user)} replace />;
+  if (auth.user) return <Navigate to={returnPath(from, auth.user)} replace />;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

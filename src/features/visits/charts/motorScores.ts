@@ -61,7 +61,8 @@ export function motorScoresChart(
       formatter: (params) => {
         const p = Array.isArray(params) ? params[0] : params;
         const [time, score] = ((p as { value?: unknown })?.value as [number, number]) ?? [0, 0];
-        return `<strong>${escapeHtml(formatDate(new Date(time), now))}</strong><br/>${escapeHtml((p as { seriesName?: string }).seriesName ?? '')}: <strong>${score}</strong>`;
+        // All of it escaped, numbers too: they come from the Backend.
+        return `<strong>${escapeHtml(formatDate(new Date(time), now))}</strong><br/>${escapeHtml((p as { seriesName?: string }).seriesName ?? '')}: <strong>${escapeHtml(String(score))}</strong>`;
       },
     },
     xAxis: {

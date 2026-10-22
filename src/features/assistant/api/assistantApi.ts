@@ -1,5 +1,5 @@
 import { proposedBackend, unwrap } from '@/api/client';
-import type { AssistantAnswer } from '../model/assistant';
+import { isSourceKind, type AssistantAnswer } from '../model/assistant';
 
 /*
  * The assistant endpoint, proposed to the Backend (openapi/proposed.json). The
@@ -15,6 +15,10 @@ export async function askAssistant(patientId: string, question: string): Promise
   );
   return {
     answer: data.answer,
-    sources: data.sources.map((s) => ({ kind: s.kind, label: s.label, visitId: s.visit_id })),
+    // Each source becomes a link to a page of the portal. A kind this version doesn't
+    // know has no page to link to, so it's left out rather than linking somewhere unknown.
+    sources: data.sources
+      .filter((s) => isSourceKind(s.kind))
+      .map((s) => ({ kind: s.kind, label: s.label, visitId: s.visit_id })),
   };
 }
