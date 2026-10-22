@@ -1,9 +1,19 @@
 version: 2
 updates:
   # Keeps the versions of the actions used in .github/workflows up to date.
-  # Add the language ecosystem (pip, pub, npm) once the stack is chosen.
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev
     schedule:
       interval: weekly
+
+  # Keeps the app's npm packages up to date. Minor and patch updates come as one
+  # weekly PR; major versions come one by one, since they can break things.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

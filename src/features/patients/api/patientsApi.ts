@@ -1,0 +1,96 @@
+import { backend, unwrap } from '@/api/client';
+import type { EnrollmentCode, NewPatient } from '../model/enrollment';
+import type { Medicine, MedicineInput } from '../model/medicine';
+import type { EnrollmentStatus, PatientDetail, PatientPage } from '../model/patient';
+import {
+  toCreatePatientRequest,
+  toEnrollmentCode,
+  toMedicine,
+  toPatientDetail,
+  toPatientSummary,
+  toPrescriptionUpdate,
+  type PatientSummaryResponse,
+} from './mappers';
+
+/*
+ * The Backend's staff endpoints for patients. The only code that knows these paths.
+ * Errors arrive as ApiError (with the Backend's message), network failures as NetworkError.
+ */
+
+export interface PatientListQuery {
+  status?: EnrollmentStatus;
+  /** Part of a patient's name. */
+  search?: string;
+  /** The Backend allows 1 to 100. */
+  limit?: number;
+  offset?: number;
+}
+
+/** The largest page the Backend allows. Enough for a clinic's whole patient list. */
+export const MAX_PAGE_SIZE = 100;
+
+/** GET /v1/staff/patients */
+export async function listPatients(
+  query: PatientListQuery = {},
+  signal?: AbortSignal,
+): Promise<PatientPage> {
+  const search = query.search?.trim();
+  const data = await unwrap(
+    backend.GET('/v1/staff/patients', {
+      params: {
+        query: {
+          status: query.status,
+          search: search || undefined,
+          limit: query.limit ?? MAX_PAGE_SIZE,
+          offset: query.offset,
+        },
+      },
+      signal,
+    }),
+  );
+
+  return {
+    total: data.total,
+    // The proposed fields aren't in the contract yet, so the response is read as including them.
+    patients: (data.patients as PatientSummaryResponse[]).map(toPatientSummary),
+  };
+}
+
+/** GET /v1/staff/patients/{id}. A 404 ApiError if there's no such patient. */
+export async function getPatient(patientId: string, signal?: AbortSignal): Promise<PatientDetail> {
+  const data = await unwrap(
+    backend.GET('/v1/staff/patients/{patient_id}', {
+      params: { path: { patient_id: patientId } },
+      signal,
+    }),
+  );
+  return toPatientDetail(data);
+}
+
+/**
+ * POST /v1/staff/patients. Registers a patient at discharge and returns their
+ * one-time code. The code is in this response only, so show it right away.
+ */
+export async function registerPatient(patient: NewPatient): Promise<EnrollmentCode> {
+  const data = await unwrap(
+    backend.POST('/v1/staff/patients', { body: toCreatePatientRequest(patient) }),
+  );
+  return toEnrollmentCode(data);
+}
+
+/**
+ * PUT /v1/staff/patients/{id}/prescription. Replaces the patient's medicines with
+ * this list (an empty list stops them all). The Backend keeps the old ones as history.
+ */
+export async function replacePrescription(
+  patientId: string,
+  medicines: readonly MedicineInput[],
+): Promise<Medicine[]> {
+  const data = await unwrap(
+    backend.PUT('/v1/staff/patients/{patient_id}/prescription', {
+      params: { path: { patient_id: patientId } },
+      body: toPrescriptionUpdate(medicines),
+    }),
+  );
+  return data.map(toMedicine);
+}

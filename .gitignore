@@ -36,6 +36,15 @@ service-account*.json
 !/tests/fixtures/**
 !/test/fixtures/**
 
+# JavaScript dependencies, build output and test reports
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.local
+*.log
+
 # OS and editors
 .DS_Store
 Thumbs.db

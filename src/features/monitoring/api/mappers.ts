@@ -1,0 +1,93 @@
+import type { ProposedSchemas } from '@/api/schemas';
+import type {
+  DoseResponse,
+  DoseResponsePoint,
+  MonitoringDay,
+  MonitoringSummary,
+  MonitoringTrend,
+} from '../model/monitoring';
+
+/*
+ * Backend shapes (snake_case, ISO strings) to the portal's own types. The only
+ * code that knows both. These endpoints are proposed (openapi/proposed.json).
+ */
+
+const toDate = (iso: string) => new Date(iso);
+const toDateOrNull = (iso: string | null) => (iso === null ? null : new Date(iso));
+
+export function toMonitoringSummary(
+  summary: ProposedSchemas['MonitoringSummary'],
+): MonitoringSummary {
+  return {
+    periodDays: summary.period_days,
+    offHoursPerDay: summary.off_hours_per_day,
+    offHoursBaseline: summary.off_hours_baseline,
+    dyskinesiaHoursPerDay: summary.dyskinesia_hours_per_day,
+    doseAdherence: summary.dose_adherence,
+    wearTime: summary.wear_time,
+    watchWrist: summary.watch_wrist,
+    lastSyncedAt: toDateOrNull(summary.last_synced_at),
+    timezone: summary.timezone,
+    firstDay: summary.first_day,
+    lastDay: summary.last_day,
+  };
+}
+
+export function toMonitoringDay(day: ProposedSchemas['MonitoringDay']): MonitoringDay {
+  return {
+    day: day.day,
+    timezone: day.timezone,
+    intervalMinutes: day.interval_minutes,
+    offThreshold: day.off_threshold,
+    symptoms: day.symptoms.map((interval) => ({
+      start: toDate(interval.start),
+      tremor: interval.tremor,
+      tremorLow: interval.tremor_low,
+      tremorHigh: interval.tremor_high,
+      dyskinesia: interval.dyskinesia,
+    })),
+    doses: day.doses.map((dose) => ({
+      medicineName: dose.medicine_name,
+      scheduledFor: dose.scheduled_for,
+      takenAt: toDateOrNull(dose.taken_at),
+    })),
+    checkIns: day.check_ins.map((checkIn) => ({
+      requestedAt: toDate(checkIn.requested_at),
+      answeredAt: toDateOrNull(checkIn.answered_at),
+    })),
+    complete: day.complete,
+  };
+}
+
+export function toMonitoringTrend(trend: ProposedSchemas['MonitoringTrend']): MonitoringTrend {
+  return {
+    timezone: trend.timezone,
+    offHoursBaseline: trend.off_hours_baseline,
+    days: trend.days.map((day) => ({
+      day: day.day,
+      offHours: day.off_hours,
+      dyskinesiaHours: day.dyskinesia_hours,
+      wearTime: day.wear_time,
+    })),
+  };
+}
+
+function toDoseResponsePoint(point: ProposedSchemas['DoseResponsePoint']): DoseResponsePoint {
+  return {
+    minutes: point.minutes,
+    tremor: point.tremor,
+    tremorLow: point.tremor_low,
+    tremorHigh: point.tremor_high,
+  };
+}
+
+export function toDoseResponse(response: ProposedSchemas['DoseResponse']): DoseResponse {
+  return {
+    medicineName: response.medicine_name,
+    periodDays: response.period_days,
+    dosesCounted: response.doses_counted,
+    offThreshold: response.off_threshold,
+    points: response.points.map(toDoseResponsePoint),
+    baselinePoints: response.baseline_points?.map(toDoseResponsePoint) ?? null,
+  };
+}
