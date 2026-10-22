@@ -1,11 +1,26 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakePatientsDb } from '@/features/patients/mocks/fakeDb';
+import { fakeVisitsDb } from '@/features/visits/mocks/fakeVisits';
 import { fakeAudit } from '@/mocks/fakeAudit';
 import { renderRoute } from '@/test/render';
 
 const MARIA = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01';
 const DANIEL = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e02';
+
+// The answers name dates ("19 Oct"), and the fake data is dated from now: fix the clock,
+// then seed the data from it.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-21T15:00:00Z'));
+  fakePatientsDb.reset();
+  fakeVisitsDb.reset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /** Opens the pane from the top bar. In tests the screen is narrow, so it slides over. */
 async function openAssistant(user: ReturnType<typeof userEvent.setup>) {

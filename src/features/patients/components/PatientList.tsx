@@ -49,7 +49,7 @@ export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col overflow-hidden rounded-xl border bg-card md:max-h-[calc(100svh-6.5rem)]"
+      className="flex flex-col overflow-hidden rounded-xl border bg-card md:h-[calc(100svh-6.5rem)]"
     >
       <div className="space-y-3 border-b p-3">
         <div className="flex items-center justify-between gap-2">
@@ -92,7 +92,9 @@ export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      {/* The panel is the height of the window beside a patient, however few are listed;
+          the list scrolls inside it. */}
+      <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto">
         {!isFiltered && pinned}
         {isPending && <PatientListSkeleton />}
 
