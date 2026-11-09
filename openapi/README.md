@@ -2,7 +2,7 @@
 
 `backend.json` is a snapshot of the Backend's OpenAPI spec. The portal's API types in `src/api/generated/backend.ts` are generated from it, so a Backend change shows up as type errors in exactly the places that need updating.
 
-**Source:** Backend branch `dhruv`, commit `903c500`, exported 2026-10-21. That branch isn't merged into Backend `dev` yet, so expect changes.
+**Source:** Backend branch `dev`, commit `8a5466c`, exported 2026-11-09.
 
 ## Update the contract
 
