@@ -1,3 +1,4 @@
+import { config } from '@/config';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   getDoseResponse,
@@ -26,6 +27,7 @@ export function useMonitoringSummary(patientId: string, enabled = true) {
     queryKey: monitoringKeys.summary(patientId),
     queryFn: ({ signal }) => getMonitoringSummary(patientId, signal),
     staleTime: MONITORING_STALE_MS,
+    refetchInterval: config.liveRefreshMs,
     enabled,
   });
 }
@@ -38,6 +40,7 @@ export function useMonitoringDay(patientId: string, day: string | null) {
     staleTime: MONITORING_STALE_MS,
     enabled: day !== null,
     placeholderData: keepPreviousData,
+    refetchInterval: config.liveRefreshMs,
   });
 }
 

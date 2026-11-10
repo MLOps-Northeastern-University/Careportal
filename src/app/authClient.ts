@@ -13,5 +13,10 @@ export async function createAuthClient(): Promise<AuthClient> {
     const { createFakeAuthClient } = await import('@/mocks/fakeAuthClient');
     return createFakeAuthClient({ persist: true });
   }
+  // A real Backend on this laptop with DEV_AUTH=true, before Firebase is set up.
+  if (import.meta.env.DEV && config.devAuth) {
+    const { createDevBackendAuthClient } = await import('@/features/auth/devBackendAuthClient');
+    return createDevBackendAuthClient();
+  }
   return createUnavailableAuthClient();
 }

@@ -25,6 +25,13 @@ function readStaffEmailDomains(): string[] {
     .filter(Boolean);
 }
 
+const DEFAULT_LIVE_REFRESH_MS = 60_000;
+
+function readLiveRefreshMs(): number {
+  const value = Number(import.meta.env.VITE_LIVE_REFRESH_MS);
+  return Number.isFinite(value) && value >= 2000 ? value : DEFAULT_LIVE_REFRESH_MS;
+}
+
 export const config = {
   /** The Backend's address, without a trailing slash. */
   apiBaseUrl: readApiBaseUrl(),
@@ -36,4 +43,14 @@ export const config = {
   useFakeApi: import.meta.env.DEV && import.meta.env.VITE_USE_FAKE_API !== 'false',
   /** Email domains staff may sign in with, lower case. */
   staffEmailDomains: readStaffEmailDomains(),
+  /**
+   * Development only, with a real Backend (VITE_USE_FAKE_API=false) that has DEV_AUTH=true:
+   * sign in with any hospital email instead of Firebase. Production builds never include it.
+   */
+  devAuth: import.meta.env.DEV && import.meta.env.VITE_DEV_AUTH === 'true',
+  /**
+   * How often screens showing live patient data (messages, monitoring) ask the Backend
+   * again, in milliseconds. VITE_LIVE_REFRESH_MS, at least 2 s; one minute by default.
+   */
+  liveRefreshMs: readLiveRefreshMs(),
 } as const;
