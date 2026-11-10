@@ -34,7 +34,7 @@ Staff roles are Firebase custom claims. A patient isn't a claim: an account beco
 | Patient | Uses **AndroidApp**, not Careportal. Sees and sends only their own data through `/v1/me/...`. Their enrollment, readings, doses, check-ins and messages are what the portal displays. | Built in the Backend and the app today |
 | Nurse | Patient list, patient views, register and edit patients, messages and check-in requests, start a visit and take the intake | Backend accepts the role today |
 | Doctor | Everything a nurse can, plus the motor exam, plan and referrals at a visit, signing visits, and changing the dose schedule | Backend accepts the role today. Doctor-only actions aren't enforced yet; the proposed visit endpoints refuse nurses. |
-| Admin | The admin area: staff accounts and roles, patient assignment, audit log, models, configuration | Not built. Today roles are set by `scripts/set_staff_role.py` in the Backend. |
+| Admin | The admin area: staff accounts and roles, patient assignment, audit log, models, configuration | The screens are built against the fake API (staff, audit log, models, settings; not patient assignment). They wait for the Backend's admin endpoints (`openapi/PROPOSED.md`, item 7); until then roles are set by `scripts/set_staff_role.py` in the Backend. |
 
 **Separation of duties:** an admin manages accounts, configuration and models, but sees no patient clinical data unless they also hold a clinician role.
 
@@ -269,6 +269,7 @@ features/patients/
 | Things that grow (flag kinds, filters, nav items) are **registries**: a list or object with one entry per item. | Adding one means adding an entry, not editing `if` statements across components. |
 | Unknown values from the Backend get a safe fallback (e.g. an unknown flag kind shows as "Needs review"). | The Backend can add things before the portal supports them, without breaking it. |
 | Fields the Backend doesn't send yet are **optional**, live in `Proposed…Fields` types, and are listed in `openapi/PROPOSED.md`. | The same code works against the fake API and today's real Backend. |
+| A proposed endpoint the Backend hasn't built (FastAPI's own 404 "Not Found", or a 405) becomes a `NotAvailableError`, and `ErrorState` shows "Not available yet" with nothing to retry. Only `proposedBackend` does this; a built endpoint's 404 stays an error. | Against today's Backend, unbuilt parts look unfinished, not broken, and switch on by themselves once built. |
 | Fixtures are typed with the Backend's generated types, and handlers copy the real endpoint's behaviour, including its validation errors (same wording as FastAPI). | The fake API can't quietly drift from the real one. |
 | The fake API keeps its data in an in-memory store (`mocks/fakeDb.ts`), so writes show up in later reads. Tests reset it after each test; a page reload resets it in development. | Forms and the screens that read their results can be built and tested end to end. |
 | After a write, mutation hooks update or invalidate the affected queries (`patientKeys`). | Screens never show data older than the user's own change. |
@@ -394,6 +395,15 @@ _Update · 2026-10-21:_ Sign-in is built against an interface, with a fake behin
 - **The portal checks the hospital domain and the role at sign-in** too, so a personal address or an account without a role gets a clear message instead of a portal whose every call fails.
 - **Roles decide what's shown:** clinicians get the patient pages; admins only the admin area, and a plain explanation if they open a patient page. Routes are guarded, and the navigation shows only what the role can use.
 - **Idle sign-out** after 15 minutes (10 for admins) with a warning and countdown 2 minutes before. Signing out, for any reason, clears the data cache.
+
+_Update · 2026-11-10:_ The Firebase client is built (`src/features/auth/firebaseAuthClient.ts`, connected to the SDK in `firebase.ts`), and tested in a browser against the real Backend and the team's Firebase project:
+
+- **It's used when all four `VITE_FIREBASE_*` settings are set** and the fake API is off. With none set, sign-in says it isn't set up; with some set, the portal won't start, and names what's missing.
+- **The role comes from the token's `role` claim**, and only for the `password` sign-in method, as the Backend requires. A patient's Google or anonymous sign-in gets no role, so it goes no further than the Backend would let it.
+- **Session persistence:** Firebase keeps the sign-in in `sessionStorage` for that tab only. It survives a reload and ends when the tab closes.
+- **A token Firebase refuses for good** (account turned off, sessions revoked) ends the session and says so; **no network** only fails that call, without signing out.
+- **Every Firebase error has a plain message**, and a wrong email gets the same one as a wrong password, so accounts can't be probed. Setup problems are logged for whoever runs the portal, never with the password.
+- **Only `@firebase/app` and `@firebase/auth`**, pinned. The whole `firebase` package brings in Firestore's gRPC, which fails the production dependency audit, and the portal uses none of it. The SDK loads only when Firebase is set up.
 
 ### 5. API client
 
