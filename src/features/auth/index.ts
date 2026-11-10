@@ -1,5 +1,6 @@
 /**
- * Sign-in and who may see what. Code outside the feature imports from here only.
+ * Sign-in and who may see what. Code outside the feature imports from here only,
+ * except app/authClient.ts, which loads ./firebase on demand so the SDK isn't in every build.
  */
 export { AuthProvider } from './AuthProvider';
 export { connectAuthToApi } from './connectAuthToApi';

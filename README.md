@@ -6,7 +6,7 @@
 
 The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
 
-> **Status:** in development. Every screen works against the fake API with synthetic data, on desktop and on phones, in light and dark: sign-in with demo accounts; the patient list with who is due today; registration and the discharge sheet; the patient page (an overview first, then the monitoring charts, visits, notes and medicines); visits started by anyone on the care team and signed by a doctor; messages and the inbox; the care plan; the assistant pane; and the admin area (staff, audit log, models, settings). Every staff patient endpoint in the Backend (list, details, register, prescription) is connected and faked. Endpoints the Backend doesn't have yet are proposed in [openapi/PROPOSED.md](openapi/PROPOSED.md), with their definitions in `openapi/proposed.json`. Sign-in with Firebase needs the project's web settings.
+> **Status:** in development. Every screen works against the fake API with synthetic data, on desktop and on phones, in light and dark: sign-in with demo accounts; the patient list with who is due today; registration and the discharge sheet; the patient page (an overview first, then the monitoring charts, visits, notes and medicines); visits started by anyone on the care team and signed by a doctor; messages and the inbox; the care plan; the assistant pane; and the admin area (staff, audit log, models, settings). Every staff patient endpoint in the Backend (list, details, register, prescription) is connected and faked. Endpoints the Backend doesn't have yet are proposed in [openapi/PROPOSED.md](openapi/PROPOSED.md), with their definitions in `openapi/proposed.json`. Against a real Backend, staff sign in through Firebase once its web settings are set (see Configuration).
 
 ## What this repo does
 
@@ -56,7 +56,7 @@ A **dose ring**: a 24-hour dial with midnight at the top. The bold arc is the da
 
 The options we considered for each technical choice and why we picked the one we did: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Stack:** React and TypeScript, built with Vite. shadcn/ui components (on Radix) styled with Tailwind CSS, React Router for pages, TanStack Query for API data, Apache ECharts for charts. The fake API is Mock Service Worker. Tests use Vitest and Testing Library.
+**Stack:** React and TypeScript, built with Vite. shadcn/ui components (on Radix) styled with Tailwind CSS, React Router for pages, TanStack Query for API data, Apache ECharts for charts, and the Firebase web SDK for sign-in (only `@firebase/app` and `@firebase/auth`, not the whole `firebase` package, which brings in Firestore and its server-side dependencies). The fake API is Mock Service Worker. Tests use Vitest and Testing Library.
 
 UI components live in `src/components/ui/` and are our own code. To add one, run `npx shadcn@4.22.1 add <name>` (for example `table`), then format with `npm run format`.
 
@@ -102,6 +102,7 @@ Settings come from `VITE_*` environment variables, listed in [.env.example](.env
 | `VITE_API_BASE_URL` | `http://localhost:8000` in development | The Backend's address. Required for production builds. |
 | `VITE_USE_FAKE_API` | `true` in development | Answers API calls with the fake API in `src/mocks`, so no Backend is needed, and signs in with demo accounts: `nurse@`, `doctor@` or `admin@mednova-hospital.org`, password `mednova-demo` (`newstaff@` has no role yet and `former@` is turned off, to try those cases). Set to `false` to use a real Backend. Production builds never include the fake API. |
 | `VITE_STAFF_EMAIL_DOMAINS` | `mednova-hospital.org` | Email domains staff sign in with, separated by commas. Must match the Backend's `STAFF_EMAIL_DOMAINS`. |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | Not set | Staff sign-in through Firebase: the web app's settings from the Firebase console (Project settings, Your apps, Config). They aren't secret. Set all four or none: the portal won't start with some missing. With none, sign-in says it isn't set up. The fake API ignores them. |
 
 ## API client
 
@@ -150,6 +151,7 @@ Newest first. One row per milestone, not per small change.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
+| 2026-11-10 | Sam Selvaraj | Staff sign-in through Firebase: email and password, roles from the token, the session kept only while the tab is open, clear messages for every failure | — |
 | 2026-10-21 | Sam Selvaraj | Security and testing: tests of access by role, privacy and injection; coverage thresholds; a production build check; Playwright end-to-end and accessibility tests in CI | — |
 | 2026-10-21 | Sam Selvaraj | Assistant: a pane that answers questions about the open patient from their data, with sources | — |
 | 2026-10-21 | Sam Selvaraj | Visits and notes: the patient overview, who is due today, visits started by the care team and signed by a doctor, clinician notes | — |

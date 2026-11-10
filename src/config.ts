@@ -25,6 +25,44 @@ function readStaffEmailDomains(): string[] {
     .filter(Boolean);
 }
 
+/** The Firebase web app's settings, from the Firebase console. Not secret: they ship in the page. */
+export interface FirebaseSettings {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  appId: string;
+}
+
+/**
+ * Null when none are set: the portal then has no sign-in service and says so.
+ * Some set but not all is a mistake in the settings, so fail loudly rather than
+ * start a sign-in that can't work.
+ */
+function readFirebaseSettings(): FirebaseSettings | null {
+  // Each variable is read by its full name, so Vite can put the value in at build time.
+  const settings: FirebaseSettings = {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim() ?? '',
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() ?? '',
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim() ?? '',
+    appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim() ?? '',
+  };
+  const variables: Record<keyof FirebaseSettings, string> = {
+    apiKey: 'VITE_FIREBASE_API_KEY',
+    authDomain: 'VITE_FIREBASE_AUTH_DOMAIN',
+    projectId: 'VITE_FIREBASE_PROJECT_ID',
+    appId: 'VITE_FIREBASE_APP_ID',
+  };
+  const missing = (Object.keys(settings) as (keyof FirebaseSettings)[]).filter(
+    (key) => !settings[key],
+  );
+  if (missing.length === 4) return null;
+  if (missing.length > 0) {
+    const names = missing.map((key) => variables[key]).join(', ');
+    throw new Error(`Firebase sign-in is half set up: ${names} must be set too.`);
+  }
+  return settings;
+}
+
 export const config = {
   /** The Backend's address, without a trailing slash. */
   apiBaseUrl: readApiBaseUrl(),
@@ -36,4 +74,6 @@ export const config = {
   useFakeApi: import.meta.env.DEV && import.meta.env.VITE_USE_FAKE_API !== 'false',
   /** Email domains staff may sign in with, lower case. */
   staffEmailDomains: readStaffEmailDomains(),
+  /** Staff sign-in through Firebase. Null when this build has no sign-in service set up. */
+  firebase: readFirebaseSettings(),
 } as const;
