@@ -12,7 +12,6 @@ import {
   FieldSet,
 } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { userFacingMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { showErrorsAndFocus } from '@/lib/forms';
 import { useCarePlan, useReplaceCarePlan } from '../api/queries';
@@ -59,7 +58,7 @@ export function WatchAndAlertsSection({ patientId, now }: WatchAndAlertsSectionP
       ) : (
         <ErrorState
           title="Couldn't load the care plan"
-          message={userFacingMessage(error)}
+          error={error}
           onRetry={() => void refetch()}
         />
       )}
@@ -122,10 +121,7 @@ function CarePlanForm({ patientId, plan, now }: { patientId: string; plan: CareP
         </FieldSet>
 
         {replace.isError && (
-          <ErrorState
-            title="Couldn't save the care plan"
-            message={userFacingMessage(replace.error)}
-          />
+          <ErrorState title="Couldn't save the care plan" error={replace.error} />
         )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={replace.isPending}>

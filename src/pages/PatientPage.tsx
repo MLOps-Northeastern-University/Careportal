@@ -25,7 +25,6 @@ import {
 } from '@/features/visits';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useNow } from '@/hooks/use-now';
-import { userFacingMessage } from '@/lib/errors';
 
 /** 404 for an unknown patient, 422 for an address whose ID isn't a valid UUID. */
 function isUnknownPatient(error: unknown): boolean {
@@ -52,11 +51,7 @@ export function PatientPage() {
         }
       />
     ) : (
-      <ErrorState
-        title="Couldn't load this patient"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
+      <ErrorState title="Couldn't load this patient" error={error} onRetry={() => void refetch()} />
     );
   }
 

@@ -1,5 +1,6 @@
 import { ClipboardPenIcon, ClipboardPlusIcon } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
+import { isNotAvailable } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { useStartVisit, useVisits } from '../api/queries';
 import { isInProgress } from '../model/visit';
@@ -11,7 +12,7 @@ import { visitPath } from '../paths';
  */
 export function StartVisitButton({ patientId }: { patientId: string }) {
   const navigate = useNavigate();
-  const { data: visits } = useVisits(patientId);
+  const { data: visits, error } = useVisits(patientId);
   const start = useStartVisit(patientId);
   const current = visits?.find(isInProgress);
 
@@ -28,6 +29,7 @@ export function StartVisitButton({ patientId }: { patientId: string }) {
   return (
     <Button
       disabled={!visits || start.isPending}
+      title={isNotAvailable(error) ? "Visits aren't available yet" : undefined}
       onClick={() =>
         start.mutate(
           { visitedAt: new Date(), setting: 'clinic' },

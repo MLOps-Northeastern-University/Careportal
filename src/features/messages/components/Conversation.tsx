@@ -5,7 +5,6 @@ import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { userFacingMessage } from '@/lib/errors';
 import { formatClock, formatDate, formatDateTime, initialsOf } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useMarkRead, useRequestCheckIn, useSendMessage, useThread } from '../api/queries';
@@ -48,11 +47,7 @@ export function Conversation({ patientId, patientName, now }: ConversationProps)
   if (isPending) return <LoadingState label="Loading messages…" />;
   if (!thread) {
     return (
-      <ErrorState
-        title="Couldn't load messages"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
+      <ErrorState title="Couldn't load messages" error={error} onRetry={() => void refetch()} />
     );
   }
 
@@ -237,9 +232,7 @@ function Reply({ patientId, patientName, checkInWaiting, checkInError }: ReplyPr
           A check-in is waiting for {patientName}&apos;s answer.
         </p>
       )}
-      {failure && (
-        <ErrorState title="That didn't go through" message={userFacingMessage(failure)} />
-      )}
+      {failure && <ErrorState title="That didn't go through" error={failure} />}
       <label htmlFor={`${id}-text`} className="sr-only">
         Message to {patientName}
       </label>

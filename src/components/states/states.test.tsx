@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { ApiError, NotAvailableError } from '@/api/errors';
 import { renderWithProviders } from '../../test/render';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
@@ -55,6 +56,33 @@ describe('ErrorState', () => {
   it('hides the retry button when there is nothing to retry', () => {
     renderWithProviders(<ErrorState />);
 
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it("words the message from the error it's given", () => {
+    renderWithProviders(
+      <ErrorState
+        title="Couldn't load visits"
+        error={new ApiError(404, 'No patient with this ID.')}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No patient with this ID.');
+  });
+
+  it("shows a feature the Backend hasn't built as not available yet, with nothing to retry", () => {
+    const onRetry = vi.fn<() => void>();
+    renderWithProviders(
+      <ErrorState
+        title="Couldn't load visits"
+        error={new NotAvailableError(404)}
+        onRetry={onRetry}
+      />,
+    );
+
+    const panel = screen.getByRole('alert');
+    expect(panel).toHaveTextContent('Not available yet');
+    expect(panel).not.toHaveTextContent("Couldn't load visits");
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 });

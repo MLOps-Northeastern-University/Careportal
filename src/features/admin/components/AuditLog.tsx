@@ -15,7 +15,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { userFacingMessage } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useAudit } from '../api/queries';
@@ -100,7 +99,7 @@ export function AuditLog({ now }: { now: Date }) {
       ) : !data ? (
         <ErrorState
           title="Couldn't load the audit log"
-          message={userFacingMessage(error)}
+          error={error}
           onRetry={() => void refetch()}
         />
       ) : data.entries.length === 0 ? (

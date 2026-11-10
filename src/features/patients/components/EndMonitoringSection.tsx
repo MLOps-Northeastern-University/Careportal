@@ -13,7 +13,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
-import { userFacingMessage } from '@/lib/errors';
 import { useEndMonitoring } from '../api/queries';
 import { SectionCard } from './SectionCard';
 
@@ -91,9 +90,7 @@ export function EndMonitoringSection({
             </FieldDescription>
             <FieldError>{problem}</FieldError>
           </Field>
-          {end.isError && (
-            <ErrorState title="Couldn't end monitoring" message={userFacingMessage(end.error)} />
-          )}
+          {end.isError && <ErrorState title="Couldn't end monitoring" error={end.error} />}
           <AlertDialogFooter>
             <AlertDialogCancel>Keep monitoring</AlertDialogCancel>
             {/* A plain button, not the dialog's action: it stays open until the Backend agrees. */}

@@ -3,7 +3,6 @@ import { ErrorState } from '@/components/states/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { userFacingMessage } from '@/lib/errors';
 import { showErrorsAndFocus } from '@/lib/forms';
 import { useUpdatePatient } from '../api/queries';
 import {
@@ -103,12 +102,7 @@ export function DetailsSection({ patient, now }: DetailsSectionProps) {
             <FieldError>{errors.monitoringDays}</FieldError>
           </Field>
 
-          {update.isError && (
-            <ErrorState
-              title="Couldn't save the details"
-              message={userFacingMessage(update.error)}
-            />
-          )}
+          {update.isError && <ErrorState title="Couldn't save the details" error={update.error} />}
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={update.isPending}>
               {update.isPending ? 'Saving…' : 'Save details'}

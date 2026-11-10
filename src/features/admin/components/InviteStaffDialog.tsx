@@ -15,7 +15,6 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { StaffRole } from '@/features/auth';
-import { userFacingMessage } from '@/lib/errors';
 import { showErrorsAndFocus } from '@/lib/forms';
 import { useInviteStaff } from '../api/queries';
 import { checkInvite, ROLE_CHOICES, type InviteDraft, type InviteErrors } from '../model/admin';
@@ -117,9 +116,7 @@ function InviteForm({ onInvited }: { onInvited: (email: string) => void }) {
           </NativeSelect>
           <FieldError>{errors.role}</FieldError>
         </Field>
-        {invite.isError && (
-          <ErrorState title="Couldn't send the invite" message={userFacingMessage(invite.error)} />
-        )}
+        {invite.isError && <ErrorState title="Couldn't send the invite" error={invite.error} />}
         <DialogFooter>
           <Button type="submit" disabled={invite.isPending}>
             {invite.isPending ? 'Sending…' : 'Send invite'}

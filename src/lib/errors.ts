@@ -1,4 +1,4 @@
-import { ApiError, NetworkError } from '@/api/errors';
+import { ApiError, NetworkError, NotAvailableError } from '@/api/errors';
 
 /** A readable message for any thrown value. Only for developers; never shown to users in production. */
 export function describeError(error: unknown): string {
@@ -13,6 +13,7 @@ export function describeError(error: unknown): string {
  * else is a fault in the portal itself, so it says so rather than blame the connection.
  */
 export function userFacingMessage(error: unknown): string {
+  if (error instanceof NotAvailableError) return error.message;
   if (error instanceof ApiError) {
     return error.status >= 500
       ? 'The server had a problem. Please try again in a moment.'

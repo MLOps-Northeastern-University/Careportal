@@ -20,7 +20,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { userFacingMessage } from '@/lib/errors';
 import { showErrorsAndFocus } from '@/lib/forms';
 import { useReplacePrescription } from '../api/queries';
 import type { Medicine } from '../model/medicine';
@@ -136,9 +135,7 @@ function PrescriptionForm({ patientId, prescription, onSaved, onCancel }: Prescr
           </p>
         )}
 
-        {replace.isError && (
-          <ErrorState title="Couldn't save medicines" message={userFacingMessage(replace.error)} />
-        )}
+        {replace.isError && <ErrorState title="Couldn't save medicines" error={replace.error} />}
       </div>
 
       <SheetFooter className="flex-row justify-end border-t">

@@ -11,7 +11,6 @@ import {
 } from '@/features/patients';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useNow } from '@/hooks/use-now';
-import { userFacingMessage } from '@/lib/errors';
 
 /** Everything the care team can change about one patient's monitoring. */
 export function CarePlanPage() {
@@ -24,11 +23,7 @@ export function CarePlanPage() {
   if (isPending) return <Skeleton className="h-8 w-64" />;
   if (!patient) {
     return (
-      <ErrorState
-        title="Couldn't load this patient"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
+      <ErrorState title="Couldn't load this patient" error={error} onRetry={() => void refetch()} />
     );
   }
 

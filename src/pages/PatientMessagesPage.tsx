@@ -6,7 +6,6 @@ import { Conversation } from '@/features/messages';
 import { usePatient } from '@/features/patients';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useNow } from '@/hooks/use-now';
-import { userFacingMessage } from '@/lib/errors';
 
 /** The conversation with one patient, beside the patient list. */
 export function PatientMessagesPage() {
@@ -19,11 +18,7 @@ export function PatientMessagesPage() {
   if (isPending) return <Skeleton className="h-8 w-64" />;
   if (!patient) {
     return (
-      <ErrorState
-        title="Couldn't load this patient"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
+      <ErrorState title="Couldn't load this patient" error={error} onRetry={() => void refetch()} />
     );
   }
 
