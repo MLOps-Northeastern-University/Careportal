@@ -102,6 +102,28 @@ Settings come from `VITE_*` environment variables, listed in [.env.example](.env
 | `VITE_API_BASE_URL` | `http://localhost:8000` in development | The Backend's address. Required for production builds. |
 | `VITE_USE_FAKE_API` | `true` in development | Answers API calls with the fake API in `src/mocks`, so no Backend is needed, and signs in with demo accounts: `nurse@`, `doctor@` or `admin@mednova-hospital.org`, password `mednova-demo` (`newstaff@` has no role yet and `former@` is turned off, to try those cases). Set to `false` to use a real Backend. Production builds never include the fake API. |
 | `VITE_STAFF_EMAIL_DOMAINS` | `mednova-hospital.org` | Email domains staff sign in with, separated by commas. Must match the Backend's `STAFF_EMAIL_DOMAINS`. |
+| `VITE_DEV_AUTH` | `false` | Development only, with `VITE_USE_FAKE_API=false`: sign in to a real Backend on your laptop before Firebase is set up. Any hospital email works with any password, and calls carry `dev-staff:<email>`, which the Backend accepts with `DEV_AUTH=true`. The role comes from the email: `nurse.*` is a nurse, `admin.*` an admin, anyone else a doctor. Production builds never include it. |
+| `VITE_LIVE_REFRESH_MS` | `60000` | How often messages, the inbox, the monitoring summary and the day timeline ask the Backend again, in milliseconds (at least 2000). Set `5000` to watch a phone's data arrive. |
+
+### Against a real Backend on your laptop
+
+With the Backend running on port 8000 (`DEV_AUTH=true`, see its README, "Live: phone, Backend, and care portal together"):
+
+```bash
+VITE_USE_FAKE_API=false VITE_DEV_AUTH=true VITE_LIVE_REFRESH_MS=5000 npm run dev
+```
+
+Sign in as `dr.rivera@mednova-hospital.org` (any password). Register a patient, enter its code in the MedNova app (or stream as a phone with the Backend's `scripts/simulate_stream.py`), and the patient's messages, check-ins, doses, model output and wear time show within the refresh time. Messages sent here reach the app.
+
+| A message from the portal | In the app, without a pull |
+|---|---|
+| ![The message thread with Emulator Patient](docs/images/live-messages.jpg) | ![The app's Messages screen with the portal's messages](docs/images/live-phone-messages.jpg) |
+
+The day timeline filling in from a streamed phone: the model's tremor estimate each hour, doses, and check-ins:
+
+![The symptom timeline from the Backend](docs/images/live-day-timeline.jpg)
+
+Not on the Backend yet: dose response (its card says Not Found), visits, notes, the assistant, and the admin area still need the fake API.
 
 ## API client
 
@@ -150,6 +172,7 @@ Newest first. One row per milestone, not per small change.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
+| 2026-11-09 | Ayush Varma | Real Backend on a laptop: dev sign-in (`VITE_DEV_AUTH`) and a live refresh setting (`VITE_LIVE_REFRESH_MS`) for messages and monitoring, checked end to end with the Android app | — |
 | 2026-10-21 | Sam Selvaraj | Security and testing: tests of access by role, privacy and injection; coverage thresholds; a production build check; Playwright end-to-end and accessibility tests in CI | — |
 | 2026-10-21 | Sam Selvaraj | Assistant: a pane that answers questions about the open patient from their data, with sources | — |
 | 2026-10-21 | Sam Selvaraj | Visits and notes: the patient overview, who is due today, visits started by the care team and signed by a doctor, clinician notes | — |
