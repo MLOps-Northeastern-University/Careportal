@@ -130,6 +130,15 @@ export const fakePatientsDb = {
     );
   },
 
+  /** A new code for a patient yet to enroll, as POST .../enrollment-code (proposed) does. */
+  reissueCode(patientId: string, now = new Date()): { code: string; expiresAt: string } {
+    const expiresAt = new Date(now.getTime() + CODE_VALID_HOURS * 60 * 60 * 1000).toISOString();
+    patients = patients.map((patient) =>
+      patient.id === patientId ? { ...patient, code_expires_at: expiresAt } : patient,
+    );
+    return { code: newEnrollmentCode(), expiresAt };
+  },
+
   /** Back to the seed patients. */
   reset(): void {
     patients = createSeedPatients(new Date());

@@ -2447,7 +2447,10 @@
           "visit.started",
           "visit.signed",
           "visit.discarded",
-          "assistant.asked"
+          "assistant.asked",
+          "alert.reviewed",
+          "request.answered",
+          "enrollment.code_reissued"
         ]
       },
       "AuditEntry": {

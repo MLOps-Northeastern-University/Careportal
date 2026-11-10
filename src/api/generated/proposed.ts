@@ -813,7 +813,7 @@ export interface components {
             disabled?: boolean;
         };
         /** @enum {string} */
-        AuditAction: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked";
+        AuditAction: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "alert.reviewed" | "request.answered" | "enrollment.code_reissued";
         /** @description Read-only: nobody can change or delete an entry. Never holds patient names or clinical data, only IDs. */
         AuditEntry: {
             /** Format: uuid */

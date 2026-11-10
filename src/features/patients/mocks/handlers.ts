@@ -7,6 +7,7 @@ import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/vali
 import { carePlanHandlers } from './carePlanHandlers';
 import { fakeCarePlans } from './fakeCarePlans';
 import { fakePatientsDb, toDetail, toSummaryRow } from './fakeDb';
+import { followUpHandlers, resetFollowUpData } from './followUpHandlers';
 
 /*
  * The fake Backend's staff patient endpoints, behaving like app/routers/staff_portal.py
@@ -197,10 +198,12 @@ export const patientHandlers = [
   registerPatient,
   replacePrescription,
   ...carePlanHandlers,
+  ...followUpHandlers,
 ];
 
 /** Puts the fake patients and their care plans back as seeded. Tests call this after each test. */
 export const resetPatientData = () => {
   fakePatientsDb.reset();
   fakeCarePlans.reset();
+  resetFollowUpData();
 };
