@@ -31,6 +31,12 @@ describe('RegisterPatientPage', () => {
     expect(within(sheet).getByText('Bahadur Washington')).toBeInTheDocument();
     expect(within(sheet).getByText(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/)).toBeInTheDocument();
     expect(within(sheet).getByText(/Monitoring lasts 30 days/)).toBeInTheDocument();
+    // The app signs patients in with the code alone (AndroidApp CONTRACT_NOTES, D1)
+    expect(within(sheet).getByText(/You don't need an account or a password/)).toBeInTheDocument();
+    expect(within(sheet).queryByText(/create an account/i)).not.toBeInTheDocument();
+    expect(
+      within(sheet).getByText(/If you delete it, the code won't work again/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/The code is shown only once/)).toBeInTheDocument();
 
     const saved = fakePatientsDb.all().find((p) => p.full_name === 'Bahadur Washington');
