@@ -174,3 +174,41 @@ The portal stores totals and scores, never the scales' item wording, which belon
 - **Read-only.** It answers; it changes nothing. Drafting notes or replies would be a later, separate decision.
 - **Grounded, with sources.** Every claim comes from the patient's data, and the answer lists where, so a clinician can check before acting. When the data can't answer, it says so.
 - **Audited.** Each question adds an `assistant.asked` entry with who asked about whom. Never the question: it may hold anything.
+
+## 10. Alerts
+
+**Endpoints:** in [proposed.json](proposed.json). No screen uses them yet; an alerts view comes next.
+
+The Backend already creates alerts (its `alerts` table: today, a condition pack's safety rule set off by a check-in, such as `FALL_REPORTED`), but no staff endpoint shows them. A safety alert the care team can't see is the riskiest gap.
+
+| Endpoint | Does |
+|---|---|
+| `GET /v1/staff/alerts` | Alerts across all patients, open first, then newest, with the patient's name. Filters: `status` (`open` or `reviewed`), `patient_id`, `limit` (1 to 100, default 50). `open_count` counts every open alert whatever the filters, for a badge in the sidebar. |
+| `POST /v1/staff/alerts/{alert_id}/review` | Mark it reviewed, with an optional `note` (1 to 500 characters) on what was done. Returns the alert with `reviewed_by_name` and `reviewed_at`. 409 if already reviewed. |
+
+- **Names, not IDs.** The table keeps the reviewer's Firebase ID (`reviewed_by`); the answer gives their name, as the rest of the portal does.
+- **Any clinician** can see and review alerts. Admins can't: alerts are patient data.
+- **Audited.** Each review adds an `alert.reviewed` entry with who and when. Not the note, which may be clinical.
+
+## 11. Answering patients' requests
+
+**Endpoints:** in [proposed.json](proposed.json). No screen uses them yet.
+
+Patients ask for an appointment, an urgent appointment or a call back from the app (`POST /v1/me/requests`), but today only the Backend's laptop-only `/dev` page can answer them. These do the same for the care team, with sign-in.
+
+| Endpoint | Does |
+|---|---|
+| `GET /v1/staff/patients/{id}/requests` | The patient's requests, open first, then newest: type, reason, preferred times, status, the care team's note and any booked appointment. |
+| `POST /v1/staff/patients/{id}/requests/{request_id}/answer` | Answer with a `status`: `scheduled` (with `appointment_start`, and optionally `location`; the appointment lasts 30 minutes), `called_back` or `closed`, and an optional `note` (1 to 500 characters) the patient sees. The patient gets a message saying so, as `/dev` does today. 409 once a request is closed; 422 for `scheduled` without `appointment_start`. |
+
+`request_id` keeps the app's form, `req_<n>`.
+
+## 12. A new enrollment code
+
+**Endpoint:** in [proposed.json](proposed.json). No screen uses it yet; the patient page would offer it while the patient waits to enroll.
+
+| Endpoint | Does |
+|---|---|
+| `POST /v1/staff/patients/{id}/enrollment-code` | A new one-time code for a patient who hasn't enrolled yet, for a lost or expired sheet. Same form and lifetime as at registration (`CODE_VALID_HOURS`); the old code stops working at once. Returns `one_time_code` and `code_expires_at`, shown once, like at registration. 409 once the patient has enrolled or monitoring has ended. 201. |
+
+Today a lost code means registering the patient again, which leaves a duplicate record. Reinstalling the app also loses its anonymous sign-in (AndroidApp `docs/CONTRACT_NOTES.md`), so this is needed more often than it looks. Audited as `enrollment.code_reissued`, without the code.

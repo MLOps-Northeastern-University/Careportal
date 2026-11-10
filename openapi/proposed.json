@@ -1486,6 +1486,234 @@
           }
         }
       }
+    },
+    "/v1/staff/alerts": {
+      "get": {
+        "summary": "Alerts for the care team, open first, then newest",
+        "operationId": "listAlerts",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AlertStatus"
+            }
+          },
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alerts, open first, then newest. open_count counts every open alert, whatever the filters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertList"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/alerts/{alert_id}/review": {
+      "post": {
+        "summary": "Mark an alert reviewed",
+        "operationId": "reviewAlert",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AlertId"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reviewed, with who did it and when.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such alert.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already reviewed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/requests": {
+      "get": {
+        "summary": "The patient's requests from the app, open first, then newest",
+        "operationId": "listPatientRequests",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Requests, open first, then newest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRequestList"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/requests/{request_id}/answer": {
+      "post": {
+        "summary": "Answer a patient's request: book it, say they were called back, or close it",
+        "operationId": "answerPatientRequest",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answered. The patient gets a message saying so.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRequest"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such patient, or no such request for this patient.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request is already closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/staff/patients/{patient_id}/enrollment-code": {
+      "post": {
+        "summary": "Give a patient who has not enrolled yet a new one-time code",
+        "operationId": "newEnrollmentCode",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "A new code. The old one stops working at once.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewEnrollmentCode"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Only a patient waiting to enroll can get a new code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1508,6 +1736,25 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 90
+        }
+      },
+      "AlertId": {
+        "name": "alert_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "RequestId": {
+        "name": "request_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^req_[0-9]+$",
+          "examples": ["req_88"]
         }
       }
     },
@@ -3545,6 +3792,230 @@
           }
         },
         "required": ["answer", "sources"]
+      },
+      "AlertStatus": {
+        "type": "string",
+        "enum": ["open", "reviewed"]
+      },
+      "Alert": {
+        "type": "object",
+        "description": "Something the care team must act on. The Backend already creates these (its alerts table).",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patient_name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "safety_rule for now; later a risk tier that rose, or watch data that stopped.",
+            "examples": ["safety_rule"]
+          },
+          "rule_id": {
+            "type": ["string", "null"],
+            "description": "The condition pack's rule that fired.",
+            "examples": ["FALL_REPORTED"]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Written for the care team.",
+            "maxLength": 500
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AlertStatus"
+          },
+          "reviewed_by_name": {
+            "type": ["string", "null"],
+            "description": "Who reviewed it, by name, not Firebase ID."
+          },
+          "reviewed_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "review_note": {
+            "type": ["string", "null"],
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "patient_name",
+          "kind",
+          "rule_id",
+          "reason",
+          "created_at",
+          "status",
+          "reviewed_by_name",
+          "reviewed_at",
+          "review_note"
+        ]
+      },
+      "AlertList": {
+        "type": "object",
+        "properties": {
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            }
+          },
+          "open_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": ["alerts", "open_count"]
+      },
+      "AlertReview": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What was done, for the record. Optional."
+          }
+        }
+      },
+      "StaffRequestType": {
+        "type": "string",
+        "enum": ["appointment", "urgent_appointment", "call_back"]
+      },
+      "StaffRequestStatus": {
+        "type": "string",
+        "enum": ["open", "scheduled", "called_back", "closed"]
+      },
+      "StaffRequest": {
+        "type": "object",
+        "description": "A patient's request from the app, as the care team sees it (the Backend's patient_requests table).",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "examples": ["req_88"]
+          },
+          "type": {
+            "$ref": "#/components/schemas/StaffRequestType"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "preferred_times": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "As the patient wrote them."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StaffRequestStatus"
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "The care team's answer, which the patient sees.",
+            "maxLength": 500
+          },
+          "appointment": {
+            "type": ["object", "null"],
+            "properties": {
+              "appointment_id": {
+                "type": "string",
+                "examples": ["apt_32"]
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "location": {
+                "type": ["string", "null"]
+              }
+            },
+            "required": ["appointment_id", "start", "location"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "request_id",
+          "type",
+          "reason",
+          "preferred_times",
+          "status",
+          "note",
+          "appointment",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "StaffRequestList": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffRequest"
+            }
+          }
+        },
+        "required": ["requests"]
+      },
+      "RequestAnswer": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["scheduled", "called_back", "closed"]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Shown to the patient. Optional."
+          },
+          "appointment_start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Required when status is scheduled; the appointment lasts 30 minutes."
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["status"]
+      },
+      "NewEnrollmentCode": {
+        "type": "object",
+        "properties": {
+          "one_time_code": {
+            "type": "string",
+            "description": "Shown once, like at registration.",
+            "examples": ["K7QM-3XPA"]
+          },
+          "code_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["one_time_code", "code_expires_at"]
       }
     }
   }
