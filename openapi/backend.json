@@ -153,6 +153,65 @@
         "title": "AppointmentIn",
         "type": "object"
       },
+      "Availability": {
+        "properties": {
+          "closes": {
+            "title": "Closes",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "opens": {
+            "title": "Opens",
+            "type": "string"
+          },
+          "slot_minutes": {
+            "title": "Slot Minutes",
+            "type": "integer"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "with_whom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "With Whom"
+          }
+        },
+        "required": [
+          "day",
+          "with_whom",
+          "timezone",
+          "open",
+          "opens",
+          "closes",
+          "slot_minutes",
+          "slots"
+        ],
+        "title": "Availability",
+        "type": "object"
+      },
       "CarePlanResponse": {
         "properties": {
           "appointments": {
@@ -474,6 +533,22 @@
           "taken_at"
         ],
         "title": "DayDose",
+        "type": "object"
+      },
+      "DoctorList": {
+        "properties": {
+          "doctors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Doctors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "doctors"
+        ],
+        "title": "DoctorList",
         "type": "object"
       },
       "Dose": {
@@ -2391,6 +2466,53 @@
           "z"
         ],
         "title": "Sample",
+        "type": "object"
+      },
+      "Slot": {
+        "properties": {
+          "appointment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Id"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "free": {
+            "title": "Free",
+            "type": "boolean"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "free"
+        ],
+        "title": "Slot",
         "type": "object"
       },
       "StaffAppointment": {
@@ -4364,6 +4486,151 @@
           }
         ],
         "summary": "Schedule",
+        "tags": [
+          "Care portal: appointments"
+        ]
+      }
+    },
+    "/v1/staff/availability": {
+      "get": {
+        "description": "The day's slots in clinic hours, each free or taken (and by whom), for booking or moving an appointment\nof this length. Past slots today count as taken. Times are in the clinic's time zone.",
+        "operationId": "availability_v1_staff_availability_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empty: everyone's appointments count",
+            "in": "query",
+            "name": "with_whom",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empty: everyone's appointments count",
+              "title": "With Whom"
+            }
+          },
+          {
+            "description": "How long the appointment to book is",
+            "in": "query",
+            "name": "minutes",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "description": "How long the appointment to book is",
+              "maximum": 240,
+              "minimum": 10,
+              "title": "Minutes",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "An appointment being moved, which doesn't count",
+            "in": "query",
+            "name": "ignore",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "An appointment being moved, which doesn't count",
+              "title": "Ignore"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Availability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Availability",
+        "tags": [
+          "Care portal: appointments"
+        ]
+      }
+    },
+    "/v1/staff/doctors": {
+      "get": {
+        "description": "Who appointments can be with: every patient's doctor and everyone already booked with, and the signed-in\ndoctor. Until the Backend keeps a staff list, this is the best list there is.",
+        "operationId": "doctors_v1_staff_doctors_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Doctors",
         "tags": [
           "Care portal: appointments"
         ]

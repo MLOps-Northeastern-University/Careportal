@@ -2,7 +2,7 @@
 
 `backend.json` is a snapshot of the Backend's OpenAPI spec. The portal's API types in `src/api/generated/backend.ts` are generated from it, so a Backend change shows up as type errors in exactly the places that need updating.
 
-**Source:** Backend branch `sam`, commit `54e0239`, exported 2026-11-20 (adds appointments: the requests queue, answering requests, and booking, moving and cancelling appointments).
+**Source:** Backend branch `sam`, commit `b5c4b67`, exported 2026-11-20 (adds a day's free slots, the list of doctors, and the refusal to double-book someone).
 
 ## Update the contract
 

@@ -6,11 +6,13 @@ import { fakeClinic } from '@/mocks/fakeClinic';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
 import { fakePatientsDb } from '@/features/patients/mocks/fakeDb';
-import { fakeAppointments } from './fakeAppointments';
+import { clockIn, isWeekend, zonedTime } from '../model/clinicTime';
+import { CLINIC, fakeAppointments } from './fakeAppointments';
 
 /*
  * The fake Backend's appointment endpoints, behaving like app/routers/staff_appointments.py
- * on the Backend (Sam's branch, 54e0239): same paths, validation, errors and order.
+ * on the Backend (Sam's branch, b5c4b67): same paths, validation, errors and order, including
+ * the refusal to double-book someone and the day's free slots.
  */
 
 type StaffAppointment = BackendSchemas['StaffAppointment'];
@@ -118,6 +120,36 @@ function findPatient(patientId: string) {
   if (badId) return badId;
   const patient = fakePatientsDb.find(patientId);
   return patient ?? apiError(404, NOT_FOUND);
+}
+
+const samePerson = (a: string | null | undefined, b: string) =>
+  (a ?? '').trim().toLowerCase() === b.trim().toLowerCase();
+
+/** 409 when `withWhom` already has a confirmed appointment overlapping start to end. */
+function clash(withWhom: string | null, start: Date, end: Date, ignore?: string) {
+  if (!withWhom) return null;
+  const other = fakeAppointments
+    .appointments()
+    .find(
+      (a) =>
+        a.status === 'confirmed' &&
+        a.appointment_id !== ignore &&
+        samePerson(a.with_whom, withWhom) &&
+        new Date(a.start) < end &&
+        new Date(a.end) > start,
+    );
+  if (!other) return null;
+  const span = `${clockIn(new Date(other.start), CLINIC.zone)} to ${clockIn(new Date(other.end), CLINIC.zone)}`;
+  return apiError(
+    409,
+    `${withWhom} already has an appointment from ${span} with ${other.patient_name}.`,
+  );
+}
+
+/** The clash for a booking, made the way bookFor makes it. */
+function bookingClash(booking: Booking, staffName: string, ignore?: string) {
+  const end = new Date(booking.start.getTime() + booking.minutes * 60_000);
+  return clash(booking.withWhom ?? staffName, booking.start, end, ignore);
 }
 
 /** Booking needs a patient whose app can still show it. */
@@ -229,7 +261,10 @@ const answerRequest = http.post<{ patientId: string; requestId: string }>(
 
     let appointment: StaffAppointment | null = null;
     if (booking) {
-      const blocked = cannotBook(patient.status) ?? inThePast(booking.start);
+      const blocked =
+        cannotBook(patient.status) ??
+        inThePast(booking.start) ??
+        bookingClash(booking, staff.displayName);
       if (blocked) return blocked;
       appointment = bookFor(
         patient.id,
@@ -316,7 +351,10 @@ const newAppointment = http.post<{ patientId: string }>(
     const check = new IssueList();
     const booking = readBooking(await readJson(request), [], check);
     if (!booking) return validationFailed(check.issues);
-    const blocked = cannotBook(patient.status) ?? inThePast(booking.start);
+    const blocked =
+      cannotBook(patient.status) ??
+      inThePast(booking.start) ??
+      bookingClash(booking, staff.displayName);
     if (blocked) return blocked;
     const made = bookFor(patient.id, patient.full_name, booking, staff.displayName);
     fakeAppointments.putAppointment(made);
@@ -385,6 +423,13 @@ const changeAppointment = http.patch<{ patientId: string; appointmentId: string 
         location: place ?? fakeClinic.get().clinic_name,
       });
     }
+    const clashing = clash(
+      changed.with_whom,
+      new Date(changed.start),
+      new Date(changed.end),
+      changed.appointment_id,
+    );
+    if (clashing) return clashing;
     fakeAppointments.putAppointment(changed);
     return HttpResponse.json(changed);
   },
@@ -404,7 +449,87 @@ const cancelAppointment = http.post<{ patientId: string; appointmentId: string }
   },
 );
 
+const availability = http.get(apiUrl('/v1/staff/availability'), async ({ request }) => {
+  await fakeLatency();
+  const staff = requireClinician(request);
+  if (staff instanceof Response) return staff;
+  const query = new URL(request.url).searchParams;
+  const day = query.get('day') ?? '';
+  const check = new IssueList();
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day)) {
+    check.issues.push({
+      loc: ['query', 'day'],
+      msg: day ? 'Input should be a valid date' : 'Field required',
+      type: day ? 'date_from_datetime_parsing' : 'missing',
+    });
+  }
+  const minutes = query.has('minutes') ? Number(query.get('minutes')) : 30;
+  check.integer(minutes, ['query', 'minutes'], { min: 10, max: 240 });
+  if (check.issues.length > 0) return validationFailed(check.issues);
+  const withWhom = query.get('with_whom');
+  const ignore = query.get('ignore') ?? undefined;
+  const open = !isWeekend(day);
+  const slots: BackendSchemas['Slot'][] = [];
+  if (open) {
+    const close = zonedTime(day, CLINIC.closes, CLINIC.zone).getTime();
+    const taken = fakeAppointments
+      .appointments()
+      .filter(
+        (a) =>
+          a.status === 'confirmed' &&
+          a.appointment_id !== ignore &&
+          (!withWhom || samePerson(a.with_whom, withWhom)),
+      );
+    for (
+      let at = zonedTime(day, CLINIC.opens, CLINIC.zone).getTime();
+      at + minutes * 60_000 <= close;
+      at += CLINIC.slotMinutes * 60_000
+    ) {
+      const end = at + minutes * 60_000;
+      const other = taken.find(
+        (a) => new Date(a.start).getTime() < end && new Date(a.end).getTime() > at,
+      );
+      slots.push({
+        start: new Date(at).toISOString(),
+        end: new Date(end).toISOString(),
+        free: !other && at > Date.now(),
+        patient_name: other?.patient_name ?? null,
+        appointment_id: other?.appointment_id ?? null,
+      });
+    }
+  }
+  const body: BackendSchemas['Availability'] = {
+    day,
+    with_whom: withWhom,
+    timezone: CLINIC.zone,
+    open,
+    opens: CLINIC.opens,
+    closes: CLINIC.closes,
+    slot_minutes: CLINIC.slotMinutes,
+    slots,
+  };
+  return HttpResponse.json(body);
+});
+
+const doctors = http.get(apiUrl('/v1/staff/doctors'), async ({ request }) => {
+  await fakeLatency();
+  const staff = requireClinician(request);
+  if (staff instanceof Response) return staff;
+  const names = new Map<string, string>();
+  const keep = (name: string | null | undefined) => {
+    if (name?.trim()) names.set(name.trim().toLowerCase(), name.trim());
+  };
+  fakeAppointments.appointments().forEach((a) => keep(a.with_whom));
+  if (staff.role === 'doctor') keep(staff.displayName);
+  const list: BackendSchemas['DoctorList'] = {
+    doctors: [...names.values()].sort((a, b) => a.localeCompare(b)),
+  };
+  return HttpResponse.json(list);
+});
+
 export const appointmentHandlers = [
+  availability,
+  doctors,
   waitingRequests,
   patientRequests,
   answerRequest,

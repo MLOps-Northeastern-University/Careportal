@@ -17,12 +17,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Textarea } from '@/components/ui/textarea';
 import { formatDateTime, formatTimeAgo } from '@/lib/format';
 import { useAnswerRequest } from '../api/queries';
-import {
-  bookingDraft,
-  NOTE_MAX_LENGTH,
-  REQUEST_LABELS,
-  type AppointmentRequest,
-} from '../model/appointments';
+import { NOTE_MAX_LENGTH, REQUEST_LABELS, type AppointmentRequest } from '../model/appointments';
+import { firstName } from '../model/booking';
 import { BookingDialog } from './BookingDialog';
 
 interface RequestCardProps {
@@ -58,14 +54,14 @@ export function RequestCard({ request, now, showPatient = false }: RequestCardPr
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <ScheduleButton request={request} now={now} />
+        <ScheduleButton request={request} />
         <CloseButton request={request} />
       </div>
     </li>
   );
 }
 
-function ScheduleButton({ request, now }: { request: AppointmentRequest; now: Date }) {
+function ScheduleButton({ request }: { request: AppointmentRequest }) {
   const answer = useAnswerRequest(request.patientId, request.id);
   return (
     <BookingDialog
@@ -77,10 +73,13 @@ function ScheduleButton({ request, now }: { request: AppointmentRequest; now: Da
       }
       title={`Book ${request.patientName}`}
       description="They see it on the Care tab of the CareLoop app, with reminders the day before and two hours before."
-      submitLabel="Book it"
+      submitLabel={`Book it for ${firstName(request.patientName)}`}
       withNote
-      initial={() => bookingDraft({ preferred: request.preferredTimes }, now)}
-      save={(booking, note) => answer.mutateAsync({ status: 'scheduled', booking, note })}
+      patient={{ id: request.patientId, name: request.patientName }}
+      preferred={request.preferredTimes}
+      save={(_patientId, booking, note) =>
+        answer.mutateAsync({ status: 'scheduled', booking, note })
+      }
     />
   );
 }

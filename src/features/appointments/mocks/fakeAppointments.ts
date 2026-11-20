@@ -1,4 +1,5 @@
 import type { BackendSchemas } from '@/api/schemas';
+import { addDays, dayIn, DEFAULT_CLINIC_ZONE, isWeekend, zonedTime } from '../model/clinicTime';
 
 /*
  * The fake Backend's appointments and patients' requests, in memory. Seeded relative to
@@ -15,12 +16,21 @@ export const THOMAS = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e04';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+export const CLINIC = {
+  zone: DEFAULT_CLINIC_ZONE,
+  opens: '09:00',
+  closes: '17:00',
+  slotMinutes: 30,
+};
 
-/** Midnight `days` from today, plus `hour` hours, in the browser's time zone. */
-function at(now: Date, days: number, hour: number): Date {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-  d.setHours(hour, 0, 0, 0);
-  return d;
+/** The clinic's `n`th weekday after today, at `hour` o'clock on its clock. */
+function at(now: Date, n: number, hour: number): Date {
+  let day = dayIn(now, CLINIC.zone);
+  for (let left = n; left > 0;) {
+    day = addDays(day, 1);
+    if (!isWeekend(day)) left--;
+  }
+  return zonedTime(day, `${String(hour).padStart(2, '0')}:00`, CLINIC.zone);
 }
 
 function seed(now: Date) {
@@ -42,10 +52,10 @@ function seed(now: Date) {
       appointment_id: 'apt_2',
       patient_id: THOMAS,
       patient_name: 'Thomas Weber',
-      start: at(now, 3, 14).toISOString(),
-      end: new Date(at(now, 3, 14).getTime() + 30 * 60_000).toISOString(),
+      start: at(now, 2, 14).toISOString(),
+      end: new Date(at(now, 2, 14).getTime() + 30 * 60_000).toISOString(),
       type: 'video',
-      with_whom: 'Dr Elena Ruiz',
+      with_whom: 'Dr Samuel Park',
       location: null,
       video_url: 'https://meet.example.org/mednova-weber',
       status: 'confirmed',

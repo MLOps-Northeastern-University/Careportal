@@ -40,9 +40,7 @@ export function PatientAppointmentsSection({
             What they asked for in the CareLoop app, and what&apos;s booked.
           </p>
         </div>
-        {canBook && (
-          <NewAppointmentButton now={now} patient={{ id: patientId, name: patientName }} />
-        )}
+        {canBook && <NewAppointmentButton patient={{ id: patientId, name: patientName }} />}
       </div>
 
       {(requests.isPending || appointments.isPending) && <Skeleton className="h-20 w-full" />}

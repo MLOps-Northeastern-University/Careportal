@@ -498,6 +498,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Availability
+         * @description The day's slots in clinic hours, each free or taken (and by whom), for booking or moving an appointment
+         *     of this length. Past slots today count as taken. Times are in the clinic's time zone.
+         */
+        get: operations["availability_v1_staff_availability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/doctors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Doctors
+         * @description Who appointments can be with: every patient's doctor and everyone already booked with, and the signed-in
+         *     doctor. Until the Backend keeps a staff list, this is the best list there is.
+         */
+        get: operations["doctors_v1_staff_doctors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/inbox": {
         parameters: {
             query?: never;
@@ -870,6 +912,28 @@ export interface components {
             /** With Whom */
             with_whom?: string | null;
         };
+        /** Availability */
+        Availability: {
+            /** Closes */
+            closes: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Open */
+            open: boolean;
+            /** Opens */
+            opens: string;
+            /** Slot Minutes */
+            slot_minutes: number;
+            /** Slots */
+            slots: components["schemas"]["Slot"][];
+            /** Timezone */
+            timezone: string;
+            /** With Whom */
+            with_whom: string | null;
+        };
         /** CarePlanResponse */
         CarePlanResponse: {
             /**
@@ -1007,6 +1071,11 @@ export interface components {
             scheduled_for: string | null;
             /** Taken At */
             taken_at: string | null;
+        };
+        /** DoctorList */
+        DoctorList: {
+            /** Doctors */
+            doctors: string[];
         };
         /**
          * Dose
@@ -1777,6 +1846,25 @@ export interface components {
             y: number;
             /** Z */
             z: number;
+        };
+        /** Slot */
+        Slot: {
+            /** Appointment Id */
+            appointment_id?: string | null;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Free */
+            free: boolean;
+            /** Patient Name */
+            patient_name?: string | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
         };
         /** StaffAppointment */
         StaffAppointment: {
@@ -3188,6 +3276,105 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    availability_v1_staff_availability_get: {
+        parameters: {
+            query: {
+                day: string;
+                /** @description Empty: everyone's appointments count */
+                with_whom?: string | null;
+                /** @description How long the appointment to book is */
+                minutes?: number;
+                /** @description An appointment being moved, which doesn't count */
+                ignore?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Availability"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    doctors_v1_staff_doctors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

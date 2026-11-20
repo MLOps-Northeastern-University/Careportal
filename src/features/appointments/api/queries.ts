@@ -5,12 +5,15 @@ import {
   answerRequest,
   bookAppointment,
   cancelAppointment,
+  getAvailability,
+  listDoctors,
   listPatientAppointments,
   listPatientRequests,
   listSchedule,
   listWaitingRequests,
   moveAppointment,
   type Answer,
+  type AvailabilityQuery,
 } from './appointmentsApi';
 
 /** Every appointment query sits under appointmentKeys.all, so one change refreshes them all. */
@@ -21,6 +24,9 @@ export const appointmentKeys = {
     [...appointmentKeys.all, 'schedule', start, end] as const,
   patientRequests: (patientId: string) =>
     [...appointmentKeys.all, 'patient', patientId, 'requests'] as const,
+  availability: (q: AvailabilityQuery) =>
+    [...appointmentKeys.all, 'availability', q.day, q.withWhom, q.minutes, q.ignore ?? ''] as const,
+  doctors: () => [...appointmentKeys.all, 'doctors'] as const,
   patientAppointments: (patientId: string) =>
     [...appointmentKeys.all, 'patient', patientId, 'appointments'] as const,
 };
@@ -41,6 +47,29 @@ export function useSchedule(range: { start: Date; end: Date }) {
   });
 }
 
+/** A day's free and taken slots. Off until there is a day to look at. */
+export function useAvailability(query: AvailabilityQuery, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: appointmentKeys.availability(query),
+    queryFn: ({ signal }) => getAvailability(query, signal),
+    enabled,
+  });
+}
+
+export function useDoctors() {
+  return useQuery({
+    queryKey: appointmentKeys.doctors(),
+    queryFn: ({ signal }) => listDoctors(signal),
+  });
+}
+
+/** After a clash, the slots shown are out of date: fetch them again. */
+export function useRefreshAvailability() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({ queryKey: [...appointmentKeys.all, 'availability'] });
+}
+
 export function usePatientRequests(patientId: string) {
   return useQuery({
     queryKey: appointmentKeys.patientRequests(patientId),
@@ -48,10 +77,11 @@ export function usePatientRequests(patientId: string) {
   });
 }
 
-export function usePatientAppointments(patientId: string) {
+export function usePatientAppointments(patientId: string, { enabled = true } = {}) {
   return useQuery({
     queryKey: appointmentKeys.patientAppointments(patientId),
     queryFn: ({ signal }) => listPatientAppointments(patientId, signal),
+    enabled,
   });
 }
 

@@ -12,7 +12,7 @@ export function AppointmentsPage() {
       <PageHeader
         title="Appointments"
         description="Book what patients ask for in the CareLoop app, and manage what's booked."
-        actions={<NewAppointmentButton now={now} />}
+        actions={<NewAppointmentButton />}
       />
       <AppointmentsBoard now={now} />
     </div>

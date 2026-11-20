@@ -16,7 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatClock, formatDateTime } from '@/lib/format';
 import { useCancelAppointment, useMoveAppointment } from '../api/queries';
-import { bookingDraft, KIND_LABELS, type Appointment } from '../model/appointments';
+import { KIND_LABELS, type Appointment } from '../model/appointments';
 import { BookingDialog } from './BookingDialog';
 
 interface AppointmentItemProps {
@@ -94,9 +94,10 @@ function MoveButton({ appointment: a, now }: { appointment: Appointment; now: Da
       }
       title={`Move ${a.patientName}'s appointment`}
       description={`Now ${formatDateTime(a.start, now)}, ${KIND_LABELS[a.kind].toLowerCase()}. The app shows the new time and reminds them again.`}
-      submitLabel="Save"
-      initial={() => bookingDraft({ appointment: a }, now)}
-      save={(booking) => move.mutateAsync(booking)}
+      submitLabel="Move appointment"
+      appointment={a}
+      patient={{ id: a.patientId, name: a.patientName }}
+      save={(_patientId, booking) => move.mutateAsync(booking)}
     />
   );
 }

@@ -1,6 +1,6 @@
 import { backend, unwrap } from '@/api/client';
 import type { BackendSchemas } from '@/api/schemas';
-import type { Appointment, AppointmentRequest, Booking } from '../model/appointments';
+import type { Appointment, AppointmentRequest, Availability, Booking } from '../model/appointments';
 
 /*
  * The Backend's appointment endpoints (app/routers/staff_appointments.py). The only code
@@ -51,7 +51,62 @@ export function toAppointmentIn(b: Booking): BackendSchemas['AppointmentIn'] {
   };
 }
 
+export function toAvailability(a: BackendSchemas['Availability']): Availability {
+  return {
+    day: a.day,
+    withWhom: a.with_whom,
+    zone: a.timezone,
+    open: a.open,
+    opens: a.opens,
+    closes: a.closes,
+    slotMinutes: a.slot_minutes,
+    slots: a.slots.map((s) => ({
+      start: new Date(s.start),
+      end: new Date(s.end),
+      free: s.free,
+      patientName: s.patient_name ?? null,
+      appointmentId: s.appointment_id ?? null,
+    })),
+  };
+}
+
 const patientPath = (patientId: string) => ({ patient_id: patientId });
+
+export interface AvailabilityQuery {
+  day: string;
+  /** Whose appointments count. Empty: everyone's. */
+  withWhom: string;
+  minutes: number;
+  /** The appointment being moved, which doesn't count against itself. */
+  ignore?: string;
+}
+
+/** GET /v1/staff/availability: a day's slots in clinic hours, free or taken. */
+export async function getAvailability(
+  query: AvailabilityQuery,
+  signal?: AbortSignal,
+): Promise<Availability> {
+  const data = await unwrap(
+    backend.GET('/v1/staff/availability', {
+      params: {
+        query: {
+          day: query.day,
+          with_whom: query.withWhom || undefined,
+          minutes: query.minutes,
+          ignore: query.ignore,
+        },
+      },
+      signal,
+    }),
+  );
+  return toAvailability(data);
+}
+
+/** GET /v1/staff/doctors: who appointments can be with. */
+export async function listDoctors(signal?: AbortSignal): Promise<string[]> {
+  const data = await unwrap(backend.GET('/v1/staff/doctors', { signal }));
+  return data.doctors;
+}
 
 /** GET /v1/staff/appointment-requests: everyone waiting for a booking, urgent first. */
 export async function listWaitingRequests(signal?: AbortSignal): Promise<AppointmentRequest[]> {
