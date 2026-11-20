@@ -43,6 +43,22 @@ describe('RegisterPatientPage', () => {
     expect(saved).toMatchObject({ status: 'pending', created_by: 'fake-staff-nurse' });
   });
 
+  it('records the side and DBS when known, and leaves them not known otherwise', async () => {
+    const { user } = await openForm();
+    await fillIn(user);
+    const side = within(screen.getByRole('group', { name: "Side Parkinson's affects more" }));
+    const dbs = within(screen.getByRole('group', { name: 'Deep brain stimulation (DBS)' }));
+    expect(side.getByRole('radio', { name: 'Not known yet' })).toBeChecked();
+    expect(dbs.getByRole('radio', { name: 'Not known yet' })).toBeChecked();
+
+    await user.click(side.getByRole('radio', { name: 'Left' }));
+    await user.click(screen.getByRole('button', { name: 'Register and get code' }));
+    await screen.findByRole('article', { name: 'Discharge sheet' });
+
+    const saved = fakePatientsDb.all().find((p) => p.full_name === 'Bahadur Washington');
+    expect(saved).toMatchObject({ affected_side: 'left', dbs: null });
+  });
+
   it('opens the new patient from the sheet', async () => {
     const { user, router } = await openForm();
     await fillIn(user);

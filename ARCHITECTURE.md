@@ -52,7 +52,7 @@ Works against today's Backend once it accepts a Parkinson's condition.
 |---|---|---|
 | Sign in | Email and password through Firebase. Clear messages for a non-hospital email or a missing staff role. | Firebase Auth, then any staff call |
 | Patient list | Search, filter by pending / active / ended, page through results. Flags pending patients whose code expired. | `GET /v1/staff/patients` |
-| Register patient | Name, phone, monitoring days (1–90, default 30). Diagnosis details come in Phase 2. | `POST /v1/staff/patients` |
+| Register patient | Name, phone, monitoring days (1–90, default 30), and for Parkinson's the side it affects more and DBS, each "not known yet" until set. Other diagnosis details come in Phase 2. | `POST /v1/staff/patients` |
 | Discharge sheet | Shows the one-time enrollment code and its expiry once, large and printable | Returned by `POST /v1/staff/patients` |
 | Patient header | Name, status, monitoring window, whether push notifications are on | `GET /v1/staff/patients/{id}` |
 | Session safety | Idle sign-out, sign-out clears all patient data (see [Session rules](#session-rules)) | — |
@@ -72,7 +72,7 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Clinician notes | Phone calls and general notes from the care team; what happened at a visit is that visit's note. A draft is seen only by its author; a signed note can't be changed or deleted, only added to with an addendum. | `GET/POST /v1/staff/patients/{id}/notes`, `PATCH/DELETE .../notes/{note_id}`, `POST .../notes/{note_id}/addenda` |
 | Assistant | A pane on the right that answers questions about the open patient ("what changed since the last visit?") from their data, with a link to each source. Read-only. The model runs behind the Backend (see [decision 13](#13-assistant)); the conversation stays in memory and starts again for each patient. | `POST /v1/staff/patients/{id}/assistant/questions` |
 | Visit summary | A one-page summary for the next visit, built from the data above. Not built yet; the overview covers most of it for now (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
-| Edit patient and care plan | Correct contact details. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
+| Edit patient and care plan | Correct contact details, and record the side Parkinson's affects more and DBS once known. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
 | Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
 | End monitoring | Close the monitoring window early | `POST /v1/staff/patients/{id}/end-monitoring` |
 

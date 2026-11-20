@@ -449,6 +449,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inbox
+         * @description Every patient with messages, unread first, then the most recent.
+         */
+        get: operations["get_inbox_v1_staff_inbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/patients": {
         parameters: {
             query?: never;
@@ -487,6 +507,136 @@ export interface paths {
          * @description One patient's page in the dashboard.
          */
         get: operations["get_patient_v1_staff_patients__patient_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Patient
+         * @description Correct the patient's name or phone, change how long monitoring lasts, or set what the
+         *     care team knows later (for Parkinson's, the side it affects more and DBS).
+         *     Only the fields sent change. Returns the patient's page, as GET does.
+         */
+        patch: operations["update_patient_v1_staff_patients__patient_id__patch"];
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/check-in-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Check In
+         * @description Ask the patient for a check-in now. The app opens the check-in from the message.
+         */
+        post: operations["request_check_in_v1_staff_patients__patient_id__check_in_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Thread
+         * @description The conversation with one patient, oldest first.
+         */
+        get: operations["get_thread_v1_staff_patients__patient_id__messages_get"];
+        put?: never;
+        /**
+         * Send Message
+         * @description Send the patient a message. The phone gets it with GET /v1/me/messages on its next sync.
+         */
+        post: operations["send_message_v1_staff_patients__patient_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/messages/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Read
+         * @description Mark what the patient sent as read by the care team.
+         */
+        post: operations["mark_read_v1_staff_patients__patient_id__messages_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/monitoring/days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Day
+         * @description One day: the model's score for each hour, the doses, and the check-ins.
+         */
+        get: operations["monitoring_day_v1_staff_patients__patient_id__monitoring_days__day__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/monitoring/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Summary
+         * @description Averages over the last 14 days, and when the phone last sent anything.
+         */
+        get: operations["monitoring_summary_v1_staff_patients__patient_id__monitoring_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/monitoring/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Trend
+         * @description OFF hours and wear time for each of the last `days` days with data, oldest first.
+         */
+        get: operations["monitoring_trend_v1_staff_patients__patient_id__monitoring_trend_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -568,8 +718,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ConversationSummary */
+        ConversationSummary: {
+            last_message: components["schemas"]["ThreadMessage"];
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string;
+            /** Unread Count */
+            unread_count: number;
+        };
         /** CreatePatientRequest */
         CreatePatientRequest: {
+            /** Affected Side */
+            affected_side?: ("left" | "right") | null;
             /**
              * Age
              * @example 67
@@ -582,6 +747,8 @@ export interface components {
              *     ]
              */
             conditions: ("heart_failure" | "type_2_diabetes" | "hypertension" | "parkinsons")[];
+            /** Dbs */
+            dbs?: boolean | null;
             /**
              * Full Name
              * @example Bahadur Washington
@@ -621,6 +788,25 @@ export interface components {
              * Format: uuid
              */
             patient_id: string;
+        };
+        /** DayCheckIn */
+        DayCheckIn: {
+            /** Answered At */
+            answered_at: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+        };
+        /** DayDose */
+        DayDose: {
+            /** Medicine Name */
+            medicine_name: string;
+            /** Scheduled For */
+            scheduled_for: string | null;
+            /** Taken At */
+            taken_at: string | null;
         };
         /**
          * Dose
@@ -675,6 +861,11 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Inbox */
+        Inbox: {
+            /** Conversations */
+            conversations: components["schemas"]["ConversationSummary"][];
         };
         /** LabList */
         LabList: {
@@ -808,6 +999,27 @@ export interface components {
              */
             type: "nudge" | "review" | "request_update" | "appointment" | "lab_result" | "checkin_request";
         };
+        /** MessageThread */
+        MessageThread: {
+            /** Can Message */
+            can_message: boolean;
+            /** Messages */
+            messages: components["schemas"]["ThreadMessage"][];
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+        };
+        /** MessagesRead */
+        MessagesRead: {
+            /**
+             * Unread Count
+             * @default 0
+             * @constant
+             */
+            unread_count: 0;
+        };
         /**
          * ModelList
          * @description The models the phone should have, one per pack that has one.
@@ -836,11 +1048,74 @@ export interface components {
              */
             status: string;
         };
+        /** MonitoringDay */
+        MonitoringDay: {
+            /** Check Ins */
+            check_ins: components["schemas"]["DayCheckIn"][];
+            /** Complete */
+            complete: boolean;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Doses */
+            doses: components["schemas"]["DayDose"][];
+            /** Interval Minutes */
+            interval_minutes: number;
+            /** Off Threshold */
+            off_threshold: number;
+            /** Symptoms */
+            symptoms: components["schemas"]["SymptomInterval"][];
+            /** Timezone */
+            timezone: string;
+        };
+        /** MonitoringSummary */
+        MonitoringSummary: {
+            /** Dose Adherence */
+            dose_adherence: number | null;
+            /** Dyskinesia Hours Per Day */
+            dyskinesia_hours_per_day: number | null;
+            /** First Day */
+            first_day: string | null;
+            /** Last Day */
+            last_day: string | null;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Off Hours Baseline */
+            off_hours_baseline: number | null;
+            /** Off Hours Per Day */
+            off_hours_per_day: number | null;
+            /** Period Days */
+            period_days: number;
+            /** Timezone */
+            timezone: string;
+            /** Watch Wrist */
+            watch_wrist: ("left" | "right") | null;
+            /** Wear Time */
+            wear_time: number | null;
+        };
+        /** MonitoringTrend */
+        MonitoringTrend: {
+            /** Days */
+            days: components["schemas"]["TrendDay"][];
+            /** Off Hours Baseline */
+            off_hours_baseline: number | null;
+            /** Timezone */
+            timezone: string;
+        };
+        /** NewMessage */
+        NewMessage: {
+            /** Body */
+            body: string;
+        };
         /**
          * PatientDetail
          * @description Everything the dashboard shows on one patient's page.
          */
         PatientDetail: {
+            /** Affected Side */
+            affected_side?: ("left" | "right") | null;
             /** Age */
             age: number;
             /** Code Expired */
@@ -856,6 +1131,8 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            /** Dbs */
+            dbs?: boolean | null;
             /** Enrolled At */
             enrolled_at: string | null;
             /** Full Name */
@@ -1261,6 +1538,80 @@ export interface components {
              * @default patient_choice
              */
             reason: string;
+        };
+        /** SymptomInterval */
+        SymptomInterval: {
+            /** Dyskinesia */
+            dyskinesia: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Tremor */
+            tremor: number;
+            /** Tremor High */
+            tremor_high: number;
+            /** Tremor Low */
+            tremor_low: number;
+        };
+        /** ThreadMessage */
+        ThreadMessage: {
+            /** Answered At */
+            answered_at: string | null;
+            /** Body */
+            body: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "check_in_request";
+            /**
+             * Sender
+             * @enum {string}
+             */
+            sender: "patient" | "staff";
+            /** Sender Name */
+            sender_name: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+        };
+        /** TrendDay */
+        TrendDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Dyskinesia Hours */
+            dyskinesia_hours: number | null;
+            /** Off Hours */
+            off_hours: number | null;
+            /** Wear Time */
+            wear_time: number;
+        };
+        /**
+         * UpdatePatientRequest
+         * @description What the care team can change after creating a patient, with the same rules as creating one.
+         *     Fields left out stay as they are. A field this doesn't know is an error, not ignored, so a
+         *     change the Backend can't make is never reported as saved.
+         */
+        UpdatePatientRequest: {
+            /** Affected Side */
+            affected_side?: ("left" | "right") | null;
+            /** Dbs */
+            dbs?: boolean | null;
+            /** Full Name */
+            full_name?: string;
+            /** Monitoring Days */
+            monitoring_days?: number;
+            /** Phone */
+            phone?: string;
         };
         /**
          * UploadResult
@@ -2331,6 +2682,47 @@ export interface operations {
             };
         };
     };
+    get_inbox_v1_staff_inbox_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inbox"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_patients_v1_staff_patients_get: {
         parameters: {
             query?: {
@@ -2446,6 +2838,454 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientDetail"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_patient_v1_staff_patients__patient_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePatientRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientDetail"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Monitoring has ended, so its length can't change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_check_in_v1_staff_patients__patient_id__check_in_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadMessage"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not enrolled, monitoring has ended, or a check-in is waiting */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_thread_v1_staff_patients__patient_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageThread"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_message_v1_staff_patients__patient_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadMessage"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not enrolled, or monitoring has ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_read_v1_staff_patients__patient_id__messages_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagesRead"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_day_v1_staff_patients__patient_id__monitoring_days__day__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringDay"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_summary_v1_staff_patients__patient_id__monitoring_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringSummary"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_trend_v1_staff_patients__patient_id__monitoring_trend_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringTrend"];
                 };
             };
             /** @description Not signed in to Firebase */

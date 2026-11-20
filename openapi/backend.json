@@ -90,8 +90,51 @@
         "title": "CarePlanResponse",
         "type": "object"
       },
+      "ConversationSummary": {
+        "properties": {
+          "last_message": {
+            "$ref": "#/components/schemas/ThreadMessage"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "unread_count": {
+            "title": "Unread Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "patient_id",
+          "patient_name",
+          "unread_count",
+          "last_message"
+        ],
+        "title": "ConversationSummary",
+        "type": "object"
+      },
       "CreatePatientRequest": {
         "properties": {
+          "affected_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected Side"
+          },
           "age": {
             "examples": [
               67
@@ -120,6 +163,17 @@
             "minItems": 1,
             "title": "Conditions",
             "type": "array"
+          },
+          "dbs": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dbs"
           },
           "full_name": {
             "examples": [
@@ -203,6 +257,71 @@
           "monitoring_days"
         ],
         "title": "CreatePatientResponse",
+        "type": "object"
+      },
+      "DayCheckIn": {
+        "properties": {
+          "answered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_at",
+          "answered_at"
+        ],
+        "title": "DayCheckIn",
+        "type": "object"
+      },
+      "DayDose": {
+        "properties": {
+          "medicine_name": {
+            "title": "Medicine Name",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "taken_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken At"
+          }
+        },
+        "required": [
+          "medicine_name",
+          "scheduled_for",
+          "taken_at"
+        ],
+        "title": "DayDose",
         "type": "object"
       },
       "Dose": {
@@ -332,6 +451,22 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Inbox": {
+        "properties": {
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationSummary"
+            },
+            "title": "Conversations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conversations"
+        ],
+        "title": "Inbox",
         "type": "object"
       },
       "LabList": {
@@ -627,6 +762,45 @@
         "title": "MessageOut",
         "type": "object"
       },
+      "MessageThread": {
+        "properties": {
+          "can_message": {
+            "title": "Can Message",
+            "type": "boolean"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ThreadMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_id",
+          "can_message",
+          "messages"
+        ],
+        "title": "MessageThread",
+        "type": "object"
+      },
+      "MessagesRead": {
+        "properties": {
+          "unread_count": {
+            "const": 0,
+            "default": 0,
+            "title": "Unread Count",
+            "type": "integer"
+          }
+        },
+        "title": "MessagesRead",
+        "type": "object"
+      },
       "ModelList": {
         "description": "The models the phone should have, one per pack that has one.",
         "properties": {
@@ -718,9 +892,263 @@
         "title": "ModelStatusUpload",
         "type": "object"
       },
+      "MonitoringDay": {
+        "properties": {
+          "check_ins": {
+            "items": {
+              "$ref": "#/components/schemas/DayCheckIn"
+            },
+            "title": "Check Ins",
+            "type": "array"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "doses": {
+            "items": {
+              "$ref": "#/components/schemas/DayDose"
+            },
+            "title": "Doses",
+            "type": "array"
+          },
+          "interval_minutes": {
+            "title": "Interval Minutes",
+            "type": "integer"
+          },
+          "off_threshold": {
+            "title": "Off Threshold",
+            "type": "number"
+          },
+          "symptoms": {
+            "items": {
+              "$ref": "#/components/schemas/SymptomInterval"
+            },
+            "title": "Symptoms",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "timezone",
+          "interval_minutes",
+          "off_threshold",
+          "symptoms",
+          "doses",
+          "check_ins",
+          "complete"
+        ],
+        "title": "MonitoringDay",
+        "type": "object"
+      },
+      "MonitoringSummary": {
+        "properties": {
+          "dose_adherence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose Adherence"
+          },
+          "dyskinesia_hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dyskinesia Hours Per Day"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "off_hours_baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Hours Baseline"
+          },
+          "off_hours_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Hours Per Day"
+          },
+          "period_days": {
+            "title": "Period Days",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "watch_wrist": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Wrist"
+          },
+          "wear_time": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wear Time"
+          }
+        },
+        "required": [
+          "period_days",
+          "off_hours_per_day",
+          "off_hours_baseline",
+          "dyskinesia_hours_per_day",
+          "dose_adherence",
+          "wear_time",
+          "watch_wrist",
+          "last_synced_at",
+          "timezone",
+          "first_day",
+          "last_day"
+        ],
+        "title": "MonitoringSummary",
+        "type": "object"
+      },
+      "MonitoringTrend": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/TrendDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "off_hours_baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Hours Baseline"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "off_hours_baseline",
+          "days"
+        ],
+        "title": "MonitoringTrend",
+        "type": "object"
+      },
+      "NewMessage": {
+        "properties": {
+          "body": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "NewMessage",
+        "type": "object"
+      },
       "PatientDetail": {
         "description": "Everything the dashboard shows on one patient's page.",
         "properties": {
+          "affected_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected Side"
+          },
           "age": {
             "title": "Age",
             "type": "integer"
@@ -763,6 +1191,17 @@
               }
             ],
             "title": "Created By"
+          },
+          "dbs": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dbs"
           },
           "enrolled_at": {
             "anyOf": [
@@ -1691,6 +2130,203 @@
           }
         },
         "title": "StopSharingRequest",
+        "type": "object"
+      },
+      "SymptomInterval": {
+        "properties": {
+          "dyskinesia": {
+            "title": "Dyskinesia",
+            "type": "number"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "tremor": {
+            "title": "Tremor",
+            "type": "number"
+          },
+          "tremor_high": {
+            "title": "Tremor High",
+            "type": "number"
+          },
+          "tremor_low": {
+            "title": "Tremor Low",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "tremor",
+          "tremor_low",
+          "tremor_high",
+          "dyskinesia"
+        ],
+        "title": "SymptomInterval",
+        "type": "object"
+      },
+      "ThreadMessage": {
+        "properties": {
+          "answered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "check_in_request"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sender": {
+            "enum": [
+              "patient",
+              "staff"
+            ],
+            "title": "Sender",
+            "type": "string"
+          },
+          "sender_name": {
+            "title": "Sender Name",
+            "type": "string"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "title": "Sent At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sender",
+          "sender_name",
+          "kind",
+          "body",
+          "sent_at",
+          "answered_at"
+        ],
+        "title": "ThreadMessage",
+        "type": "object"
+      },
+      "TrendDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "dyskinesia_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dyskinesia Hours"
+          },
+          "off_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Hours"
+          },
+          "wear_time": {
+            "title": "Wear Time",
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "off_hours",
+          "dyskinesia_hours",
+          "wear_time"
+        ],
+        "title": "TrendDay",
+        "type": "object"
+      },
+      "UpdatePatientRequest": {
+        "additionalProperties": false,
+        "description": "What the care team can change after creating a patient, with the same rules as creating one.\nFields left out stay as they are. A field this doesn't know is an error, not ignored, so a\nchange the Backend can't make is never reported as saved.",
+        "properties": {
+          "affected_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected Side"
+          },
+          "dbs": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dbs"
+          },
+          "full_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "monitoring_days": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Monitoring Days",
+            "type": "integer"
+          },
+          "phone": {
+            "maxLength": 30,
+            "minLength": 7,
+            "pattern": "^[0-9+\\-() ]+$",
+            "title": "Phone",
+            "type": "string"
+          }
+        },
+        "title": "UpdatePatientRequest",
         "type": "object"
       },
       "UploadResult": {
@@ -2994,6 +3630,42 @@
         ]
       }
     },
+    "/v1/staff/inbox": {
+      "get": {
+        "description": "Every patient with messages, unread first, then the most recent.",
+        "operationId": "get_inbox_v1_staff_inbox_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Inbox",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
     "/v1/staff/patients": {
       "get": {
         "description": "The dashboard's patient list, newest first. Once risk scores exist,\nthis will sort by risk instead.",
@@ -3208,6 +3880,517 @@
           }
         ],
         "summary": "Get Patient",
+        "tags": [
+          "Care portal"
+        ]
+      },
+      "patch": {
+        "description": "Correct the patient's name or phone, change how long monitoring lasts, or set what the\ncare team knows later (for Parkinson's, the side it affects more and DBS).\nOnly the fields sent change. Returns the patient's page, as GET does.",
+        "operationId": "update_patient_v1_staff_patients__patient_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePatientRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Monitoring has ended, so its length can't change"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Patient",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/check-in-requests": {
+      "post": {
+        "description": "Ask the patient for a check-in now. The app opens the check-in from the message.",
+        "operationId": "request_check_in_v1_staff_patients__patient_id__check_in_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreadMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Not enrolled, monitoring has ended, or a check-in is waiting"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Check In",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/messages": {
+      "get": {
+        "description": "The conversation with one patient, oldest first.",
+        "operationId": "get_thread_v1_staff_patients__patient_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageThread"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Thread",
+        "tags": [
+          "Care portal"
+        ]
+      },
+      "post": {
+        "description": "Send the patient a message. The phone gets it with GET /v1/me/messages on its next sync.",
+        "operationId": "send_message_v1_staff_patients__patient_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThreadMessage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Not enrolled, or monitoring has ended"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Message",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/messages/read": {
+      "post": {
+        "description": "Mark what the patient sent as read by the care team.",
+        "operationId": "mark_read_v1_staff_patients__patient_id__messages_read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark Read",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/days/{day}": {
+      "get": {
+        "description": "One day: the model's score for each hour, the doses, and the check-ins.",
+        "operationId": "monitoring_day_v1_staff_patients__patient_id__monitoring_days__day__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Day",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/summary": {
+      "get": {
+        "description": "Averages over the last 14 days, and when the phone last sent anything.",
+        "operationId": "monitoring_summary_v1_staff_patients__patient_id__monitoring_summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Summary",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/trend": {
+      "get": {
+        "description": "OFF hours and wear time for each of the last `days` days with data, oldest first.",
+        "operationId": "monitoring_trend_v1_staff_patients__patient_id__monitoring_trend_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 28,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringTrend"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Trend",
         "tags": [
           "Care portal"
         ]

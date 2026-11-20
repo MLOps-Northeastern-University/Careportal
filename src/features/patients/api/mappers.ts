@@ -1,4 +1,5 @@
 import type { BackendSchemas } from '@/api/schemas';
+import type { PatientUpdate } from '../model/carePlan';
 import type { EnrollmentCode, NewPatient } from '../model/enrollment';
 import type { Medicine, MedicineInput } from '../model/medicine';
 import type { PatientDetail, PatientFlag, PatientSummary, Sex } from '../model/patient';
@@ -69,6 +70,8 @@ export function toPatientDetail(dto: BackendSchemas['PatientDetail']): PatientDe
     monitoringDays: dto.monitoring_days,
     monitoringEndsAt: toOptionalDate(dto.monitoring_ends_at),
     pushNotificationsOn: dto.push_notifications_on,
+    affectedSide: dto.affected_side ?? null,
+    dbs: dto.dbs ?? null,
     prescription: dto.prescription.map(toMedicine),
   };
 }
@@ -95,7 +98,22 @@ export function toCreatePatientRequest(
     sex: patient.sex,
     conditions: patient.conditions,
     monitoring_days: patient.monitoringDays,
+    affected_side: patient.affectedSide,
+    dbs: patient.dbs,
   };
+}
+
+/** Only the fields given: the Backend leaves the rest as they are. */
+export function toUpdatePatientRequest(
+  update: PatientUpdate,
+): BackendSchemas['UpdatePatientRequest'] {
+  const body: BackendSchemas['UpdatePatientRequest'] = {};
+  if (update.fullName !== undefined) body.full_name = update.fullName.trim();
+  if (update.phone !== undefined) body.phone = update.phone.trim();
+  if (update.monitoringDays !== undefined) body.monitoring_days = update.monitoringDays;
+  if (update.affectedSide !== undefined) body.affected_side = update.affectedSide;
+  if (update.dbs !== undefined) body.dbs = update.dbs;
+  return body;
 }
 
 export function toPrescriptionUpdate(

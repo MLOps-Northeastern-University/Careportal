@@ -1,4 +1,5 @@
 import type { Medicine } from './medicine';
+import type { Side } from './parkinsons';
 
 /**
  * The portal's own patient types. Screens use these, never the Backend's shapes,
@@ -53,6 +54,10 @@ export interface PatientDetail {
   /** Known once they've enrolled. */
   monitoringEndsAt: Date | null;
   pushNotificationsOn: boolean;
+  /** Parkinson's: the side it affects more. Null until the care team knows. */
+  affectedSide: Side | null;
+  /** Parkinson's: whether they have deep brain stimulation. Null until the care team knows. */
+  dbs: boolean | null;
   /** Current medicines, by name. */
   prescription: Medicine[];
 }

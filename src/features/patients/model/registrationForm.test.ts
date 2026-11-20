@@ -7,6 +7,8 @@ const filled: RegistrationDraft = {
   age: '67',
   sex: 'male',
   monitoringDays: '30',
+  affectedSide: 'unknown',
+  dbs: 'unknown',
 };
 
 describe('checkRegistration', () => {
@@ -20,7 +22,17 @@ describe('checkRegistration', () => {
         sex: 'male',
         conditions: ['parkinsons'],
         monitoringDays: 30,
+        affectedSide: null,
+        dbs: null,
       },
+    });
+  });
+
+  it('leaves the side and DBS not known unless chosen, since they are often learned later', () => {
+    expect(emptyRegistration()).toMatchObject({ affectedSide: 'unknown', dbs: 'unknown' });
+    expect(checkRegistration({ ...filled, affectedSide: 'left', dbs: 'no' })).toMatchObject({
+      ok: true,
+      patient: { affectedSide: 'left', dbs: false },
     });
   });
 

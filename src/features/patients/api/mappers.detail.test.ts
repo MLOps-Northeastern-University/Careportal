@@ -5,6 +5,7 @@ import {
   toEnrollmentCode,
   toPatientDetail,
   toPrescriptionUpdate,
+  toUpdatePatientRequest,
 } from './mappers';
 
 const detail: BackendSchemas['PatientDetail'] = {
@@ -23,6 +24,8 @@ const detail: BackendSchemas['PatientDetail'] = {
   monitoring_days: 30,
   monitoring_ends_at: '2026-10-29T09:12:00Z',
   push_notifications_on: true,
+  affected_side: 'right',
+  dbs: false,
   prescription: [{ id: 'med-1', name: 'Levodopa/Carbidopa', dose: '100/25 mg', times: ['07:00'] }],
 };
 
@@ -44,10 +47,17 @@ describe('toPatientDetail', () => {
       monitoringDays: 30,
       monitoringEndsAt: new Date('2026-10-29T09:12:00Z'),
       pushNotificationsOn: true,
+      affectedSide: 'right',
+      dbs: false,
       prescription: [
         { id: 'med-1', name: 'Levodopa/Carbidopa', dose: '100/25 mg', times: ['07:00'] },
       ],
     });
+  });
+
+  it('reads a side or DBS the Backend leaves out as not known', () => {
+    const { affected_side: _side, dbs: _dbs, ...older } = detail;
+    expect(toPatientDetail(older)).toMatchObject({ affectedSide: null, dbs: null });
   });
 });
 
@@ -81,6 +91,8 @@ describe('toCreatePatientRequest', () => {
         sex: 'female',
         conditions: ['parkinsons'],
         monitoringDays: 30,
+        affectedSide: 'left',
+        dbs: null,
       }),
     ).toEqual({
       full_name: 'Maria Alvarez',
@@ -89,6 +101,24 @@ describe('toCreatePatientRequest', () => {
       sex: 'female',
       conditions: ['parkinsons'],
       monitoring_days: 30,
+      affected_side: 'left',
+      dbs: null,
+    });
+  });
+});
+
+describe('toUpdatePatientRequest', () => {
+  it('sends only the fields given, so the Backend keeps the rest', () => {
+    expect(toUpdatePatientRequest({ phone: ' +1 555 0111 ', dbs: true })).toEqual({
+      phone: '+1 555 0111',
+      dbs: true,
+    });
+  });
+
+  it('sends null to clear a side or DBS back to not known', () => {
+    expect(toUpdatePatientRequest({ affectedSide: null, dbs: null })).toEqual({
+      affected_side: null,
+      dbs: null,
     });
   });
 });

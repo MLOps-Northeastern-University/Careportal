@@ -141,26 +141,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/staff/patients/{patient_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Correct a patient's details or change how long monitoring lasts
-         * @description Only the fields sent change. The Backend already has GET on this path; this adds PATCH. Recorded in the audit log.
-         */
-        patch: operations["updatePatient"];
-        trace?: never;
-    };
     "/v1/staff/patients/{patient_id}/care-plan": {
         parameters: {
             query?: never;
@@ -737,12 +717,6 @@ export interface components {
         MessagesRead: {
             /** @constant */
             unread_count: 0;
-        };
-        /** @description Same rules as CreatePatientRequest. monitoring_days can only change while monitoring has not ended, and not below the days already monitored. */
-        PatientUpdate: {
-            full_name?: string;
-            phone?: string;
-            monitoring_days?: number;
         };
         /** @description When the patient is flagged for review in the patient list. */
         AlertThresholds: {
@@ -1487,41 +1461,6 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             /** @description Not enrolled, monitoring has ended, or a check-in is already waiting for an answer. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorDetail"];
-                };
-            };
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    updatePatient: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: components["parameters"]["PatientId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PatientUpdate"];
-            };
-        };
-        responses: {
-            /** @description Saved. Read the patient again for the new details. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            404: components["responses"]["NotFound"];
-            /** @description Monitoring has ended, so its length can no longer change. */
             409: {
                 headers: {
                     [name: string]: unknown;

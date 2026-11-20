@@ -1,6 +1,14 @@
 import { formatHours, formatPercent } from '@/lib/format';
 import { MONITORING_DAYS_RANGE } from './enrollment';
 import { monitoringProgress } from './monitoringPeriod';
+import {
+  fromDbsChoice,
+  fromSideChoice,
+  toDbsChoice,
+  toSideChoice,
+  type DbsChoice,
+  type SideChoice,
+} from './parkinsons';
 import type { PatientDetail } from './patient';
 import { checkFullName, checkNumber, checkPhone, checkWholeNumber } from './patientFields';
 
@@ -28,8 +36,10 @@ export interface CarePlanUpdate {
   alertThresholds: AlertThresholds;
 }
 
-/** What staff can correct about a patient. Only what changed is sent. */
-export type PatientUpdate = Partial<Pick<PatientDetail, 'fullName' | 'phone' | 'monitoringDays'>>;
+/** What staff can correct or add about a patient. Only what changed is sent. */
+export type PatientUpdate = Partial<
+  Pick<PatientDetail, 'fullName' | 'phone' | 'monitoringDays' | 'affectedSide' | 'dbs'>
+>;
 
 /**
  * Each threshold: its label, unit and the Backend's range (AlertThresholds). A
@@ -83,17 +93,21 @@ export interface DetailsDraft {
   fullName: string;
   phone: string;
   monitoringDays: string;
+  affectedSide: SideChoice;
+  dbs: DbsChoice;
 }
 
 export type DetailsErrors = Partial<Record<keyof DetailsDraft, string>>;
 
 export function detailsDraft(
-  patient: Pick<PatientDetail, 'fullName' | 'phone' | 'monitoringDays'>,
+  patient: Pick<PatientDetail, 'fullName' | 'phone' | 'monitoringDays' | 'affectedSide' | 'dbs'>,
 ): DetailsDraft {
   return {
     fullName: patient.fullName,
     phone: patient.phone,
     monitoringDays: String(patient.monitoringDays),
+    affectedSide: toSideChoice(patient.affectedSide),
+    dbs: toDbsChoice(patient.dbs),
   };
 }
 
@@ -115,7 +129,14 @@ export function checkDetails(
   draft: DetailsDraft,
   patient: Pick<
     PatientDetail,
-    'fullName' | 'phone' | 'status' | 'enrolledAt' | 'monitoringDays' | 'monitoringEndsAt'
+    | 'fullName'
+    | 'phone'
+    | 'status'
+    | 'enrolledAt'
+    | 'monitoringDays'
+    | 'monitoringEndsAt'
+    | 'affectedSide'
+    | 'dbs'
   >,
   now: Date,
 ): { ok: true; update: PatientUpdate } | { ok: false; errors: DetailsErrors } {
@@ -142,6 +163,11 @@ export function checkDetails(
     if (!days.ok) errors.monitoringDays = days.error;
     else if (days.value !== patient.monitoringDays) update.monitoringDays = days.value;
   }
+
+  const affectedSide = fromSideChoice(draft.affectedSide);
+  if (affectedSide !== patient.affectedSide) update.affectedSide = affectedSide;
+  const dbs = fromDbsChoice(draft.dbs);
+  if (dbs !== patient.dbs) update.dbs = dbs;
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, update };
 }

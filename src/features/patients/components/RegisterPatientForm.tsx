@@ -24,6 +24,7 @@ import {
   type RegistrationDraft,
   type RegistrationErrors,
 } from '../model/registrationForm';
+import { ParkinsonsFields } from './ParkinsonsFields';
 import { RegistrationSteps } from './RegistrationSteps';
 
 /** Common monitoring lengths, one click each. Any other length can be typed. */
@@ -36,7 +37,8 @@ interface RegisterPatientFormProps {
 
 /**
  * Name, phone, age, sex and monitoring length: what the Backend needs to register
- * someone. Beside it, what happens after, so the nurse can tell the patient.
+ * someone, plus the side Parkinson's affects more and DBS if already known.
+ * Beside it, what happens after, so the nurse can tell the patient.
  */
 export function RegisterPatientForm({ onRegistered, onCancel }: RegisterPatientFormProps) {
   const [draft, setDraft] = useState<RegistrationDraft>(emptyRegistration);
@@ -146,6 +148,19 @@ export function RegisterPatientForm({ onRegistered, onCancel }: RegisterPatientF
               The only condition MedNova monitors for now.
             </p>
           </div>
+        </Section>
+
+        <Section
+          title="Parkinson's"
+          description="The symptom model uses both. If they aren't known yet, set them later on the patient's page."
+          divided
+        >
+          <ParkinsonsFields
+            idPrefix="register"
+            affectedSide={draft.affectedSide}
+            dbs={draft.dbs}
+            onChange={set}
+          />
         </Section>
 
         <Section

@@ -55,6 +55,20 @@ describe('Care plan: details', () => {
     expect(days).toHaveFocus();
   });
 
+  it('records DBS once known, keeping the side as it was', async () => {
+    const { user } = await openCarePlan(MARIA);
+    const dbs = within(screen.getByRole('group', { name: 'Deep brain stimulation (DBS)' }));
+    const side = within(screen.getByRole('group', { name: "Side Parkinson's affects more" }));
+    expect(side.getByRole('radio', { name: 'Right' })).toBeChecked();
+    expect(dbs.getByRole('radio', { name: 'No' })).toBeChecked();
+
+    await user.click(dbs.getByRole('radio', { name: 'Yes' }));
+    await user.click(section('Details').getByRole('button', { name: 'Save details' }));
+
+    expect(await section('Details').findByText('Details saved.')).toBeInTheDocument();
+    expect(fakePatientsDb.find(MARIA)).toMatchObject({ affected_side: 'right', dbs: true });
+  });
+
   it('says when nothing has changed', async () => {
     const { user } = await openCarePlan(MARIA);
     await user.click(section('Details').getByRole('button', { name: 'Save details' }));

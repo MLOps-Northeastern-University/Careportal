@@ -97,13 +97,12 @@ A message is `{ id, sender: "patient" | "staff", sender_name, kind: "text" | "ch
 
 Until the Backend can push, the portal checks for new messages every minute while the inbox or a conversation is open.
 
-## 6. Care plan, corrections and ending monitoring
+## 6. Care plan and ending monitoring
 
 **Endpoints:** in [proposed.json](proposed.json), faked in `src/features/patients/mocks/carePlanHandlers.ts`.
 
 | Endpoint | Does |
 |---|---|
-| `PATCH /v1/staff/patients/{id}` | Correct `full_name` or `phone`, or change `monitoring_days`, with the same rules as registering. Monitoring can't be shortened below the days already monitored (422), or changed once it has ended (409). 204. |
 | `GET /v1/staff/patients/{id}/care-plan` | The watch wrist and the alert thresholds, with who changed them last. The clinic's defaults (`uses_clinic_defaults: true`) until someone sets the patient's own. |
 | `PUT /v1/staff/patients/{id}/care-plan` | Replace both. |
 | `POST /v1/staff/patients/{id}/end-monitoring` | End now, with a `reason` (1 to 500 characters) for the record. Only while active (409 otherwise). 204. |

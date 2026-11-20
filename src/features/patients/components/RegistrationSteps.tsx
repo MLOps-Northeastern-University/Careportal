@@ -22,7 +22,7 @@ export function RegistrationSteps({ monitoringDays }: RegistrationStepsProps) {
   const steps = [
     {
       title: 'Register them here',
-      text: 'Name, phone, age and sex. Nothing else about them is stored yet.',
+      text: "Name, phone, age and sex, and the side Parkinson's affects more and DBS if known. Nothing else about them is stored yet.",
     },
     {
       title: 'Give them the code',

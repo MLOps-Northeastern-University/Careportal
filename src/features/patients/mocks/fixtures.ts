@@ -55,6 +55,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: null,
       enrolled_at: daysAgo(22, '09:12'),
       monitoring_days: 30,
+      affected_side: 'right',
+      dbs: false,
       push_notifications_on: true,
       prescription: [
         levodopa('a1000000-0000-4000-8000-000000000101', ['07:00', '11:00', '15:00', '19:00']),
@@ -74,6 +76,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: null,
       enrolled_at: daysAgo(26, '16:02'),
       monitoring_days: 30,
+      affected_side: 'left',
+      dbs: true,
       push_notifications_on: true,
       prescription: [
         {
@@ -105,6 +109,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: null,
       enrolled_at: daysAgo(29, '11:45'),
       monitoring_days: 45,
+      affected_side: 'right',
+      dbs: false,
       push_notifications_on: true,
       prescription: [
         levodopa('a1000000-0000-4000-8000-000000000301', ['08:00', '12:00', '16:00', '20:00']),
@@ -124,6 +130,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: null,
       enrolled_at: daysAgo(33, '17:20'),
       monitoring_days: 45,
+      affected_side: 'left',
+      dbs: false,
       push_notifications_on: false,
       prescription: [levodopa('a1000000-0000-4000-8000-000000000401', ['08:00', '13:00', '18:00'])],
       flag: { kind: 'low_wear_time', value: 0.54 },
@@ -141,6 +149,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: null,
       enrolled_at: daysAgo(36, '12:30'),
       monitoring_days: 60,
+      affected_side: 'right',
+      dbs: true,
       push_notifications_on: true,
       prescription: [
         levodopa('a1000000-0000-4000-8000-000000000501', ['08:00', '12:00', '16:00', '20:00']),
@@ -166,6 +176,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: null,
       enrolled_at: daysAgo(38, '10:05'),
       monitoring_days: 45,
+      affected_side: 'left',
+      dbs: false,
       push_notifications_on: true,
       prescription: [
         {
@@ -190,6 +202,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: hoursFromNow(48),
       enrolled_at: null,
       monitoring_days: 30,
+      affected_side: null,
+      dbs: null,
       push_notifications_on: false,
       prescription: [levodopa('a1000000-0000-4000-8000-000000000701', ['08:00', '12:00', '18:00'])],
       flag: null,
@@ -207,6 +221,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: hoursFromNow(-48),
       enrolled_at: null,
       monitoring_days: 30,
+      affected_side: null,
+      dbs: null,
       push_notifications_on: false,
       prescription: [],
       flag: null,
@@ -224,6 +240,8 @@ export function createSeedPatients(now: Date): FakePatient[] {
       code_expires_at: null,
       enrolled_at: daysAgo(80, '10:00'),
       monitoring_days: 30,
+      affected_side: 'left',
+      dbs: null,
       push_notifications_on: false,
       prescription: [],
       flag: null,

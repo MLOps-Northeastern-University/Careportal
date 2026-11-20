@@ -300,49 +300,6 @@
         }
       }
     },
-    "/v1/staff/patients/{patient_id}": {
-      "patch": {
-        "summary": "Correct a patient's details or change how long monitoring lasts",
-        "description": "Only the fields sent change. The Backend already has GET on this path; this adds PATCH. Recorded in the audit log.",
-        "operationId": "updatePatient",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/PatientId"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatientUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Saved. Read the patient again for the new details."
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "description": "Monitoring has ended, so its length can no longer change.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "$ref": "#/components/responses/ValidationFailed"
-          }
-        }
-      }
-    },
     "/v1/staff/patients/{patient_id}/care-plan": {
       "get": {
         "summary": "Watch wrist and alert thresholds for one patient",
@@ -2222,29 +2179,6 @@
           }
         },
         "required": ["unread_count"]
-      },
-      "PatientUpdate": {
-        "type": "object",
-        "description": "Same rules as CreatePatientRequest. monitoring_days can only change while monitoring has not ended, and not below the days already monitored.",
-        "properties": {
-          "full_name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "phone": {
-            "type": "string",
-            "minLength": 7,
-            "maxLength": 30,
-            "pattern": "^[0-9+\\-() ]+$"
-          },
-          "monitoring_days": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 90
-          }
-        },
-        "minProperties": 1
       },
       "AlertThresholds": {
         "type": "object",

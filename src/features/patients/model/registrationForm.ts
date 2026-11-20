@@ -1,4 +1,5 @@
 import { DEFAULT_MONITORING_DAYS, MONITORING_DAYS_RANGE, type NewPatient } from './enrollment';
+import { fromDbsChoice, fromSideChoice, type DbsChoice, type SideChoice } from './parkinsons';
 import type { Sex } from './patient';
 import {
   checkFullName,
@@ -23,6 +24,8 @@ export interface RegistrationDraft {
   age: string;
   sex: Sex | '';
   monitoringDays: string;
+  affectedSide: SideChoice;
+  dbs: DbsChoice;
 }
 
 export type RegistrationErrors = Partial<Record<keyof RegistrationDraft, string>>;
@@ -43,6 +46,8 @@ export function emptyRegistration(): RegistrationDraft {
     age: '',
     sex: '',
     monitoringDays: String(DEFAULT_MONITORING_DAYS),
+    affectedSide: 'unknown',
+    dbs: 'unknown',
   };
 }
 
@@ -72,6 +77,8 @@ export function checkRegistration(draft: RegistrationDraft): RegistrationCheck {
         sex: draft.sex,
         conditions: ['parkinsons'],
         monitoringDays: monitoringDays.value,
+        affectedSide: fromSideChoice(draft.affectedSide),
+        dbs: fromDbsChoice(draft.dbs),
       },
     };
   }
