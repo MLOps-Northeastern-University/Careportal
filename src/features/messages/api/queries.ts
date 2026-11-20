@@ -1,9 +1,11 @@
+import { config } from '@/config';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Conversation, Message, MessageThread } from '../model/messages';
 import { getInbox, getThread, markRead, requestCheckIn, sendMessage } from './messagesApi';
 
-// Until the Backend can push new messages, check for them every minute while a screen shows them.
-const POLL_MS = 60_000;
+// Until the Backend can push new messages, check for them while a screen shows them
+// (every minute unless VITE_LIVE_REFRESH_MS says otherwise).
+const POLL_MS = config.liveRefreshMs;
 
 export const messageKeys = {
   all: ['messages'] as const,
