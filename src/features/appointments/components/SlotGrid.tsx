@@ -1,9 +1,8 @@
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { shortName } from '../model/booking';
-import type { Availability } from '../model/appointments';
-import { formatClockIn, formatDay } from '../model/clinicTime';
+import type { Availability, Slot } from '../model/appointments';
+import { clockIn, formatClockIn, formatDay } from '../model/clinicTime';
 
 interface SlotGridProps {
   day: string;
@@ -15,7 +14,7 @@ interface SlotGridProps {
   value: string | null;
   onChange: (start: string) => void;
   zone: string;
-  /** Times the patient said they'd like, marked "Asked". */
+  /** Times the patient said they'd like, marked with a dot. */
   preferred?: readonly Date[];
   invalid?: boolean;
   describedBy?: string;
@@ -23,9 +22,13 @@ interface SlotGridProps {
 
 const SAME_MINUTE_MS = 60_000;
 
+/** "9:00" from "9:00 am": the group says which half of the day. */
+const shortClock = (date: Date, zone: string) => formatClockIn(date, zone).replace(/ [ap]m$/, '');
+
 /**
- * The day's times as buttons: free ones to choose, taken ones greyed with whose they are,
- * so the day reads at a glance. Past times today are greyed too.
+ * The day's times as small pills under Morning and Afternoon: free ones to choose, taken
+ * and past ones dimmed (whose appointment it is in the tooltip and to screen readers).
+ * One radiogroup, so it reads and keys as one choice.
  */
 export function SlotGrid({
   day,
@@ -40,14 +43,58 @@ export function SlotGrid({
   invalid,
   describedBy,
 }: SlotGridProps) {
-  if (isPending) return <Skeleton className="h-28 w-full" />;
+  if (isPending) return <Skeleton className="h-24 w-full" />;
   if (!availability) {
     return <ErrorState title="Couldn't load the day's times" error={error} onRetry={onRetry} />;
   }
   if (!availability.open) {
     return <p className="text-sm text-muted-foreground">The clinic books weekdays only.</p>;
   }
-  const anyFree = availability.slots.some((s) => s.free);
+  const morning = availability.slots.filter((s) => clockIn(s.start, zone) < '12:00');
+  const afternoon = availability.slots.filter((s) => clockIn(s.start, zone) >= '12:00');
+
+  const pill = (slot: Slot) => {
+    const start = slot.start.toISOString();
+    const chosen = value === start;
+    const asked = preferred.some(
+      (t) => Math.abs(t.getTime() - slot.start.getTime()) < SAME_MINUTE_MS,
+    );
+    const clock = formatClockIn(slot.start, zone);
+    const label = slot.free
+      ? `${clock}${asked ? ', they asked for this time' : ''}`
+      : `${clock}, ${slot.patientName ? `taken by ${slot.patientName}` : 'past'}`;
+    return (
+      <button
+        key={start}
+        type="button"
+        role="radio"
+        aria-checked={chosen}
+        aria-label={label}
+        title={slot.patientName ? `Taken: ${slot.patientName}` : undefined}
+        disabled={!slot.free}
+        onClick={() => onChange(start)}
+        className={cn(
+          'relative h-8 rounded-full border text-sm tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+          slot.free && !chosen && 'bg-card hover:border-primary hover:bg-primary/5',
+          chosen && 'border-primary bg-primary font-semibold text-primary-foreground',
+          !slot.free &&
+            'cursor-not-allowed border-transparent bg-muted/60 text-muted-foreground/60 line-through decoration-muted-foreground/40',
+        )}
+      >
+        {shortClock(slot.start, zone)}
+        {asked && slot.free && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'absolute top-0.5 right-1.5 size-1.5 rounded-full',
+              chosen ? 'bg-primary-foreground' : 'bg-warning',
+            )}
+          />
+        )}
+      </button>
+    );
+  };
+
   return (
     <div className="space-y-2">
       <div
@@ -56,48 +103,26 @@ export function SlotGrid({
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className="grid grid-cols-3 gap-2 focus-visible:outline-none sm:grid-cols-4"
+        className="space-y-2 focus-visible:outline-none"
       >
-        {availability.slots.map((slot) => {
-          const start = slot.start.toISOString();
-          const chosen = value === start;
-          const asked = preferred.some(
-            (t) => Math.abs(t.getTime() - slot.start.getTime()) < SAME_MINUTE_MS,
-          );
-          const clock = formatClockIn(slot.start, zone);
-          const whose = slot.patientName ? shortName(slot.patientName) : null;
-          const label = slot.free
-            ? `${clock}${asked ? ', they asked for this time' : ''}`
-            : `${clock}, ${whose ? `taken by ${slot.patientName}` : 'past'}`;
-          return (
-            <button
-              key={start}
-              type="button"
-              role="radio"
-              aria-checked={chosen}
-              aria-label={label}
-              disabled={!slot.free}
-              onClick={() => onChange(start)}
-              className={cn(
-                'flex min-h-12 flex-col items-center justify-center rounded-lg border px-2 py-1.5 text-sm tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                slot.free && !chosen && 'bg-card hover:border-primary hover:bg-primary/5',
-                chosen && 'border-primary bg-primary font-semibold text-primary-foreground',
-                !slot.free && 'cursor-not-allowed border-dashed bg-muted/40 text-muted-foreground',
-                asked && !chosen && slot.free && 'border-warning ring-1 ring-warning/40',
-              )}
-            >
-              <span>{clock}</span>
-              {whose && <span className="truncate text-[0.7rem] leading-tight">{whose}</span>}
-              {asked && slot.free && (
-                <span className={cn('text-[0.7rem] leading-tight', !chosen && 'text-warning')}>
-                  Asked
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {(
+          [
+            ['Morning', morning],
+            ['Afternoon', afternoon],
+          ] as const
+        ).map(
+          ([label, group]) =>
+            group.length > 0 && (
+              <div key={label} className="space-y-1">
+                <p aria-hidden="true" className="text-xs text-muted-foreground">
+                  {label}
+                </p>
+                <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-6">{group.map(pill)}</div>
+              </div>
+            ),
+        )}
       </div>
-      {!anyFree && (
+      {!availability.slots.some((s) => s.free) && (
         <p className="text-sm text-muted-foreground">
           No free times this day. Choose another day, or type another time.
         </p>

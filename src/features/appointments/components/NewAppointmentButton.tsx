@@ -20,7 +20,7 @@ export function NewAppointmentButton({ patient }: NewAppointmentButtonProps) {
         </Button>
       }
       title={patient ? `New appointment for ${patient.name}` : 'New appointment'}
-      description="It shows on the Care tab of their CareLoop app, with reminders the day before and two hours before."
+      description="It shows on their Care tab in CareLoop, with reminders."
       submitLabel="Book appointment"
       patient={patient}
       save={(patientId, booking) => book.mutateAsync({ patientId, booking })}

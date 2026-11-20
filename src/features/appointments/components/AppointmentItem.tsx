@@ -93,7 +93,7 @@ function MoveButton({ appointment: a, now }: { appointment: Appointment; now: Da
         </Button>
       }
       title={`Move ${a.patientName}'s appointment`}
-      description={`Now ${formatDateTime(a.start, now)}, ${KIND_LABELS[a.kind].toLowerCase()}. The app shows the new time and reminds them again.`}
+      description={`Now ${formatDateTime(a.start, now)}, ${KIND_LABELS[a.kind].toLowerCase()}.`}
       submitLabel="Move appointment"
       appointment={a}
       patient={{ id: a.patientId, name: a.patientName }}

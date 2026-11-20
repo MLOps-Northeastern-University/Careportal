@@ -10,6 +10,7 @@ import {
   formatDay,
   formatDayLong,
   formatMonth,
+  formatRange,
   isWeekend,
   monthOf,
   weekdayOf,
@@ -26,6 +27,11 @@ describe('the clinic’s clock', () => {
     expect(clockIn(late, NY)).toBe('22:30');
     expect(formatClockIn(late, NY)).toBe('10:30 pm');
     expect(formatClockIn(new Date('2026-11-23T05:05:00Z'), NY)).toBe('12:05 am');
+    const nine = new Date('2026-11-23T14:00:00Z');
+    expect(formatRange(nine, new Date('2026-11-23T14:30:00Z'), NY)).toBe('9:00–9:30 am');
+    expect(
+      formatRange(new Date('2026-11-23T16:30:00Z'), new Date('2026-11-23T17:00:00Z'), NY),
+    ).toBe('11:30 am–12:00 pm');
     expect(zonedTime('2026-11-23', '10:00', NY)).toEqual(new Date('2026-11-23T15:00:00Z'));
     // Summer time: four hours behind
     expect(zonedTime('2026-07-01', '10:00', NY)).toEqual(new Date('2026-07-01T14:00:00Z'));

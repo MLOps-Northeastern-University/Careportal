@@ -122,6 +122,13 @@ export function formatClockIn(date: Date, zone: string): string {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${suffix}`;
 }
 
+/** "9:00–9:30 am", or "11:30 am–12:00 pm" across noon, on the clinic's clock. */
+export function formatRange(start: Date, end: Date, zone: string): string {
+  const from = formatClockIn(start, zone);
+  const to = formatClockIn(end, zone);
+  return from.slice(-2) === to.slice(-2) ? `${from.slice(0, -3)}–${to}` : `${from}–${to}`;
+}
+
 /** The clinic's first weekday on or after today. */
 export function firstOpenDay(now: Date, zone: string): string {
   let day = dayIn(now, zone);

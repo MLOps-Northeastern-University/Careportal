@@ -72,7 +72,7 @@ function ScheduleButton({ request }: { request: AppointmentRequest }) {
         </Button>
       }
       title={`Book ${request.patientName}`}
-      description="They see it on the Care tab of the CareLoop app, with reminders the day before and two hours before."
+      description="It shows on their Care tab in CareLoop, with reminders."
       submitLabel={`Book it for ${firstName(request.patientName)}`}
       withNote
       patient={{ id: request.patientId, name: request.patientName }}

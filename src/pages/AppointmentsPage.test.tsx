@@ -98,7 +98,7 @@ describe('The Appointments tab', () => {
       'aria-checked',
       'false',
     );
-    expect(d.getByRole('combobox', { name: 'Doctor' })).toHaveValue('Dr Elena Ruiz');
+    expect(d.getByRole('combobox', { name: 'With' })).toHaveValue('Dr Elena Ruiz');
     await user.click(d.getByRole('button', { name: 'Fri 23 Oct · 9:00 am' }));
     await waitFor(async () =>
       expect(await slot(d, '9:00 am')).toHaveAttribute('aria-checked', 'true'),
@@ -106,11 +106,12 @@ describe('The Appointments tab', () => {
 
     const summary = within(d.getByRole('region', { name: 'What the patient sees' }));
     expect(summary.getByText('What Maria sees in CareLoop')).toBeInTheDocument();
-    expect(summary.getByText('Fri 23 Oct · 9:00 am–9:30 am')).toBeInTheDocument();
-    expect(summary.getByText(/In person with Dr Elena Ruiz · At the clinic/)).toBeInTheDocument();
+    expect(d.getByRole('region', { name: 'What the patient sees' })).toHaveTextContent(
+      'Fri 23 Oct · 9:00–9:30 am · In person with Dr Elena Ruiz · At the clinic',
+    );
     expect(d.getByText("Times are the clinic's, in New York.")).toBeInTheDocument();
 
-    await user.type(d.getByRole('textbox', { name: 'Note to the patient' }), 'Bring your diary.');
+    await user.type(d.getByRole('textbox', { name: /^Note to the patient/ }), 'Bring your diary.');
     await user.click(d.getByRole('button', { name: 'Book it for Maria' }));
     const maria = await bookedItem('Maria Alvarez');
     expect(maria.getByText('They asked for it')).toBeInTheDocument();
@@ -127,13 +128,13 @@ describe('The Appointments tab', () => {
 
     const taken = await slot(d, '10:00 am, taken by Daniel Okafor');
     expect(taken).toBeDisabled();
-    expect(taken).toHaveTextContent('Daniel O.');
+    expect(taken).toHaveAttribute('title', 'Taken: Daniel Okafor');
     expect(await slot(d, '9:30 am')).toBeEnabled();
     // An hour from 9:30 runs into Daniel's, so it's taken too
     await user.selectOptions(d.getByLabelText('Length'), '60 min');
     await waitFor(async () => expect(await slot(d, '9:30 am, taken')).toBeDisabled());
     // Another doctor's day is free then
-    await user.selectOptions(d.getByRole('combobox', { name: 'Doctor' }), 'Dr Samuel Park');
+    await user.selectOptions(d.getByRole('combobox', { name: 'With' }), 'Dr Samuel Park');
     await waitFor(async () => expect(await slot(d, '10:00 am')).toBeEnabled());
     // Weekends can't be chosen, nor earlier months
     expect(d.getByRole('button', { name: 'Saturday 24 October, clinic closed' })).toBeDisabled();
@@ -209,7 +210,7 @@ describe('The Appointments tab', () => {
     const user = await openTab();
     await user.click((await bookedItem('Thomas Weber')).getByRole('button', { name: 'Move' }));
     const d = await dialog("Move Thomas Weber's appointment");
-    expect(d.getByRole('combobox', { name: 'Doctor' })).toHaveValue('Dr Samuel Park');
+    expect(d.getByRole('combobox', { name: 'With' })).toHaveValue('Dr Samuel Park');
     // Its own time isn't taken by itself
     expect(await slot(d, '2:00 pm')).toHaveAttribute('aria-checked', 'true');
     expect(d.getByLabelText('Video link')).toHaveValue('https://meet.example.org/mednova-weber');
@@ -260,7 +261,7 @@ describe('The Appointments tab', () => {
     // Ended patients can't be booked
     expect(within(picker).queryByRole('option', { name: 'Walter Kim' })).not.toBeInTheDocument();
     await user.selectOptions(picker, 'Ana Lima');
-    await user.selectOptions(d.getByRole('combobox', { name: 'Doctor' }), 'Someone else…');
+    await user.selectOptions(d.getByRole('combobox', { name: 'With' }), 'Someone else…');
     await user.type(d.getByRole('textbox', { name: 'Their name' }), 'Nurse Kim');
     await user.click(d.getByRole('button', { name: 'Monday 26 October' }));
     await user.click(await slot(d, '1:00 pm'));
@@ -338,7 +339,7 @@ describe("A patient's appointments", () => {
     const d = await dialog('New appointment for Daniel Okafor');
     expect(d.queryByRole('combobox', { name: 'Patient' })).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(d.getByRole('combobox', { name: 'Doctor' })).toHaveValue('Dr Elena Ruiz'),
+      expect(d.getByRole('combobox', { name: 'With' })).toHaveValue('Dr Elena Ruiz'),
     );
     await user.click(d.getByRole('button', { name: 'Tuesday 27 October' }));
     await user.click(await slot(d, '10:30 am'));
@@ -358,7 +359,7 @@ describe("A patient's appointments", () => {
     await user.click(await section.findByRole('button', { name: 'New appointment' }));
     const d = await dialog('New appointment for Maria Alvarez');
     await waitFor(() =>
-      expect(d.getByRole('combobox', { name: 'Doctor' })).toHaveValue('Dr Elena Ruiz'),
+      expect(d.getByRole('combobox', { name: 'With' })).toHaveValue('Dr Elena Ruiz'),
     );
   });
 

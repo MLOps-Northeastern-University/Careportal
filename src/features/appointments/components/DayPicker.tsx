@@ -41,12 +41,12 @@ export function DayPicker({ value, onChange, today, preferredDays }: DayPickerPr
   const canGoBack = month > monthOf(today);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       <div className="flex items-center justify-between">
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon-xs"
           aria-label="Earlier month"
           disabled={!canGoBack}
           onClick={() => setMonth(addMonths(month, -1))}
@@ -59,16 +59,20 @@ export function DayPicker({ value, onChange, today, preferredDays }: DayPickerPr
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon-xs"
           aria-label="Later month"
           onClick={() => setMonth(addMonths(month, 1))}
         >
           <ChevronRightIcon aria-hidden="true" />
         </Button>
       </div>
-      <div role="group" aria-labelledby={headingId} className="grid grid-cols-7 gap-1 text-center">
+      <div
+        role="group"
+        aria-labelledby={headingId}
+        className="grid grid-cols-7 gap-0.5 text-center"
+      >
         {WEEKDAYS.map((w) => (
-          <span key={w} aria-hidden="true" className="py-1 text-xs text-muted-foreground">
+          <span key={w} aria-hidden="true" className="py-0.5 text-[0.7rem] text-muted-foreground">
             {w}
           </span>
         ))}
@@ -91,7 +95,7 @@ export function DayPicker({ value, onChange, today, preferredDays }: DayPickerPr
               }`}
               onClick={() => onChange(day)}
               className={cn(
-                'relative flex h-10 items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                'relative flex h-8 items-center justify-center rounded-md text-xs tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
                 chosen
                   ? 'bg-primary font-semibold text-primary-foreground'
                   : 'hover:bg-primary/10 disabled:hover:bg-transparent',
@@ -104,7 +108,7 @@ export function DayPicker({ value, onChange, today, preferredDays }: DayPickerPr
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'absolute bottom-1 size-1.5 rounded-full',
+                    'absolute bottom-0.5 size-1 rounded-full',
                     chosen ? 'bg-primary-foreground' : 'bg-warning',
                   )}
                 />
