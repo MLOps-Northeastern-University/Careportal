@@ -80,8 +80,9 @@ export interface paths {
         put?: never;
         /**
          * Upload Doses
-         * @description Save when the patient took their medicines. The name and dose come from
-         *     the prescription, so the phone sends only which medicine and when.
+         * @description Save the doses the patient logged: taken (and when), or skipped. The name and
+         *     dose come from the prescription, so the phone sends only which medicine and when.
+         *     The same client_id again corrects the dose, or with status "undone" removes it.
          */
         post: operations["upload_doses_v1_me_doses_post"];
         delete?: never;
@@ -139,13 +140,20 @@ export interface paths {
         };
         /**
          * Get Messages
-         * @description Messages from the care team, oldest first, at most 50 at a time. With
-         *     after, only the newer ones, and has_more says whether to ask again.
-         *     Without it, the newest 50.
+         * @description The patient's thread, oldest first, at most 50 at a time: the care team's
+         *     messages and the patient's own (sender tells them apart). With after, only
+         *     the newer ones, and has_more says whether to ask again. Without it, the
+         *     newest 50.
          */
         get: operations["get_messages_v1_me_messages_get"];
         put?: never;
-        post?: never;
+        /**
+         * Send Patient Message
+         * @description The patient writes to the care team. It shows in the care portal's thread
+         *     as unread, and comes back in GET /v1/me/messages with sender "patient". The
+         *     same client_id sent again returns the first copy with 200.
+         */
+        post: operations["send_patient_message_v1_me_messages_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -810,7 +818,9 @@ export interface components {
         };
         /**
          * Dose
-         * @description The patient took one dose. Which medicine, by its id from the care plan.
+         * @description One dose the patient logged. Which medicine, by its id from the care plan.
+         *     Sent again with the same client_id, it replaces the first: a corrected time,
+         *     taken after all, or with status "undone", removed.
          */
         Dose: {
             /** Client Id */
@@ -820,12 +830,19 @@ export interface components {
              * Format: uuid
              */
             medicine_id: string;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /**
+             * Status
+             * @default taken
+             * @enum {string}
+             */
+            status: "taken" | "skipped" | "undone";
             /**
              * Taken At
-             * Format: date-time
              * @example 1760900000
              */
-            taken_at: string;
+            taken_at?: string | null;
         };
         /**
          * DoseUpload
@@ -981,6 +998,8 @@ export interface components {
             } | null;
             /** Body */
             body: string;
+            /** Client Id */
+            client_id?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -991,13 +1010,19 @@ export interface components {
              * @example msg_121
              */
             id: string;
+            /**
+             * Sender
+             * @default care_team
+             * @enum {string}
+             */
+            sender: "care_team" | "patient";
             /** Title */
             title: string;
             /**
              * Type
              * @enum {string}
              */
-            type: "nudge" | "review" | "request_update" | "appointment" | "lab_result" | "checkin_request";
+            type: "nudge" | "review" | "request_update" | "appointment" | "lab_result" | "checkin_request" | "patient";
         };
         /** MessageThread */
         MessageThread: {
@@ -1169,6 +1194,22 @@ export interface components {
             patients: components["schemas"]["PatientSummary"][];
             /** Total */
             total: number;
+        };
+        /**
+         * PatientMessageCreate
+         * @description The patient writes to the care team from the app.
+         */
+        PatientMessageCreate: {
+            /**
+             * Body
+             * @example My hands shake more in the evening. Is that normal?
+             */
+            body: string;
+            /**
+             * Client Id
+             * @example 7f1c2e9a-5b0d-4c1e-9a61-3c3f7f2d8b10
+             */
+            client_id: string;
         };
         /**
          * PatientSummary
@@ -2020,6 +2061,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account not linked to a patient, or monitoring ended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_patient_message_v1_me_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientMessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Sent before: the first copy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
                 };
             };
             /** @description Not signed in to Firebase */

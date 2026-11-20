@@ -325,7 +325,7 @@
         "type": "object"
       },
       "Dose": {
-        "description": "The patient took one dose. Which medicine, by its id from the care plan.",
+        "description": "One dose the patient logged. Which medicine, by its id from the care plan.\nSent again with the same client_id, it replaces the first: a corrected time,\ntaken after all, or with status \"undone\", removed.",
         "properties": {
           "client_id": {
             "anyOf": [
@@ -348,18 +348,46 @@
             "title": "Medicine Id",
             "type": "string"
           },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "status": {
+            "default": "taken",
+            "enum": [
+              "taken",
+              "skipped",
+              "undone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "taken_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "examples": [
               1760900000
             ],
-            "format": "date-time",
-            "title": "Taken At",
-            "type": "string"
+            "title": "Taken At"
           }
         },
         "required": [
-          "medicine_id",
-          "taken_at"
+          "medicine_id"
         ],
         "title": "Dose",
         "type": "object"
@@ -722,6 +750,17 @@
             "title": "Body",
             "type": "string"
           },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -732,6 +771,15 @@
               "msg_121"
             ],
             "title": "Id",
+            "type": "string"
+          },
+          "sender": {
+            "default": "care_team",
+            "enum": [
+              "care_team",
+              "patient"
+            ],
+            "title": "Sender",
             "type": "string"
           },
           "title": {
@@ -745,7 +793,8 @@
               "request_update",
               "appointment",
               "lab_result",
-              "checkin_request"
+              "checkin_request",
+              "patient"
             ],
             "title": "Type",
             "type": "string"
@@ -1314,6 +1363,36 @@
           "patients"
         ],
         "title": "PatientList",
+        "type": "object"
+      },
+      "PatientMessageCreate": {
+        "additionalProperties": false,
+        "description": "The patient writes to the care team from the app.",
+        "properties": {
+          "body": {
+            "examples": [
+              "My hands shake more in the evening. Is that normal?"
+            ],
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "client_id": {
+            "examples": [
+              "7f1c2e9a-5b0d-4c1e-9a61-3c3f7f2d8b10"
+            ],
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "body"
+        ],
+        "title": "PatientMessageCreate",
         "type": "object"
       },
       "PatientSummary": {
@@ -2744,7 +2823,7 @@
     },
     "/v1/me/doses": {
       "post": {
-        "description": "Save when the patient took their medicines. The name and dose come from\nthe prescription, so the phone sends only which medicine and when.",
+        "description": "Save the doses the patient logged: taken (and when), or skipped. The name and\ndose come from the prescription, so the phone sends only which medicine and when.\nThe same client_id again corrects the dose, or with status \"undone\" removes it.",
         "operationId": "upload_doses_v1_me_doses_post",
         "requestBody": {
           "content": {
@@ -2876,7 +2955,7 @@
     },
     "/v1/me/messages": {
       "get": {
-        "description": "Messages from the care team, oldest first, at most 50 at a time. With\nafter, only the newer ones, and has_more says whether to ask again.\nWithout it, the newest 50.",
+        "description": "The patient's thread, oldest first, at most 50 at a time: the care team's\nmessages and the patient's own (sender tells them apart). With after, only\nthe newer ones, and has_more says whether to ask again. Without it, the\nnewest 50.",
         "operationId": "get_messages_v1_me_messages_get",
         "parameters": [
           {
@@ -2932,6 +3011,67 @@
           }
         ],
         "summary": "Get Messages",
+        "tags": [
+          "Patient app"
+        ]
+      },
+      "post": {
+        "description": "The patient writes to the care team. It shows in the care portal's thread\nas unread, and comes back in GET /v1/me/messages with sender \"patient\". The\nsame client_id sent again returns the first copy with 200.",
+        "operationId": "send_patient_message_v1_me_messages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientMessageCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Sent before: the first copy"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Account not linked to a patient, or monitoring ended"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Patient Message",
         "tags": [
           "Patient app"
         ]
