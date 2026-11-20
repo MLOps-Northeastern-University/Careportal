@@ -119,8 +119,8 @@ export function Conversation({ patientId, patientName, now }: ConversationProps)
         />
       ) : (
         <p className="border-t bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-          {patientName} can&apos;t get messages: the CareLoop app only receives them while monitoring
-          is running.
+          {patientName} can&apos;t get messages: the CareLoop app only receives them while
+          monitoring is running.
         </p>
       )}
     </section>

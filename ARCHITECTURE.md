@@ -73,7 +73,8 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Assistant | A pane on the right that answers questions about the open patient ("what changed since the last visit?") from their data, with a link to each source. Read-only. The model runs behind the Backend (see [decision 13](#13-assistant)); the conversation stays in memory and starts again for each patient. | `POST /v1/staff/patients/{id}/assistant/questions` |
 | Visit summary | A one-page summary for the next visit, built from the data above. Not built yet; the overview covers most of it for now (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
 | Edit patient and care plan | Correct contact details, and record the side Parkinson's affects more and DBS once known. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
-| Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
+| Messages and check-ins | Read and answer patient messages and call back requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
+| Appointments | Patients ask for an appointment from the CareLoop app; the care team books it. An **Appointments** tab (with the number waiting beside it) lists the requests waiting for a booking, urgent first, with **Schedule** (date, time, length, in person or by video, where or the link, with whom, a note to the patient) and **Close** with a note; then what's booked over the next two weeks, day by day, with **Move** and **Cancel**, and **New appointment** for a follow-up nobody asked for. A patient's page shows their own requests and appointments with the same actions. Call backs stay in Messages. The app shows bookings on its Care tab and reminds the patient. | Built: `GET /v1/staff/appointment-requests`, `GET /v1/staff/patients/{id}/requests`, `POST .../requests/{req}/answer`, `GET /v1/staff/appointments`, `GET/POST /v1/staff/patients/{id}/appointments`, `PATCH .../appointments/{apt}`, `POST .../appointments/{apt}/cancel` |
 | End monitoring | Close the monitoring window early | `POST /v1/staff/patients/{id}/end-monitoring` |
 
 ### Phase 3: admin area
@@ -99,11 +100,12 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | `/sign-in`, `/sign-in/reset` | Sign in; reset a forgotten password | 1 |
 | `/patients` | Patient list with flags, next to the open patient, with who is due today first | 1–2 |
 | `/patients/new` | Register patient, then the discharge sheet | 1 |
-| `/patients/:id` | Patient view: header, the overview, the monitoring charts (symptom timeline, dose response, OFF time trend), visits, notes, medicines | 1–2 |
+| `/patients/:id` | Patient view: header, the overview, the monitoring charts (symptom timeline, dose response, OFF time trend), appointments, visits, notes, medicines | 1–2 |
 | `/patients/:id/visits/:visitId` | A visit in progress, in seven steps: visit, motor exam, daily life and falls, blood pressure, yearly checks, plan and note, then review and sign | 2 |
 | `/patients/:id/care-plan` | Edit the dose schedule, wrist, monitoring window and thresholds | 2 |
 | `/patients/:id/messages` | Messages and check-in requests for one patient | 2 |
-| `/inbox` | Requests and messages across all patients | 2 |
+| `/inbox` | Messages and call back requests across all patients | 2 |
+| `/appointments` | Appointment requests waiting for a booking, and the next two weeks' appointments | 2 |
 | `/admin/staff`, `/admin/audit`, `/admin/models`, `/admin/settings` | Admin area, visible only to admins | 3 |
 | `/account` | Who's signed in, role, version, sign out | 1 |
 

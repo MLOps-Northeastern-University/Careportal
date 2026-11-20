@@ -1,5 +1,6 @@
 import {
   BrainCircuitIcon,
+  CalendarDaysIcon,
   InboxIcon,
   ScrollTextIcon,
   SettingsIcon,
@@ -8,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
+import { WaitingBadge } from '@/features/appointments';
 import type { PortalArea } from '@/features/auth';
 import { UnreadBadge } from '@/features/messages';
 
@@ -34,6 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/patients', label: 'Patients', icon: UsersIcon },
       { to: '/inbox', label: 'Inbox', icon: InboxIcon, badge: UnreadBadge },
+      { to: '/appointments', label: 'Appointments', icon: CalendarDaysIcon, badge: WaitingBadge },
     ],
   },
   {

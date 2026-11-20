@@ -15,6 +15,7 @@ import {
   usePatient,
   type PatientDetail,
 } from '@/features/patients';
+import { PatientAppointmentsSection } from '@/features/appointments';
 import { MonitoringSection, MonitoringSnapshot, WatchBadges } from '@/features/monitoring';
 import {
   LastVisitSummary,
@@ -111,6 +112,7 @@ function PatientView({ patient }: { patient: PatientDetail }) {
         {[
           ['overview', 'Overview'],
           ...(enrolled ? [['monitoring', 'Monitoring']] : []),
+          ['appointments', 'Appointments'],
           ['visits', 'Visits'],
           ['notes', 'Notes'],
           ['medicines', 'Medicines'],
@@ -160,6 +162,13 @@ function PatientView({ patient }: { patient: PatientDetail }) {
           <Separator />
         </>
       )}
+      <PatientAppointmentsSection
+        patientId={patient.id}
+        patientName={patient.fullName}
+        now={now}
+        canBook={patient.status !== 'ended'}
+      />
+      <Separator />
       <VisitsSection patientId={patient.id} now={now} />
       <Separator />
       <NotesSection patientId={patient.id} now={now} />

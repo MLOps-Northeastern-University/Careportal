@@ -191,16 +191,9 @@ The Backend already creates alerts (its `alerts` table: today, a condition pack'
 
 ## 11. Answering patients' requests
 
-**Endpoints:** in [proposed.json](proposed.json). No screen uses them yet.
+**Built in the Backend** (Sam's branch, `54e0239`, `app/routers/staff_appointments.py`), with appointments around it, so these are in [backend.json](backend.json) now and out of proposed.json. The Appointments tab uses them.
 
-Patients ask for an appointment, an urgent appointment or a call back from the app (`POST /v1/me/requests`), but today only the Backend's laptop-only `/dev` page can answer them. These do the same for the care team, with sign-in.
-
-| Endpoint | Does |
-|---|---|
-| `GET /v1/staff/patients/{id}/requests` | The patient's requests, open first, then newest: type, reason, preferred times, status, the care team's note and any booked appointment. |
-| `POST /v1/staff/patients/{id}/requests/{request_id}/answer` | Answer with a `status`: `scheduled` (with `appointment_start`, and optionally `location`; the appointment lasts 30 minutes), `called_back` or `closed`, and an optional `note` (1 to 500 characters) the patient sees. The patient gets a message saying so, as `/dev` does today. 409 once a request is closed; 422 for `scheduled` without `appointment_start`. |
-
-`request_id` keeps the app's form, `req_<n>`.
+The Backend's shape differs from what was proposed here: `scheduled` takes a nested `appointment` (`start`, `minutes`, `type` in person or video, `location` or `video_url`, `with_whom`) instead of `appointment_start` and `location`; requests carry `patient_id` and `patient_name`; and the patient sees the new status in `GET /v1/me/requests` rather than a message. It also lists every patient's waiting appointment requests (`GET /v1/staff/appointment-requests`) and the clinic's schedule (`GET /v1/staff/appointments`), and books, moves and cancels appointments.
 
 ## 12. A new enrollment code
 

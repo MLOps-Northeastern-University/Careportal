@@ -5,7 +5,7 @@ import { apiUrl } from '@/mocks/http';
 import { fakePatientsDb } from './fakeDb';
 
 /*
- * The fake follow-up endpoints behave as openapi/PROPOSED.md (items 10 to 12) says,
+ * The fake follow-up endpoints behave as openapi/PROPOSED.md (items 10 and 12) says,
  * so a screen built on them later can trust them. Sign-in checks are in mocks/auth.test.ts.
  */
 
@@ -63,51 +63,6 @@ describe('fake alerts', () => {
       '/v1/staff/alerts/00000000-0000-4000-8000-000000000009/review',
     );
     expect(response.status).toBe(404);
-  });
-});
-
-describe("fake patients' requests", () => {
-  it("lists the patient's requests", async () => {
-    const response = await call('GET', `/v1/staff/patients/${MARIA}/requests`);
-    expect(response.status).toBe(200);
-    expect((await response.json()).requests[0]).toMatchObject({
-      request_id: 'req_1',
-      status: 'open',
-    });
-  });
-
-  it('books an appointment, and needs a time to do it', async () => {
-    const path = `/v1/staff/patients/${MARIA}/requests/req_1/answer`;
-    expect((await call('POST', path, { status: 'scheduled' })).status).toBe(422);
-    expect(
-      (await call('POST', path, { status: 'scheduled', appointment_start: 'soon' })).status,
-    ).toBe(422);
-
-    const response = await call('POST', path, {
-      status: 'scheduled',
-      appointment_start: '2026-11-12T09:30:00Z',
-      location: 'Clinic B',
-      note: 'See you Thursday.',
-    });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      status: 'scheduled',
-      note: 'See you Thursday.',
-      appointment: { start: '2026-11-12T09:30:00.000Z', location: 'Clinic B' },
-    });
-  });
-
-  it('refuses to answer a closed request, or one that is not this patient’s', async () => {
-    const path = `/v1/staff/patients/${MARIA}/requests/req_1/answer`;
-    expect((await call('POST', path, { status: 'closed' })).status).toBe(200);
-    expect((await call('POST', path, { status: 'called_back' })).status).toBe(409);
-    expect(
-      (
-        await call('POST', `/v1/staff/patients/${MARIA}/requests/req_99/answer`, {
-          status: 'closed',
-        })
-      ).status,
-    ).toBe(404);
   });
 });
 

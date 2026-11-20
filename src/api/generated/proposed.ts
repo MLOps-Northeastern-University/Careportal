@@ -501,40 +501,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/staff/patients/{patient_id}/requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The patient's requests from the app, open first, then newest */
-        get: operations["listPatientRequests"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/staff/patients/{patient_id}/requests/{request_id}/answer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Answer a patient's request: book it, say they were called back, or close it */
-        post: operations["answerPatientRequest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/staff/patients/{patient_id}/enrollment-code": {
         parameters: {
             query?: never;
@@ -1144,48 +1110,6 @@ export interface components {
         AlertReview: {
             /** @description What was done, for the record. Optional. */
             note?: string;
-        };
-        /** @enum {string} */
-        StaffRequestType: "appointment" | "urgent_appointment" | "call_back";
-        /** @enum {string} */
-        StaffRequestStatus: "open" | "scheduled" | "called_back" | "closed";
-        /** @description A patient's request from the app, as the care team sees it (the Backend's patient_requests table). */
-        StaffRequest: {
-            /** @example req_88 */
-            request_id: string;
-            type: components["schemas"]["StaffRequestType"];
-            reason: string;
-            /** @description As the patient wrote them. */
-            preferred_times: string[];
-            status: components["schemas"]["StaffRequestStatus"];
-            /** @description The care team's answer, which the patient sees. */
-            note: string | null;
-            appointment: {
-                /** @example apt_32 */
-                appointment_id: string;
-                /** Format: date-time */
-                start: string;
-                location: string | null;
-            } | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string | null;
-        };
-        StaffRequestList: {
-            requests: components["schemas"]["StaffRequest"][];
-        };
-        RequestAnswer: {
-            /** @enum {string} */
-            status: "scheduled" | "called_back" | "closed";
-            /** @description Shown to the patient. Optional. */
-            note?: string;
-            /**
-             * Format: date-time
-             * @description Required when status is scheduled; the appointment lasts 30 minutes.
-             */
-            appointment_start?: string;
-            location?: string;
         };
         NewEnrollmentCode: {
             /**
@@ -2396,75 +2320,6 @@ export interface operations {
                 };
             };
             /** @description Already reviewed. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorDetail"];
-                };
-            };
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    listPatientRequests: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: components["parameters"]["PatientId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Requests, open first, then newest. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffRequestList"];
-                };
-            };
-            404: components["responses"]["NotFound"];
-        };
-    };
-    answerPatientRequest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: components["parameters"]["PatientId"];
-                request_id: components["parameters"]["RequestId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestAnswer"];
-            };
-        };
-        responses: {
-            /** @description Answered. The patient gets a message saying so. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffRequest"];
-                };
-            };
-            /** @description No such patient, or no such request for this patient. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorDetail"];
-                };
-            };
-            /** @description The request is already closed. */
             409: {
                 headers: {
                     [name: string]: unknown;
