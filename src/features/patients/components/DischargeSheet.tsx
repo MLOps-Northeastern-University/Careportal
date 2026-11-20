@@ -53,7 +53,7 @@ export function DischargeSheet({ code, patientName, actions }: DischargeSheetPro
         </div>
 
         <ol className="list-decimal space-y-2 pl-5">
-          <li>Install the MedNova app on your phone.</li>
+          <li>Install the CareLoop app on your phone.</li>
           <li>
             Open it, tap Get started, and enter the code above when it asks. You don&apos;t need an
             account or a password.

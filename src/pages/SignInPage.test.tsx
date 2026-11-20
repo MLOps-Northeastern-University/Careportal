@@ -64,7 +64,7 @@ describe('Signing in', () => {
     await signIn('newstaff@mednova-hospital.org');
 
     expect(await screen.findByText(/This account can't use the care portal\./)).toBeInTheDocument();
-    expect(screen.getByText(/Patients use the MedNova app\./)).toBeInTheDocument();
+    expect(screen.getByText(/Patients use the CareLoop app\./)).toBeInTheDocument();
   });
 
   it('refuses a turned-off account', async () => {

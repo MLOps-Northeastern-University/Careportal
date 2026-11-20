@@ -38,7 +38,7 @@ Staff roles are Firebase custom claims. A patient isn't a claim: an account beco
 
 **Separation of duties:** an admin manages accounts, configuration and models, but sees no patient clinical data unless they also hold a clinician role.
 
-**Patients and staff never share an account.** The Backend already refuses to link a staff account to a patient. If a patient signs in to Careportal, the Backend answers 403, and the portal tells them it's for care teams and to use the MedNova app instead.
+**Patients and staff never share an account.** The Backend already refuses to link a staff account to a patient. If a patient signs in to Careportal, the Backend answers 403, and the portal tells them it's for care teams and to use the CareLoop app instead.
 
 ## Features
 
@@ -130,7 +130,7 @@ URLs only ever carry the patient's random ID, never a name or phone number.
 |---|---|
 | 401 (not signed in or token invalid) | Signs out and returns to `/sign-in` |
 | 403 "Please sign in with your hospital account" | Shows that message on the sign-in page |
-| 403 "This account can't use the care portal" | Shows that message. Staff are asked to contact an admin. Patients are pointed to the MedNova app. |
+| 403 "This account can't use the care portal" | Shows that message. Staff are asked to contact an admin. Patients are pointed to the CareLoop app. |
 
 The portal hides screens a role can't use, but that's only for a smooth experience. **Access control is the Backend's job.**
 

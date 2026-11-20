@@ -114,7 +114,7 @@ With the Backend running on port 8000 (`DEV_AUTH=true`, see its README, "Live: p
 VITE_USE_FAKE_API=false VITE_DEV_AUTH=true VITE_LIVE_REFRESH_MS=5000 npm run dev
 ```
 
-Sign in as `dr.rivera@mednova-hospital.org` (any password). Register a patient, enter its code in the MedNova app (or stream as a phone with the Backend's `scripts/simulate_stream.py`), and the patient's messages, check-ins, doses, model output and wear time show within the refresh time. Messages sent here reach the app.
+Sign in as `dr.rivera@mednova-hospital.org` (any password). Register a patient, enter its code in the CareLoop app (or stream as a phone with the Backend's `scripts/simulate_stream.py`), and the patient's messages, check-ins, doses, model output and wear time show within the refresh time. Messages sent here reach the app.
 
 | A message from the portal | In the app, without a pull |
 |---|---|

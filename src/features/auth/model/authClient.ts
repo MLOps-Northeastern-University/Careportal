@@ -48,7 +48,7 @@ export const SIGN_IN_MESSAGES: Record<SignInErrorCode, string> = {
   wrong_credentials: 'That email and password don’t match an account.',
   not_hospital_account: 'Please sign in with your hospital account.',
   no_portal_access:
-    "This account can't use the care portal. If you're on the care team, ask an admin for access. Patients use the MedNova app.",
+    "This account can't use the care portal. If you're on the care team, ask an admin for access. Patients use the CareLoop app.",
   account_disabled: 'This account has been turned off. Ask an admin if you need it back.',
   too_many_attempts: 'Too many tries. Wait a few minutes, or reset your password.',
   unavailable: "Sign-in isn't available right now. Please try again in a moment.",
