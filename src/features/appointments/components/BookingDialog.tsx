@@ -50,6 +50,7 @@ import {
   formatClockIn,
   formatDay,
   isWeekend,
+  nextOpenDay,
   zoneCity,
 } from '../model/clinicTime';
 import { BookingSummary } from './BookingSummary';
@@ -120,6 +121,15 @@ function BookingForm({
   const [failure, setFailure] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
   const set = (change: Partial<BookingDraft>) => setForm((d) => ({ ...d, ...change }));
+  // The day is the form's own guess until someone picks one (or it's the appointment's, or
+  // one the patient asked for): then it's never moved for them.
+  const [dayPicked, setDayPicked] = useState(
+    () => Boolean(appointment) || form.day !== dayIn(now, DEFAULT_CLINIC_ZONE),
+  );
+  const pickDay = (change: Partial<BookingDraft>) => {
+    setDayPicked(true);
+    set(change);
+  };
 
   // Who it's with, until someone is chosen: their usual doctor, else the signed-in doctor,
   // else the first in the list.
@@ -149,6 +159,11 @@ function BookingForm({
   const stillFree =
     !form.slot || !shown || shown.slots.some((s) => s.free && s.start.toISOString() === form.slot);
   const draft: BookingDraft = { ...form, doctor, slot: stillFree ? form.slot : null };
+  // Opened late in the day with nothing left today: start on the next open day instead.
+  if (!dayPicked && shown && form.day === today && !shown.slots.some((s) => s.free)) {
+    setDayPicked(true);
+    set({ day: nextOpenDay(today), slot: null });
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -328,7 +343,7 @@ function BookingForm({
               value={draft.day}
               today={today}
               preferredDays={preferredDays}
-              onChange={(day) => set({ day, slot: null })}
+              onChange={(day) => pickDay({ day, slot: null })}
             />
             {upcoming.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -339,7 +354,7 @@ function BookingForm({
                     type="button"
                     className="rounded-full border border-warning px-2 py-0.5 text-xs hover:bg-warning-wash focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     onClick={() =>
-                      set({ day: dayIn(t, zone), slot: t.toISOString(), exact: false })
+                      pickDay({ day: dayIn(t, zone), slot: t.toISOString(), exact: false })
                     }
                   >
                     {formatDay(dayIn(t, zone))} · {formatClockIn(t, zone)}
@@ -400,6 +415,7 @@ function BookingForm({
                 preferred={upcoming}
                 invalid={Boolean(errors.when)}
                 describedBy={`${id}-when`}
+                onNextDay={() => pickDay({ day: nextOpenDay(draft.day), slot: null })}
               />
             )}
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">

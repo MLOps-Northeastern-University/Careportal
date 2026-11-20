@@ -13,6 +13,7 @@ import {
   formatRange,
   isWeekend,
   monthOf,
+  nextOpenDay,
   weekdayOf,
   zonedTime,
   zoneCity,
@@ -48,6 +49,8 @@ describe('the clinic’s clock', () => {
     expect(addMonths('2026-12-01', 1)).toBe('2027-01-01');
     expect(addMonths('2026-01-01', -1)).toBe('2025-12-01');
     expect(firstOpenDay(new Date('2026-11-21T15:00:00Z'), NY)).toBe('2026-11-23');
+    expect(nextOpenDay('2026-11-20')).toBe('2026-11-23');
+    expect(nextOpenDay('2026-11-23')).toBe('2026-11-24');
   });
 
   it('names days, months and the zone', () => {

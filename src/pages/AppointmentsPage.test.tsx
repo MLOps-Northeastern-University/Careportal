@@ -270,6 +270,46 @@ describe('The Appointments tab', () => {
     expect(await (await bookedItem('Ana Lima')).findByText('With Nurse Kim')).toBeInTheDocument();
   });
 
+  it('leaves out the times already gone today, and hides a half of the day with none left', async () => {
+    const user = await openTab();
+    await user.click(screen.getByRole('button', { name: 'New appointment' }));
+    const d = await dialog('New appointment');
+    expect(d.getByRole('button', { name: /^Wednesday 21 October/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await slot(d, '11:30 am')).toBeEnabled();
+    expect(d.queryByRole('radio', { name: /^9:00 am/ })).not.toBeInTheDocument();
+    expect(d.getByText('Morning')).toBeInTheDocument();
+  });
+
+  it('opens on the next open day late in the afternoon, and offers it from a day with nothing left', async () => {
+    // Wednesday 16:50 in New York: the last time, 16:30, has gone
+    vi.setSystemTime(new Date('2026-10-21T20:50:00Z'));
+    fakeAppointments.reset(new Date());
+    const user = await openTab();
+    await user.click(screen.getByRole('button', { name: 'New appointment' }));
+    const d = await dialog('New appointment');
+    await waitFor(() =>
+      expect(d.getByRole('button', { name: 'Thursday 22 October' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    expect(await slot(d, '9:00 am')).toBeEnabled();
+
+    await user.click(d.getByRole('button', { name: /^Wednesday 21 October/ }));
+    expect(await d.findByText(/No times left on Wed 21 Oct./)).toBeInTheDocument();
+    expect(d.queryByText('Afternoon')).not.toBeInTheDocument();
+    expect(d.queryByRole('radio', { name: /^4:30 pm/ })).not.toBeInTheDocument();
+    await user.click(d.getByRole('button', { name: 'Next open day' }));
+    expect(d.getByRole('button', { name: 'Thursday 22 October' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await slot(d, '9:00 am')).toBeEnabled();
+  });
+
   it('says when a day’s times don’t load', async () => {
     server.use(
       http.get(apiUrl('/v1/staff/availability'), () => apiError(500, 'Something went wrong.')),

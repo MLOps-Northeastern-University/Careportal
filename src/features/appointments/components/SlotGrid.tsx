@@ -18,6 +18,8 @@ interface SlotGridProps {
   preferred?: readonly Date[];
   invalid?: boolean;
   describedBy?: string;
+  /** Go to the next open day, when this one has nothing left. */
+  onNextDay: () => void;
 }
 
 const SAME_MINUTE_MS = 60_000;
@@ -42,6 +44,7 @@ export function SlotGrid({
   preferred = [],
   invalid,
   describedBy,
+  onNextDay,
 }: SlotGridProps) {
   if (isPending) return <Skeleton className="h-24 w-full" />;
   if (!availability) {
@@ -50,8 +53,11 @@ export function SlotGrid({
   if (!availability.open) {
     return <p className="text-sm text-muted-foreground">The clinic books weekdays only.</p>;
   }
-  const morning = availability.slots.filter((s) => clockIn(s.start, zone) < '12:00');
-  const afternoon = availability.slots.filter((s) => clockIn(s.start, zone) >= '12:00');
+  // Past times today aren't shown at all: struck through, they'd read as booked.
+  const shown = availability.slots.filter((s) => s.free || s.appointmentId !== null);
+  const morning = shown.filter((s) => clockIn(s.start, zone) < '12:00');
+  const afternoon = shown.filter((s) => clockIn(s.start, zone) >= '12:00');
+  const nothingLeft = !shown.some((s) => s.free);
 
   const pill = (slot: Slot) => {
     const start = slot.start.toISOString();
@@ -62,7 +68,7 @@ export function SlotGrid({
     const clock = formatClockIn(slot.start, zone);
     const label = slot.free
       ? `${clock}${asked ? ', they asked for this time' : ''}`
-      : `${clock}, ${slot.patientName ? `taken by ${slot.patientName}` : 'past'}`;
+      : `${clock}, taken by ${slot.patientName ?? 'another patient'}`;
     return (
       <button
         key={start}
@@ -70,7 +76,7 @@ export function SlotGrid({
         role="radio"
         aria-checked={chosen}
         aria-label={label}
-        title={slot.patientName ? `Taken: ${slot.patientName}` : undefined}
+        title={slot.free ? undefined : `Taken: ${slot.patientName ?? 'another patient'}`}
         disabled={!slot.free}
         onClick={() => onChange(start)}
         className={cn(
@@ -122,9 +128,16 @@ export function SlotGrid({
             ),
         )}
       </div>
-      {!availability.slots.some((s) => s.free) && (
+      {nothingLeft && (
         <p className="text-sm text-muted-foreground">
-          No free times this day. Choose another day, or type another time.
+          No times left on {formatDay(day)}.{' '}
+          <button
+            type="button"
+            className="font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            onClick={onNextDay}
+          >
+            Next open day
+          </button>
         </p>
       )}
     </div>

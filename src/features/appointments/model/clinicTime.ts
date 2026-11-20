@@ -129,6 +129,13 @@ export function formatRange(start: Date, end: Date, zone: string): string {
   return from.slice(-2) === to.slice(-2) ? `${from.slice(0, -3)}–${to}` : `${from}–${to}`;
 }
 
+/** The clinic's first weekday after `day`. */
+export function nextOpenDay(day: string): string {
+  let next = addDays(day, 1);
+  while (isWeekend(next)) next = addDays(next, 1);
+  return next;
+}
+
 /** The clinic's first weekday on or after today. */
 export function firstOpenDay(now: Date, zone: string): string {
   let day = dayIn(now, zone);
