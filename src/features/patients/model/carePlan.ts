@@ -29,7 +29,9 @@ export interface CarePlanUpdate {
 }
 
 /** What staff can correct about a patient. Only what changed is sent. */
-export type PatientUpdate = Partial<Pick<PatientDetail, 'fullName' | 'phone' | 'monitoringDays'>>;
+export type PatientUpdate = Partial<
+  Pick<PatientDetail, 'fullName' | 'phone' | 'monitoringDays' | 'affectedSide' | 'dbs'>
+>;
 
 /**
  * Each threshold: its label, unit and the Backend's range (AlertThresholds). A

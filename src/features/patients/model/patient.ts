@@ -9,6 +9,9 @@ export type EnrollmentStatus = 'pending' | 'active' | 'ended';
 
 export type Sex = 'female' | 'male' | 'other';
 
+/** The side Parkinson's affects more. The watch goes on that wrist. */
+export type Side = 'left' | 'right';
+
 /** Something about a patient that the care team should know at a glance. See ./flags.ts. */
 export interface PatientFlag {
   /** Which kind of flag, e.g. "off_time_increase". Unknown kinds are still shown, generically. */
@@ -28,7 +31,7 @@ export interface PatientSummary {
   createdAt: Date;
   enrolledAt: Date | null;
 
-  // Proposed: shown when the Backend sends them (see openapi/PROPOSED.md).
+  // Shown when the Backend sends them; an older Backend leaves them out.
   age?: number;
   sex?: Sex;
   flag?: PatientFlag;
@@ -55,6 +58,13 @@ export interface PatientDetail {
   pushNotificationsOn: boolean;
   /** Current medicines, by name. */
   prescription: Medicine[];
+  /**
+   * Parkinson's: the side it affects more, and whether they have deep brain
+   * stimulation. Null until the care team knows. The model needs both to score
+   * the watch's data, so a patient without them isn't scored.
+   */
+  affectedSide: Side | null;
+  dbs: boolean | null;
 }
 
 /** One page of the patient list, plus how many patients match in total. */

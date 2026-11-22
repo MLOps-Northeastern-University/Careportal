@@ -1,5 +1,9 @@
 import type { BackendSchemas } from '@/api/schemas';
-import type { PatientSummaryResponse } from '../api/mappers';
+import type {
+  CreatePatientBody,
+  PatientDetailResponse,
+  PatientSummaryResponse,
+} from '../api/mappers';
 import { createSeedPatients, type FakePatient } from './fixtures';
 
 /*
@@ -21,7 +25,7 @@ function codeHasExpired(patient: FakePatient, now: Date): boolean {
   return patient.code_expires_at === null || new Date(patient.code_expires_at) < now;
 }
 
-/** A row of GET /v1/staff/patients, including the proposed fields. */
+/** A row of GET /v1/staff/patients. */
 export function toSummaryRow(patient: FakePatient, now = new Date()): PatientSummaryResponse {
   return {
     id: patient.id,
@@ -38,7 +42,7 @@ export function toSummaryRow(patient: FakePatient, now = new Date()): PatientSum
 }
 
 /** The body of GET /v1/staff/patients/{id}. */
-export function toDetail(patient: FakePatient, now = new Date()): BackendSchemas['PatientDetail'] {
+export function toDetail(patient: FakePatient, now = new Date()): PatientDetailResponse {
   const { flag: _proposedFlag, ended_at: endedAt, ...stored } = patient;
   const monitoringEndsAt = endedAt
     ? new Date(endedAt)
@@ -48,6 +52,8 @@ export function toDetail(patient: FakePatient, now = new Date()): BackendSchemas
   return {
     ...stored,
     prescription: [...patient.prescription].sort((a, b) => a.name.localeCompare(b.name)),
+    affected_side: patient.affected_side ?? null,
+    dbs: patient.dbs ?? null,
     code_expired: codeHasExpired(patient, now),
     monitoring_ends_at: monitoringEndsAt?.toISOString() ?? null,
   };
@@ -72,7 +78,7 @@ export const fakePatientsDb = {
 
   /** Register a patient, as POST /v1/staff/patients does. Returns them and their code. */
   register(
-    input: BackendSchemas['CreatePatientRequest'],
+    input: CreatePatientBody,
     createdBy: string,
     now = new Date(),
   ): { patient: FakePatient; code: string } {
@@ -92,6 +98,8 @@ export const fakePatientsDb = {
       push_notifications_on: false,
       prescription: [],
       flag: null,
+      affected_side: input.affected_side ?? null,
+      dbs: input.dbs ?? null,
     };
     patients = [...patients, patient];
     return { patient, code: newEnrollmentCode() };
@@ -111,17 +119,19 @@ export const fakePatientsDb = {
     return prescription;
   },
 
-  /** Change details, as PATCH /v1/staff/patients/{id} (proposed) does. */
+  /** Change details, as PATCH /v1/staff/patients/{id} does. */
   update(
     patientId: string,
-    change: Partial<Pick<FakePatient, 'full_name' | 'phone' | 'monitoring_days'>>,
+    change: Partial<
+      Pick<FakePatient, 'full_name' | 'phone' | 'monitoring_days' | 'affected_side' | 'dbs'>
+    >,
   ): void {
     patients = patients.map((patient) =>
       patient.id === patientId ? { ...patient, ...change } : patient,
     );
   },
 
-  /** End monitoring now, as POST .../end-monitoring (proposed) does. */
+  /** End monitoring now, as POST .../end-monitoring does. */
   endMonitoring(patientId: string, now = new Date()): void {
     patients = patients.map((patient) =>
       patient.id === patientId

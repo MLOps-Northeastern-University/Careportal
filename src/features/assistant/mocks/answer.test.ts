@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 import { answerQuestion, type AnswerContext } from './answer';
 
-const summary: ProposedSchemas['MonitoringSummary'] = {
+const summary: BackendSchemas['MonitoringSummary'] = {
   period_days: 14,
   off_hours_per_day: 3.5,
   off_hours_baseline: 2.2,
@@ -16,7 +16,7 @@ const summary: ProposedSchemas['MonitoringSummary'] = {
   last_day: '2026-10-21',
 };
 
-const visit = (fields: Partial<ProposedSchemas['Visit']>): ProposedSchemas['Visit'] =>
+const visit = (fields: Partial<BackendSchemas['Visit']>): BackendSchemas['Visit'] =>
   ({
     id: 'd4000000-0000-4000-8000-000000000001',
     visited_at: '2026-10-19T10:40:00Z',
@@ -30,7 +30,7 @@ const visit = (fields: Partial<ProposedSchemas['Visit']>): ProposedSchemas['Visi
     bp_standing: null,
     dyskinesia_during_exam: null,
     ...fields,
-  }) as ProposedSchemas['Visit'];
+  }) as BackendSchemas['Visit'];
 
 const ctx: AnswerContext = {
   firstName: 'Maria',

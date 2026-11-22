@@ -1,14 +1,14 @@
-import { proposedBackend, unwrap } from '@/api/client';
+import { backend, unwrap } from '@/api/client';
 import { isSourceKind, type AssistantAnswer } from '../model/assistant';
 
 /*
- * The assistant endpoint, proposed to the Backend (openapi/proposed.json). The
+ * The assistant endpoint (openapi/backend.json). The
  * model runs behind the Backend: the portal sends the question, never patient data.
  */
 
 export async function askAssistant(patientId: string, question: string): Promise<AssistantAnswer> {
   const data = await unwrap(
-    proposedBackend.POST('/v1/staff/patients/{patient_id}/assistant/questions', {
+    backend.POST('/v1/staff/patients/{patient_id}/assistant/questions', {
       params: { path: { patient_id: patientId } },
       body: { question: question.trim() },
     }),

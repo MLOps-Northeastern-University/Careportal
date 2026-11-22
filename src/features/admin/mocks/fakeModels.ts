@@ -1,4 +1,4 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 
 /*
  * The models the fake Backend serves, as the MLModel repo would register them:
@@ -6,7 +6,7 @@ import type { ProposedSchemas } from '@/api/schemas';
  * is in progress and one model is drifting, so every state shows. Synthetic.
  */
 
-type FakeModel = ProposedSchemas['ModelStatus'];
+type FakeModel = BackendSchemas['ModelStatus'];
 
 const HOUR_MS = 60 * 60 * 1000;
 

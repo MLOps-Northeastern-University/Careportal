@@ -1,11 +1,11 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 
 /*
  * The clinic's settings, faked: name, monitoring defaults and the alert
  * thresholds every patient starts with. Admins change them in the admin area.
  */
 
-export type FakeClinicSettings = ProposedSchemas['ClinicSettings'];
+export type FakeClinicSettings = BackendSchemas['ClinicSettings'];
 
 function seed(): FakeClinicSettings {
   return {

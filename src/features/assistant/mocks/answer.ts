@@ -1,4 +1,4 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 
 /*
  * The fake assistant: answers from one patient's data by topic, the way the
@@ -6,16 +6,16 @@ import type { ProposedSchemas } from '@/api/schemas';
  * model, so the pane can be built and tested; it says when it can't answer.
  */
 
-type Source = ProposedSchemas['AssistantSource'];
-type Visit = ProposedSchemas['Visit'];
+type Source = BackendSchemas['AssistantSource'];
+type Visit = BackendSchemas['Visit'];
 
 export interface AnswerContext {
   firstName: string;
   prescription: readonly { name: string; dose: string; times: readonly string[] }[];
-  summary: ProposedSchemas['MonitoringSummary'] | null;
+  summary: BackendSchemas['MonitoringSummary'] | null;
   /** Newest first, signed or not; only signed visits are used. */
   visits: readonly Visit[];
-  messages: readonly ProposedSchemas['Message'][];
+  messages: readonly BackendSchemas['Message'][];
 }
 
 const hours = (n: number) => `${Math.round(n * 10) / 10} h`;
@@ -191,7 +191,7 @@ const CAN_ANSWER =
 export function answerQuestion(
   question: string,
   ctx: AnswerContext,
-): ProposedSchemas['AssistantAnswer'] {
+): BackendSchemas['AssistantAnswer'] {
   const parts = TOPICS.filter((t) => t.test.test(question))
     .slice(0, 2)
     .map((t) => t.answer(ctx))

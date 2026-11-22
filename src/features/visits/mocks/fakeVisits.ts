@@ -1,4 +1,4 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 
 /*
  * The fake Backend's visits and notes, by patient. In memory, seeded relative to
@@ -8,8 +8,8 @@ import type { ProposedSchemas } from '@/api/schemas';
  * and Helen's visit has started: the nurse has taken her blood pressure.
  */
 
-type Visit = ProposedSchemas['Visit'];
-type Note = ProposedSchemas['Note'];
+type Visit = BackendSchemas['Visit'];
+type Note = BackendSchemas['Note'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DOCTOR = { uid: 'fake-staff-doctor', name: 'Dr Elena Ruiz' };

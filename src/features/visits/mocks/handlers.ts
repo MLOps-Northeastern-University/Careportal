@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 import { fakePatientsDb } from '@/features/patients/mocks/fakeDb';
 import { requireClinician } from '@/mocks/auth';
 import { fakeAudit } from '@/mocks/fakeAudit';
@@ -13,7 +13,7 @@ import {
 } from '@/mocks/validation';
 import { fakeVisitsDb } from './fakeVisits';
 
-/* The fake visit and note endpoints, as proposed in openapi/proposed.json. */
+/* The fake visit and note endpoints, as in openapi/backend.json. */
 
 const NOT_FOUND = 'No patient with this ID.';
 const CONCERNS = ['not_asked', 'no_concern', 'concern'] as const;
@@ -135,7 +135,7 @@ const listVisits = http.get<{ patientId: string }>(
     const badId = invalidUuid(params.patientId, 'patient_id');
     if (badId) return badId;
     if (!fakePatientsDb.find(params.patientId)) return apiError(404, NOT_FOUND);
-    const body: ProposedSchemas['VisitList'] = {
+    const body: BackendSchemas['VisitList'] = {
       visits: [...fakeVisitsDb.visits(params.patientId)],
     };
     return HttpResponse.json(body);
@@ -166,7 +166,7 @@ const listDueVisits = http.get(apiUrl('/v1/staff/visits/due'), async ({ request 
     ]);
   }
 
-  const due: ProposedSchemas['DueVisit'][] = [];
+  const due: BackendSchemas['DueVisit'][] = [];
   for (const patient of fakePatientsDb.all()) {
     const visits = fakeVisitsDb.visits(patient.id);
     // The visit that booked this day: the last signed one before it.
@@ -185,7 +185,7 @@ const listDueVisits = http.get(apiUrl('/v1/staff/visits/due'), async ({ request 
     });
   }
   due.sort((a, b) => a.full_name.localeCompare(b.full_name));
-  const body: ProposedSchemas['DueVisitList'] = { due };
+  const body: BackendSchemas['DueVisitList'] = { due };
   return HttpResponse.json(body);
 });
 
@@ -226,8 +226,8 @@ const startVisit = http.post<{ patientId: string }>(
       return apiError(409, 'A visit is already in progress for this patient.');
     }
 
-    const start = body as ProposedSchemas['VisitStart'];
-    const visit: ProposedSchemas['Visit'] = {
+    const start = body as BackendSchemas['VisitStart'];
+    const visit: BackendSchemas['Visit'] = {
       id: crypto.randomUUID(),
       visited_at: start.visited_at,
       setting: start.setting,
@@ -294,7 +294,7 @@ const updateVisit = http.patch<{ patientId: string; visitId: string }>(
       'This visit is signed. Signed visits don’t change.',
     );
     if (visit instanceof Response) return visit;
-    const saved = { ...visit, ...(body as ProposedSchemas['VisitChanges']) };
+    const saved = { ...visit, ...(body as BackendSchemas['VisitChanges']) };
     fakeVisitsDb.putVisit(params.patientId, saved);
     return HttpResponse.json(saved);
   },
@@ -320,9 +320,9 @@ const signVisit = http.post<{ patientId: string; visitId: string }>(
 
     const visit = openVisit(params.patientId, params.visitId, 'This visit is already signed.');
     if (visit instanceof Response) return visit;
-    const signed: ProposedSchemas['Visit'] = {
+    const signed: BackendSchemas['Visit'] = {
       ...visit,
-      ...(body as ProposedSchemas['VisitInput']),
+      ...(body as BackendSchemas['VisitInput']),
       status: 'signed',
       signed_at: new Date().toISOString(),
       signed_by_name: staff.displayName,
@@ -367,7 +367,7 @@ const listNotes = http.get<{ patientId: string }>(
     const notes = fakeVisitsDb
       .notes(params.patientId)
       .filter((n) => n.signed_at !== null || n.author_uid === staff.uid);
-    const body: ProposedSchemas['NoteList'] = { notes };
+    const body: BackendSchemas['NoteList'] = { notes };
     return HttpResponse.json(body);
   },
 );
@@ -393,9 +393,9 @@ const createNote = http.post<{ patientId: string }>(
     if (check.issues.length > 0) return validationFailed(check.issues);
     if (!fakePatientsDb.find(params.patientId)) return apiError(404, NOT_FOUND);
 
-    const input = body as ProposedSchemas['NoteInput'];
+    const input = body as BackendSchemas['NoteInput'];
     const now = new Date().toISOString();
-    const note: ProposedSchemas['Note'] = {
+    const note: BackendSchemas['Note'] = {
       id: crypto.randomUUID(),
       kind: input.kind,
       body: input.body,
@@ -446,7 +446,7 @@ const updateNote = http.patch<{ patientId: string; noteId: string }>(
     const note = editableNote(params.patientId, params.noteId, staff.uid);
     if (note instanceof Response) return note;
     const now = new Date().toISOString();
-    const saved: ProposedSchemas['Note'] = {
+    const saved: BackendSchemas['Note'] = {
       ...note,
       body: typeof body?.body === 'string' ? body.body : note.body,
       updated_at: now,
@@ -495,7 +495,7 @@ const addAddendum = http.post<{ patientId: string; noteId: string }>(
     const note = fakeVisitsDb.note(params.patientId, params.noteId);
     if (!note) return apiError(404, 'No such note.');
     if (note.signed_at === null) return apiError(409, 'Drafts are edited, not added to.');
-    const saved: ProposedSchemas['Note'] = {
+    const saved: BackendSchemas['Note'] = {
       ...note,
       addenda: [
         ...note.addenda,

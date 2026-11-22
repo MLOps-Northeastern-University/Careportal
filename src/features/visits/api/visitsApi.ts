@@ -1,18 +1,18 @@
-import { proposedBackend, unwrap } from '@/api/client';
-import type { ProposedSchemas } from '@/api/schemas';
+import { backend, unwrap } from '@/api/client';
+import type { BackendSchemas } from '@/api/schemas';
 import type { Note, NoteInput } from '../model/note';
 import type { DueVisit } from '../model/due';
 import type { Visit, VisitChanges, VisitInput, VisitSetting } from '../model/visit';
 
 /*
- * Visit and note endpoints, proposed to the Backend (openapi/proposed.json). The
+ * Visit and note endpoints (openapi/backend.json). The
  * only code that knows these paths and shapes.
  */
 
 const toDate = (iso: string) => new Date(iso);
 const toDateOrNull = (iso: string | null) => (iso === null ? null : new Date(iso));
 
-export function toVisit(v: ProposedSchemas['Visit']): Visit {
+export function toVisit(v: BackendSchemas['Visit']): Visit {
   const fields = {
     id: v.id,
     visitedAt: toDate(v.visited_at),
@@ -66,11 +66,11 @@ export function toVisit(v: ProposedSchemas['Visit']): Visit {
 const iso = (d: Date | null | undefined) => (d == null ? d : d.toISOString());
 
 /** Only the fields given, in the Backend's names, for saving a visit in progress. */
-export function toVisitChanges(c: VisitChanges): ProposedSchemas['VisitChanges'] {
-  const body: ProposedSchemas['VisitChanges'] = {};
-  const set = <K extends keyof ProposedSchemas['VisitChanges']>(
+export function toVisitChanges(c: VisitChanges): BackendSchemas['VisitChanges'] {
+  const body: BackendSchemas['VisitChanges'] = {};
+  const set = <K extends keyof BackendSchemas['VisitChanges']>(
     key: K,
-    value: ProposedSchemas['VisitChanges'][K] | undefined,
+    value: BackendSchemas['VisitChanges'][K] | undefined,
   ) => {
     if (value !== undefined) body[key] = value;
   };
@@ -83,7 +83,7 @@ export function toVisitChanges(c: VisitChanges): ProposedSchemas['VisitChanges']
   set('dyskinesia_during_exam', c.dyskinesiaDuringExam);
   set('off_hours_per_day', c.offHoursPerDay);
   set('dyskinesia_hours_per_day', c.dyskinesiaHoursPerDay);
-  set('hoehn_yahr', c.hoehnYahr as ProposedSchemas['VisitChanges']['hoehn_yahr']);
+  set('hoehn_yahr', c.hoehnYahr as BackendSchemas['VisitChanges']['hoehn_yahr']);
   set('falls_since_last_visit', c.fallsSinceLastVisit);
   set('freezing_of_gait', c.freezingOfGait);
   set('bp_lying', c.bpLying);
@@ -98,14 +98,14 @@ export function toVisitChanges(c: VisitChanges): ProposedSchemas['VisitChanges']
   return body;
 }
 
-export function toVisitInput(v: VisitInput): ProposedSchemas['VisitInput'] {
+export function toVisitInput(v: VisitInput): BackendSchemas['VisitInput'] {
   return {
     ...toVisitChanges(v),
     medication_state: v.medicationState,
-  } as ProposedSchemas['VisitInput'];
+  } as BackendSchemas['VisitInput'];
 }
 
-export function toNote(n: ProposedSchemas['Note']): Note {
+export function toNote(n: BackendSchemas['Note']): Note {
   return {
     id: n.id,
     kind: n.kind,
@@ -135,7 +135,7 @@ const notePath = (patientId: string, noteId: string) => ({
 
 export async function listVisits(patientId: string, signal?: AbortSignal): Promise<Visit[]> {
   const data = await unwrap(
-    proposedBackend.GET('/v1/staff/patients/{patient_id}/visits', {
+    backend.GET('/v1/staff/patients/{patient_id}/visits', {
       params: patientPath(patientId),
       signal,
     }),
@@ -146,7 +146,7 @@ export async function listVisits(patientId: string, signal?: AbortSignal): Promi
 /** Patients due to be seen on a day (YYYY-MM-DD), and how far each visit has got. */
 export async function listDueVisits(on: string, signal?: AbortSignal): Promise<DueVisit[]> {
   const data = await unwrap(
-    proposedBackend.GET('/v1/staff/visits/due', { params: { query: { on } }, signal }),
+    backend.GET('/v1/staff/visits/due', { params: { query: { on } }, signal }),
   );
   return data.due.map((d) => ({
     patientId: d.patient_id,
@@ -162,7 +162,7 @@ export async function startVisit(
   start: { visitedAt: Date; setting: VisitSetting },
 ): Promise<Visit> {
   const data = await unwrap(
-    proposedBackend.POST('/v1/staff/patients/{patient_id}/visits', {
+    backend.POST('/v1/staff/patients/{patient_id}/visits', {
       params: patientPath(patientId),
       body: { visited_at: start.visitedAt.toISOString(), setting: start.setting },
     }),
@@ -177,7 +177,7 @@ export async function updateVisit(
   changes: VisitChanges,
 ): Promise<Visit> {
   const data = await unwrap(
-    proposedBackend.PATCH('/v1/staff/patients/{patient_id}/visits/{visit_id}', {
+    backend.PATCH('/v1/staff/patients/{patient_id}/visits/{visit_id}', {
       params: visitPath(patientId, visitId),
       body: toVisitChanges(changes),
     }),
@@ -192,7 +192,7 @@ export async function signVisit(
   visit: VisitInput,
 ): Promise<Visit> {
   const data = await unwrap(
-    proposedBackend.POST('/v1/staff/patients/{patient_id}/visits/{visit_id}/sign', {
+    backend.POST('/v1/staff/patients/{patient_id}/visits/{visit_id}/sign', {
       params: visitPath(patientId, visitId),
       body: toVisitInput(visit),
     }),
@@ -203,7 +203,7 @@ export async function signVisit(
 /** Throws away a visit in progress, e.g. one started for the wrong patient. */
 export async function discardVisit(patientId: string, visitId: string): Promise<void> {
   await unwrap(
-    proposedBackend.DELETE('/v1/staff/patients/{patient_id}/visits/{visit_id}', {
+    backend.DELETE('/v1/staff/patients/{patient_id}/visits/{visit_id}', {
       params: visitPath(patientId, visitId),
     }),
   );
@@ -211,7 +211,7 @@ export async function discardVisit(patientId: string, visitId: string): Promise<
 
 export async function listNotes(patientId: string, signal?: AbortSignal): Promise<Note[]> {
   const data = await unwrap(
-    proposedBackend.GET('/v1/staff/patients/{patient_id}/notes', {
+    backend.GET('/v1/staff/patients/{patient_id}/notes', {
       params: patientPath(patientId),
       signal,
     }),
@@ -221,7 +221,7 @@ export async function listNotes(patientId: string, signal?: AbortSignal): Promis
 
 export async function createNote(patientId: string, note: NoteInput): Promise<Note> {
   const data = await unwrap(
-    proposedBackend.POST('/v1/staff/patients/{patient_id}/notes', {
+    backend.POST('/v1/staff/patients/{patient_id}/notes', {
       params: patientPath(patientId),
       body: { kind: note.kind, body: note.body.trim(), sign: note.sign },
     }),
@@ -235,7 +235,7 @@ export async function updateNote(
   change: { body?: string; sign?: true },
 ): Promise<Note> {
   const data = await unwrap(
-    proposedBackend.PATCH('/v1/staff/patients/{patient_id}/notes/{note_id}', {
+    backend.PATCH('/v1/staff/patients/{patient_id}/notes/{note_id}', {
       params: notePath(patientId, noteId),
       body: change.body === undefined ? change : { ...change, body: change.body.trim() },
     }),
@@ -245,7 +245,7 @@ export async function updateNote(
 
 export async function deleteNote(patientId: string, noteId: string): Promise<void> {
   await unwrap(
-    proposedBackend.DELETE('/v1/staff/patients/{patient_id}/notes/{note_id}', {
+    backend.DELETE('/v1/staff/patients/{patient_id}/notes/{note_id}', {
       params: notePath(patientId, noteId),
     }),
   );
@@ -253,7 +253,7 @@ export async function deleteNote(patientId: string, noteId: string): Promise<voi
 
 export async function addAddendum(patientId: string, noteId: string, body: string): Promise<Note> {
   const data = await unwrap(
-    proposedBackend.POST('/v1/staff/patients/{patient_id}/notes/{note_id}/addenda', {
+    backend.POST('/v1/staff/patients/{patient_id}/notes/{note_id}/addenda', {
       params: notePath(patientId, noteId),
       body: { body: body.trim() },
     }),

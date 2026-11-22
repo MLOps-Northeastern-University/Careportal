@@ -32,7 +32,10 @@ const STAFF = [
   ...endpointsOf(backendContract, '/v1/staff'),
   ...endpointsOf(proposedContract, '/v1/staff'),
 ];
-const ADMIN = endpointsOf(proposedContract, '/v1/admin');
+const ADMIN = [
+  ...endpointsOf(backendContract, '/v1/admin'),
+  ...endpointsOf(proposedContract, '/v1/admin'),
+];
 
 function call({ method, path }: Endpoint, authorization?: string) {
   const url = apiUrl(

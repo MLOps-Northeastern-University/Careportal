@@ -1,4 +1,4 @@
-import type { Sex } from './patient';
+import type { Sex, Side } from './patient';
 
 /** The conditions the portal registers patients for. MedNova is for Parkinson's. */
 export type Condition = 'parkinsons';
@@ -18,6 +18,9 @@ export interface NewPatient {
   conditions: Condition[];
   /** Within MONITORING_DAYS_RANGE. The form starts at DEFAULT_MONITORING_DAYS. */
   monitoringDays: number;
+  /** Null when not known yet: it can be set later in the care plan. */
+  affectedSide: Side | null;
+  dbs: boolean | null;
 }
 
 /**

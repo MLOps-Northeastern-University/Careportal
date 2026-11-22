@@ -47,6 +47,15 @@ describe('toPatientDetail', () => {
       prescription: [
         { id: 'med-1', name: 'Levodopa/Carbidopa', dose: '100/25 mg', times: ['07:00'] },
       ],
+      affectedSide: null,
+      dbs: null,
+    });
+  });
+
+  it("maps the Parkinson's side and DBS when the Backend sends them", () => {
+    expect(toPatientDetail({ ...detail, affected_side: 'left', dbs: true })).toMatchObject({
+      affectedSide: 'left',
+      dbs: true,
     });
   });
 });
@@ -81,6 +90,8 @@ describe('toCreatePatientRequest', () => {
         sex: 'female',
         conditions: ['parkinsons'],
         monitoringDays: 30,
+        affectedSide: null,
+        dbs: null,
       }),
     ).toEqual({
       full_name: 'Maria Alvarez',
@@ -90,6 +101,22 @@ describe('toCreatePatientRequest', () => {
       conditions: ['parkinsons'],
       monitoring_days: 30,
     });
+  });
+});
+
+describe("toCreatePatientRequest, Parkinson's", () => {
+  it('sends side and DBS only when known', () => {
+    const request = toCreatePatientRequest({
+      fullName: 'Maria Alvarez',
+      phone: '+1 555 0101',
+      age: 68,
+      sex: 'female',
+      conditions: ['parkinsons'],
+      monitoringDays: 30,
+      affectedSide: 'right',
+      dbs: false,
+    });
+    expect(request).toMatchObject({ affected_side: 'right', dbs: false });
   });
 });
 

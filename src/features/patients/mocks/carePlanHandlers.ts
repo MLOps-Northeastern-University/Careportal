@@ -8,7 +8,7 @@ import { fakePatientsDb } from './fakeDb';
 import type { FakePatient } from './fixtures';
 
 /*
- * The fake care-plan endpoints, as proposed in openapi/proposed.json: correcting
+ * The fake care-plan endpoints, as in openapi/backend.json: correcting
  * a patient's details, the watch wrist and alert thresholds, and ending early.
  */
 
@@ -54,6 +54,13 @@ const updatePatient = http.patch<{ patientId: string }>(
     }
     if ('monitoring_days' in body)
       check.integer(body.monitoring_days, ['monitoring_days'], { min: 1, max: 90 });
+    // Parkinson's: null clears them, back to not known
+    if ('affected_side' in body && body.affected_side !== null) {
+      check.oneOf(body.affected_side, ['affected_side'], ['left', 'right'] as const);
+    }
+    if ('dbs' in body && body.dbs !== null && typeof body.dbs !== 'boolean') {
+      check.oneOf(body.dbs, ['dbs'], ['true', 'false'] as const);
+    }
     if (check.issues.length > 0) return validationFailed(check.issues);
 
     const patient = fakePatientsDb.find(params.patientId);
