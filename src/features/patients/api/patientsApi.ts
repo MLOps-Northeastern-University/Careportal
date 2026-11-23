@@ -51,7 +51,6 @@ export async function listPatients(
 
   return {
     total: data.total,
-    // The proposed fields aren't in the contract yet, so the response is read as including them.
     patients: (data.patients as PatientSummaryResponse[]).map(toPatientSummary),
   };
 }

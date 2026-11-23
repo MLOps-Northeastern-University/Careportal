@@ -7,6 +7,7 @@ export { DischargeSheet } from './components/DischargeSheet';
 export { EndMonitoringSection } from './components/EndMonitoringSection';
 export { MedicinesNow } from './components/MedicinesNow';
 export { PatientFacts } from './components/PatientFacts';
+export { ParkinsonsSection } from './components/ParkinsonsSection';
 export { PatientHeader } from './components/PatientHeader';
 export { PatientList } from './components/PatientList';
 export { PrescriptionSection } from './components/PrescriptionSection';

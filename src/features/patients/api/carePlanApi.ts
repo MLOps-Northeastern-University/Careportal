@@ -1,15 +1,15 @@
-import { proposedBackend, unwrap } from '@/api/client';
-import type { ProposedSchemas } from '@/api/schemas';
+import { backend, unwrap } from '@/api/client';
+import type { BackendSchemas } from '@/api/schemas';
 import type { AlertThresholds, CarePlan, CarePlanUpdate, PatientUpdate } from '../model/carePlan';
 
 /*
- * Care-plan endpoints, proposed to the Backend (openapi/proposed.json). The only
+ * Care-plan endpoints (openapi/backend.json). The only
  * code that knows these paths and shapes.
  */
 
 const patientPath = (patientId: string) => ({ path: { patient_id: patientId } });
 
-function toThresholds(t: ProposedSchemas['AlertThresholds']): AlertThresholds {
+function toThresholds(t: BackendSchemas['AlertThresholds']): AlertThresholds {
   return {
     offHoursIncrease: t.off_hours_increase,
     dyskinesiaHours: t.dyskinesia_hours,
@@ -18,7 +18,7 @@ function toThresholds(t: ProposedSchemas['AlertThresholds']): AlertThresholds {
   };
 }
 
-export function toBackendThresholds(t: AlertThresholds): ProposedSchemas['AlertThresholds'] {
+export function toBackendThresholds(t: AlertThresholds): BackendSchemas['AlertThresholds'] {
   return {
     off_hours_increase: t.offHoursIncrease,
     dyskinesia_hours: t.dyskinesiaHours,
@@ -27,7 +27,7 @@ export function toBackendThresholds(t: AlertThresholds): ProposedSchemas['AlertT
   };
 }
 
-export function toCarePlan(plan: ProposedSchemas['CarePlan']): CarePlan {
+export function toCarePlan(plan: BackendSchemas['CarePlan']): CarePlan {
   return {
     watchWrist: plan.watch_wrist,
     alertThresholds: toThresholds(plan.alert_thresholds),
@@ -39,12 +39,14 @@ export function toCarePlan(plan: ProposedSchemas['CarePlan']): CarePlan {
 
 /** PATCH /v1/staff/patients/{id}: only the fields given. */
 export async function updatePatient(patientId: string, update: PatientUpdate): Promise<void> {
-  const body: ProposedSchemas['PatientUpdate'] = {};
+  const body: BackendSchemas['PatientUpdate'] = {};
   if (update.fullName !== undefined) body.full_name = update.fullName;
   if (update.phone !== undefined) body.phone = update.phone;
   if (update.monitoringDays !== undefined) body.monitoring_days = update.monitoringDays;
+  if (update.affectedSide !== undefined) body.affected_side = update.affectedSide;
+  if (update.dbs !== undefined) body.dbs = update.dbs;
   await unwrap(
-    proposedBackend.PATCH('/v1/staff/patients/{patient_id}', {
+    backend.PATCH('/v1/staff/patients/{patient_id}', {
       params: patientPath(patientId),
       body,
     }),
@@ -54,7 +56,7 @@ export async function updatePatient(patientId: string, update: PatientUpdate): P
 /** GET /v1/staff/patients/{id}/care-plan */
 export async function getCarePlan(patientId: string, signal?: AbortSignal): Promise<CarePlan> {
   const data = await unwrap(
-    proposedBackend.GET('/v1/staff/patients/{patient_id}/care-plan', {
+    backend.GET('/v1/staff/patients/{patient_id}/care-plan', {
       params: patientPath(patientId),
       signal,
     }),
@@ -68,7 +70,7 @@ export async function replaceCarePlan(
   update: CarePlanUpdate,
 ): Promise<CarePlan> {
   const data = await unwrap(
-    proposedBackend.PUT('/v1/staff/patients/{patient_id}/care-plan', {
+    backend.PUT('/v1/staff/patients/{patient_id}/care-plan', {
       params: patientPath(patientId),
       body: {
         watch_wrist: update.watchWrist,
@@ -82,7 +84,7 @@ export async function replaceCarePlan(
 /** POST /v1/staff/patients/{id}/end-monitoring */
 export async function endMonitoring(patientId: string, reason: string): Promise<void> {
   await unwrap(
-    proposedBackend.POST('/v1/staff/patients/{patient_id}/end-monitoring', {
+    backend.POST('/v1/staff/patients/{patient_id}/end-monitoring', {
       params: patientPath(patientId),
       body: { reason: reason.trim() },
     }),

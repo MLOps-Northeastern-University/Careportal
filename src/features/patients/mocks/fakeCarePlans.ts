@@ -1,4 +1,4 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 import { fakeClinic } from '@/mocks/fakeClinic';
 
 /*
@@ -6,9 +6,9 @@ import { fakeClinic } from '@/mocks/fakeClinic';
  * The thresholds are the clinic's defaults until someone changes them.
  */
 
-type StoredPlan = Omit<ProposedSchemas['CarePlan'], 'alert_thresholds' | 'uses_clinic_defaults'> & {
+type StoredPlan = Omit<BackendSchemas['CarePlan'], 'alert_thresholds' | 'uses_clinic_defaults'> & {
   /** Null while the patient follows the clinic's defaults. */
-  alert_thresholds: ProposedSchemas['AlertThresholds'] | null;
+  alert_thresholds: BackendSchemas['AlertThresholds'] | null;
 };
 
 const NURSE = 'Nina Patel';
@@ -36,7 +36,7 @@ let plans = seed();
 
 export const fakeCarePlans = {
   /** The plan as GET .../care-plan returns it. */
-  get(patientId: string): ProposedSchemas['CarePlan'] {
+  get(patientId: string): BackendSchemas['CarePlan'] {
     const stored = plans.get(patientId);
     const own = stored?.alert_thresholds ?? null;
     return {
@@ -50,9 +50,9 @@ export const fakeCarePlans = {
 
   replace(
     patientId: string,
-    update: ProposedSchemas['CarePlanUpdate'],
+    update: BackendSchemas['CarePlanUpdate'],
     by: string,
-  ): ProposedSchemas['CarePlan'] {
+  ): BackendSchemas['CarePlan'] {
     plans.set(patientId, { ...update, updated_at: new Date().toISOString(), updated_by: by });
     return fakeCarePlans.get(patientId);
   },

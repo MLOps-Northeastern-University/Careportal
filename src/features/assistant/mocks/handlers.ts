@@ -10,7 +10,7 @@ import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
 import { answerQuestion } from './answer';
 
-/* The fake assistant endpoint, as proposed in openapi/proposed.json. */
+/* The fake assistant endpoint, as in openapi/backend.json. */
 
 const askAssistant = http.post<{ patientId: string }>(
   apiUrl('/v1/staff/patients/:patientId/assistant/questions'),

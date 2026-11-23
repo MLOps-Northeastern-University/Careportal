@@ -1,4 +1,4 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 
 /*
  * The fake Backend's messages, by patient. In memory: what staff send lasts until
@@ -6,7 +6,7 @@ import type { ProposedSchemas } from '@/api/schemas';
  * the patient list (Maria's mornings, Helen's missed doses, Thomas's watch).
  */
 
-type FakeMessage = ProposedSchemas['Message'] & {
+type FakeMessage = BackendSchemas['Message'] & {
   /** For patient messages: has the care team read it? */
   read: boolean;
 };
@@ -108,7 +108,7 @@ function seed(now: Date): Map<string, FakeMessage[]> {
 let threads = seed(new Date());
 
 /** The Backend's shape, without the fake's read flag. */
-export function toWire({ read: _read, ...message }: FakeMessage): ProposedSchemas['Message'] {
+export function toWire({ read: _read, ...message }: FakeMessage): BackendSchemas['Message'] {
   return message;
 }
 

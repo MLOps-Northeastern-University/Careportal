@@ -15,6 +15,8 @@ const newPatient: NewPatient = {
   sex: 'male',
   conditions: ['parkinsons'],
   monitoringDays: 30,
+  affectedSide: null,
+  dbs: null,
 };
 
 describe('getPatient', () => {

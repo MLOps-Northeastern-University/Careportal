@@ -7,6 +7,8 @@ const filled: RegistrationDraft = {
   age: '67',
   sex: 'male',
   monitoringDays: '30',
+  affectedSide: 'right',
+  dbs: 'no',
 };
 
 describe('checkRegistration', () => {
@@ -20,8 +22,15 @@ describe('checkRegistration', () => {
         sex: 'male',
         conditions: ['parkinsons'],
         monitoringDays: 30,
+        affectedSide: 'right',
+        dbs: false,
       },
     });
+  });
+
+  it('sends side and DBS as unknown when not known yet', () => {
+    const check = checkRegistration({ ...filled, affectedSide: 'unknown', dbs: 'unknown' });
+    expect(check).toMatchObject({ ok: true, patient: { affectedSide: null, dbs: null } });
   });
 
   it('starts with 30 monitoring days, as the Backend does', () => {

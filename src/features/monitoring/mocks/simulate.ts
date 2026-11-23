@@ -1,4 +1,4 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 import { fakeCarePlans } from '@/features/patients/mocks/fakeCarePlans';
 import type { FakePatient } from '@/features/patients/mocks/fixtures';
 import { addDays, browserTimeZone, dayIn } from '../model/days';
@@ -120,7 +120,7 @@ export function simulateSummary(
   profile: MonitoringProfile,
   range: MonitoringRange,
   now: Date,
-): ProposedSchemas['MonitoringSummary'] {
+): BackendSchemas['MonitoringSummary'] {
   const { summary } = profile;
   const synced =
     patient.status === 'active'
@@ -146,14 +146,14 @@ export function simulateDay(
   profile: MonitoringProfile,
   range: MonitoringRange,
   day: string,
-): ProposedSchemas['MonitoringDay'] {
+): BackendSchemas['MonitoringDay'] {
   const random = seededRandom(`${patient.id}:${day}`);
   const until = range.until;
   const levodopa = levodopaOf(patient);
   const effectHours = effectHoursOn(profile, range, day);
 
   // Doses: each scheduled time, taken a little late or (sometimes) not at all.
-  const doses: ProposedSchemas['DoseEvent'][] = [];
+  const doses: BackendSchemas['DoseEvent'][] = [];
   const levodopaTaken: number[] = [];
   for (const medicine of patient.prescription) {
     for (const time of medicine.times) {
@@ -178,7 +178,7 @@ export function simulateDay(
     worn.set(hour, random.next() < profile.wearShare);
   }
 
-  const symptoms: ProposedSchemas['SymptomInterval'][] = [];
+  const symptoms: BackendSchemas['SymptomInterval'][] = [];
   let noise = 0;
   for (let minute = WAKING_START; minute < WAKING_END; minute += INTERVAL_MINUTES) {
     noise = 0.75 * noise + 0.25 * random.normal();
@@ -220,7 +220,7 @@ export function simulateDay(
     });
   }
 
-  const checkIns: ProposedSchemas['CheckIn'][] = [];
+  const checkIns: BackendSchemas['CheckIn'][] = [];
   for (const time of CHECK_IN_TIMES) {
     const requestedAt = at(day, time + Math.round(random.normal() * 15));
     if (requestedAt > until) continue;
@@ -253,7 +253,7 @@ export function simulateTrend(
   profile: MonitoringProfile,
   range: MonitoringRange,
   days: number,
-): ProposedSchemas['MonitoringTrend'] {
+): BackendSchemas['MonitoringTrend'] {
   const { summary } = profile;
   const count = range.elapsedDays;
   const target = (index: number) => {
@@ -309,7 +309,7 @@ export function simulateDoseResponse(
   profile: MonitoringProfile,
   range: MonitoringRange,
   days: number,
-): ProposedSchemas['DoseResponse'] {
+): BackendSchemas['DoseResponse'] {
   const levodopa = levodopaOf(patient);
   const periodDays = Math.min(days, range.elapsedDays);
   const base = {
@@ -326,7 +326,7 @@ export function simulateDoseResponse(
 
   const curve = (effectHours: number, seed: string) => {
     const random = seededRandom(seed);
-    const points: ProposedSchemas['DoseResponsePoint'][] = [];
+    const points: BackendSchemas['DoseResponsePoint'][] = [];
     for (let minutes = -60; minutes <= 300; minutes += 15) {
       // Before the dose, the previous one is wearing off.
       const effect = Math.min(

@@ -37,7 +37,7 @@ export function requireClinician(request: Request): FakeAccount | Response {
   return requireRoles(request, CLINICIANS);
 }
 
-/** For /v1/admin/... endpoints (proposed): admins only. */
+/** For /v1/admin/... endpoints: admins only. */
 export function requireAdmin(request: Request): FakeAccount | Response {
   const account = requireRoles(request, ADMINS);
   if (account instanceof Response && account.status === 403) {

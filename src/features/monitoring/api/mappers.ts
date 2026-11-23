@@ -1,4 +1,4 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 import type {
   DoseResponse,
   DoseResponsePoint,
@@ -9,14 +9,14 @@ import type {
 
 /*
  * Backend shapes (snake_case, ISO strings) to the portal's own types. The only
- * code that knows both. These endpoints are proposed (openapi/proposed.json).
+ * code that knows both.
  */
 
 const toDate = (iso: string) => new Date(iso);
 const toDateOrNull = (iso: string | null) => (iso === null ? null : new Date(iso));
 
 export function toMonitoringSummary(
-  summary: ProposedSchemas['MonitoringSummary'],
+  summary: BackendSchemas['MonitoringSummary'],
 ): MonitoringSummary {
   return {
     periodDays: summary.period_days,
@@ -33,7 +33,7 @@ export function toMonitoringSummary(
   };
 }
 
-export function toMonitoringDay(day: ProposedSchemas['MonitoringDay']): MonitoringDay {
+export function toMonitoringDay(day: BackendSchemas['MonitoringDay']): MonitoringDay {
   return {
     day: day.day,
     timezone: day.timezone,
@@ -59,7 +59,7 @@ export function toMonitoringDay(day: ProposedSchemas['MonitoringDay']): Monitori
   };
 }
 
-export function toMonitoringTrend(trend: ProposedSchemas['MonitoringTrend']): MonitoringTrend {
+export function toMonitoringTrend(trend: BackendSchemas['MonitoringTrend']): MonitoringTrend {
   return {
     timezone: trend.timezone,
     offHoursBaseline: trend.off_hours_baseline,
@@ -72,7 +72,7 @@ export function toMonitoringTrend(trend: ProposedSchemas['MonitoringTrend']): Mo
   };
 }
 
-function toDoseResponsePoint(point: ProposedSchemas['DoseResponsePoint']): DoseResponsePoint {
+function toDoseResponsePoint(point: BackendSchemas['DoseResponsePoint']): DoseResponsePoint {
   return {
     minutes: point.minutes,
     tremor: point.tremor,
@@ -81,7 +81,7 @@ function toDoseResponsePoint(point: ProposedSchemas['DoseResponsePoint']): DoseR
   };
 }
 
-export function toDoseResponse(response: ProposedSchemas['DoseResponse']): DoseResponse {
+export function toDoseResponse(response: BackendSchemas['DoseResponse']): DoseResponse {
   return {
     medicineName: response.medicine_name,
     periodDays: response.period_days,

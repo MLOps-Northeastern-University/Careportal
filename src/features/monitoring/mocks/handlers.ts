@@ -15,7 +15,7 @@ import {
 } from './simulate';
 
 /*
- * The fake monitoring endpoints, as proposed in openapi/proposed.json. Data is
+ * The fake monitoring endpoints, as in openapi/backend.json. Data is
  * simulated on request from each patient's profile, the same every time.
  */
 
