@@ -173,7 +173,8 @@ Newest first. One row per milestone, not per small change.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
-| 2026-11-19 | Sam Selvaraj | The side Parkinson's affects more and DBS: chosen when registering or later in the care plan's details (each can stay "not known yet"), shown in the patient's overview. Correcting details now uses the Backend's own `PATCH /v1/staff/patients/{id}`, no longer proposed; the contract is taken from the Backend's `sam` branch | (this PR) |
+| 2026-11-20 | Sam Selvaraj | Appointments tab: the requests patients send from CareLoop, booked from a dialog with the day's free times (no double booking, past times left out), and the next two weeks to move or cancel; each change reaches the phone with a push | (this PR) |
+| 2026-11-19 | Sam Selvaraj | The side Parkinson's affects more and DBS, chosen when registering (each can stay "not known yet"); with Tejaswini's Parkinson's section on the care plan page for setting them later. Correcting details uses the Backend's own `PATCH /v1/staff/patients/{id}`; the contract is taken from the Backend's `sam` branch, with `dev` merged in | (this PR) |
 | 2026-11-10 | Sam Selvaraj | Staff sign-in through Firebase: email and password, roles from the token, the session kept only while the tab is open, clear messages for every failure | — |
 | 2026-11-09 | Ayush Varma | Real Backend on a laptop: dev sign-in (`VITE_DEV_AUTH`) and a live refresh setting (`VITE_LIVE_REFRESH_MS`) for messages and monitoring, checked end to end with the Android app | — |
 | 2026-10-21 | Sam Selvaraj | Security and testing: tests of access by role, privacy and injection; coverage thresholds; a production build check; Playwright end-to-end and accessibility tests in CI | — |
