@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/api/errors';
 import type { NewPatient } from '../model/enrollment';
-import { getPatient, listPatients, registerPatient, replacePrescription } from './patientsApi';
+import {
+  getPatient,
+  listPatients,
+  registerPatient,
+  replacePrescription,
+  updatePatient,
+} from './patientsApi';
 
 const MARIA = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01';
 const DANIEL = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e02';
+const WALTER = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e09';
 const UNKNOWN = '00000000-0000-4000-8000-000000000000';
 const CODE_FORMAT = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 
@@ -84,6 +91,19 @@ describe('registerPatient', () => {
     });
   });
 
+  it('keeps the side and DBS when known, and not known otherwise', async () => {
+    const known = await registerPatient({ ...newPatient, affectedSide: 'left', dbs: false });
+    await expect(getPatient(known.patientId)).resolves.toMatchObject({
+      affectedSide: 'left',
+      dbs: false,
+    });
+    const unknown = await registerPatient(newPatient);
+    await expect(getPatient(unknown.patientId)).resolves.toMatchObject({
+      affectedSide: null,
+      dbs: null,
+    });
+  });
+
   it('keeps each condition once, as the Backend does', async () => {
     const code = await registerPatient({ ...newPatient, conditions: ['parkinsons', 'parkinsons'] });
     expect(code.conditions).toEqual(['parkinsons']);
@@ -120,5 +140,39 @@ describe('replacePrescription', () => {
       replacePrescription(MARIA, [{ name: 'Levodopa', dose: '100 mg', times: ['8am'] }]),
     ).rejects.toMatchObject({ status: 422 });
     await expect(replacePrescription(UNKNOWN, [])).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('updatePatient', () => {
+  it('changes only the fields given and returns the patient as they are now', async () => {
+    const updated = await updatePatient(MARIA, { dbs: true, phone: '+1 555 0111' });
+
+    expect(updated).toMatchObject({
+      fullName: 'Maria Alvarez',
+      phone: '+1 555 0111',
+      affectedSide: 'right',
+      dbs: true,
+    });
+    await expect(getPatient(MARIA)).resolves.toMatchObject({ dbs: true });
+  });
+
+  it('sets a side back to not known', async () => {
+    await expect(updatePatient(MARIA, { affectedSide: null })).resolves.toMatchObject({
+      affectedSide: null,
+    });
+  });
+
+  it("won't change monitoring's length once ended, or end it before today", async () => {
+    await expect(updatePatient(WALTER, { monitoringDays: 60 })).rejects.toMatchObject({
+      status: 409,
+    });
+    await expect(updatePatient(MARIA, { monitoringDays: 1 })).rejects.toMatchObject({
+      status: 422,
+      message: expect.stringMatching(/^They're on day \d+ already/),
+    });
+  });
+
+  it("gives the Backend's 404 for an unknown patient", async () => {
+    await expect(updatePatient(UNKNOWN, { dbs: true })).rejects.toMatchObject({ status: 404 });
   });
 });

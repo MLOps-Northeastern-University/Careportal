@@ -1,4 +1,5 @@
 import { backend, unwrap } from '@/api/client';
+import type { PatientUpdate } from '../model/carePlan';
 import type { EnrollmentCode, NewPatient } from '../model/enrollment';
 import type { Medicine, MedicineInput } from '../model/medicine';
 import type { EnrollmentStatus, PatientDetail, PatientPage } from '../model/patient';
@@ -9,6 +10,7 @@ import {
   toPatientDetail,
   toPatientSummary,
   toPrescriptionUpdate,
+  toUpdatePatientRequest,
   type PatientSummaryResponse,
 } from './mappers';
 
@@ -75,6 +77,24 @@ export async function registerPatient(patient: NewPatient): Promise<EnrollmentCo
     backend.POST('/v1/staff/patients', { body: toCreatePatientRequest(patient) }),
   );
   return toEnrollmentCode(data);
+}
+
+/**
+ * PATCH /v1/staff/patients/{id}: only the fields given change. Returns the patient
+ * as they are now. 409 once monitoring has ended for monitoringDays, 422 for a
+ * length that would end before today.
+ */
+export async function updatePatient(
+  patientId: string,
+  update: PatientUpdate,
+): Promise<PatientDetail> {
+  const data = await unwrap(
+    backend.PATCH('/v1/staff/patients/{patient_id}', {
+      params: { path: { patient_id: patientId } },
+      body: toUpdatePatientRequest(update),
+    }),
+  );
+  return toPatientDetail(data);
 }
 
 /**

@@ -22,7 +22,7 @@ export function RegistrationSteps({ monitoringDays }: RegistrationStepsProps) {
   const steps = [
     {
       title: 'Register them here',
-      text: 'Name, phone, age and sex. Nothing else about them is stored yet.',
+      text: "Name, phone, age and sex, and the side Parkinson's affects more and DBS if known. Nothing else about them is stored yet.",
     },
     {
       title: 'Give them the code',
@@ -30,7 +30,7 @@ export function RegistrationSteps({ monitoringDays }: RegistrationStepsProps) {
     },
     {
       title: 'They enroll in the app',
-      text: 'In the MedNova app on their phone, with the code. Then they pair the watch and choose a wrist.',
+      text: 'In the CareLoop app on their phone, with the code. Then they pair the watch, worn on the wrist set in the care plan.',
     },
     {
       title: 'Monitoring starts',

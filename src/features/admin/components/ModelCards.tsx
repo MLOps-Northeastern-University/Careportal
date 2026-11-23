@@ -16,7 +16,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { userFacingMessage } from '@/lib/errors';
 import { formatPercent, formatRate, formatTimeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useModels, useRollbackModel, useRolloutModel } from '../api/queries';
@@ -43,13 +42,7 @@ export function ModelCards({ now }: { now: Date }) {
 
   if (isPending) return <LoadingState label="Loading models…" />;
   if (!models) {
-    return (
-      <ErrorState
-        title="Couldn't load models"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
-    );
+    return <ErrorState title="Couldn't load models" error={error} onRetry={() => void refetch()} />;
   }
   if (models.length === 0) return <EmptyState nothingYet title="No models yet" />;
 
@@ -195,9 +188,7 @@ function ModelCard({ model, now }: { model: ModelStatus; now: Date }) {
         </div>
       )}
 
-      {failure && (
-        <ErrorState title="That didn't go through" message={userFacingMessage(failure)} />
-      )}
+      {failure && <ErrorState title="That didn't go through" error={failure} />}
       <p className="text-xs text-muted-foreground">
         Checked {formatTimeAgo(model.evaluatedAt, now)}
       </p>

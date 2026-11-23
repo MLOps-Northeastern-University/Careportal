@@ -2,7 +2,6 @@ import { ApiError } from '@/api/errors';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
-import { userFacingMessage } from '@/lib/errors';
 import { useMonitoringSummary } from '../api/queries';
 import { DoseResponsePanel } from './DoseResponsePanel';
 import { OffTimeTrendPanel } from './OffTimeTrendPanel';
@@ -38,7 +37,7 @@ export function MonitoringSection({ patientId, now }: MonitoringSectionProps) {
     ) : (
       <ErrorState
         title="Couldn't load monitoring data"
-        message={userFacingMessage(error)}
+        error={error}
         onRetry={() => void refetch()}
       />
     );

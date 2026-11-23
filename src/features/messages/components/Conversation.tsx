@@ -5,7 +5,6 @@ import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { userFacingMessage } from '@/lib/errors';
 import { formatClock, formatDate, formatDateTime, initialsOf } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useMarkRead, useRequestCheckIn, useSendMessage, useThread } from '../api/queries';
@@ -48,11 +47,7 @@ export function Conversation({ patientId, patientName, now }: ConversationProps)
   if (isPending) return <LoadingState label="Loading messages…" />;
   if (!thread) {
     return (
-      <ErrorState
-        title="Couldn't load messages"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
+      <ErrorState title="Couldn't load messages" error={error} onRetry={() => void refetch()} />
     );
   }
 
@@ -75,7 +70,7 @@ export function Conversation({ patientId, patientName, now }: ConversationProps)
             <p className="truncate font-medium">{patientName}</p>
             <p className="truncate text-xs text-muted-foreground">
               {thread.canMessage
-                ? 'Replies go to their MedNova app.'
+                ? 'Replies go to their CareLoop app.'
                 : "Their app isn't receiving messages."}
             </p>
           </div>
@@ -96,7 +91,7 @@ export function Conversation({ patientId, patientName, now }: ConversationProps)
           <EmptyState
             nothingYet
             title={`No messages with ${patientName} yet`}
-            description="Messages they send from the MedNova app show here."
+            description="Messages they send from the CareLoop app show here."
           />
         ) : (
           <ol aria-label={`Messages with ${patientName}`} className="space-y-4">
@@ -124,8 +119,8 @@ export function Conversation({ patientId, patientName, now }: ConversationProps)
         />
       ) : (
         <p className="border-t bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-          {patientName} can&apos;t get messages: the MedNova app only receives them while monitoring
-          is running.
+          {patientName} can&apos;t get messages: the CareLoop app only receives them while
+          monitoring is running.
         </p>
       )}
     </section>
@@ -237,9 +232,7 @@ function Reply({ patientId, patientName, checkInWaiting, checkInError }: ReplyPr
           A check-in is waiting for {patientName}&apos;s answer.
         </p>
       )}
-      {failure && (
-        <ErrorState title="That didn't go through" message={userFacingMessage(failure)} />
-      )}
+      {failure && <ErrorState title="That didn't go through" error={failure} />}
       <label htmlFor={`${id}-text`} className="sr-only">
         Message to {patientName}
       </label>
@@ -271,7 +264,7 @@ function Reply({ patientId, patientName, checkInWaiting, checkInError }: ReplyPr
           id={`${id}-count`}
           className={cn('text-muted-foreground', tooLong && 'text-destructive')}
         >
-          {text.length} of {MESSAGE_MAX_LENGTH} characters. They see it in the MedNova app.
+          {text.length} of {MESSAGE_MAX_LENGTH} characters. They see it in the CareLoop app.
         </p>
       </div>
     </form>

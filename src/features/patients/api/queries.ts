@@ -8,9 +8,10 @@ import {
   listPatients,
   registerPatient,
   replacePrescription,
+  updatePatient,
   type PatientListQuery,
 } from './patientsApi';
-import { endMonitoring, getCarePlan, replaceCarePlan, updatePatient } from './carePlanApi';
+import { endMonitoring, getCarePlan, replaceCarePlan } from './carePlanApi';
 
 /**
  * Cache keys for patient data, in one place. Invalidating patientKeys.all

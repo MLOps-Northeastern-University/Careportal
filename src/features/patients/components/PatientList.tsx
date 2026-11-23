@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { userFacingMessage } from '@/lib/errors';
 import { usePatientList } from '../api/queries';
 import { filterCounts, visiblePatients, type PatientFilterId } from '../model/list';
 import { PatientFilters } from './PatientFilters';
@@ -102,7 +101,7 @@ export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
           <div className="p-3">
             <ErrorState
               title="Couldn't load patients"
-              message={userFacingMessage(error)}
+              error={error}
               onRetry={() => void refetch()}
             />
           </div>

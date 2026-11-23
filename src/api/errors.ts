@@ -10,6 +10,23 @@ export class ApiError extends Error {
 }
 
 /**
+ * The Backend doesn't have this endpoint yet: one Careportal has proposed
+ * (openapi/PROPOSED.md) and the Backend hasn't built. Screens show "not available
+ * yet" for it, not an error. Only calls to proposed endpoints can raise it, so a
+ * real 404 from a built endpoint ("No patient with this ID.") is never taken for one.
+ */
+export class NotAvailableError extends ApiError {
+  constructor(status: number) {
+    super(status, "This part of MedNova isn't available yet.");
+    this.name = 'NotAvailableError';
+  }
+}
+
+export function isNotAvailable(error: unknown): error is NotAvailableError {
+  return error instanceof NotAvailableError;
+}
+
+/**
  * The Backend couldn't be reached at all: offline, the server down, or blocked.
  * Kept apart from every other error, so a bug in the portal is never mistaken for
  * a connection problem.

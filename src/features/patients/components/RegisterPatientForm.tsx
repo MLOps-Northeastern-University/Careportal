@@ -13,7 +13,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { userFacingMessage } from '@/lib/errors';
 import { showErrorsAndFocus } from '@/lib/forms';
 import { useRegisterPatient } from '../api/queries';
 import type { EnrollmentCode } from '../model/enrollment';
@@ -204,10 +203,7 @@ export function RegisterPatientForm({ onRegistered, onCancel }: RegisterPatientF
 
         {register.isError && (
           <div className="px-5 pb-5 sm:px-6">
-            <ErrorState
-              title="Couldn't register the patient"
-              message={userFacingMessage(register.error)}
-            />
+            <ErrorState title="Couldn't register the patient" error={register.error} />
           </div>
         )}
 

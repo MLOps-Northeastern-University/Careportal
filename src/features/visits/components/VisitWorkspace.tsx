@@ -15,7 +15,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { userFacingMessage } from '@/lib/errors';
 import { formatClock } from '@/lib/format';
 import { showErrorsAndFocus } from '@/lib/forms';
 import { useDiscardVisit, useSaveVisit, useSignVisit } from '../api/queries';
@@ -270,9 +269,7 @@ export function VisitWorkspace({
             )}
           </section>
 
-          {sign.isError && (
-            <ErrorState title="Couldn't sign the visit" message={userFacingMessage(sign.error)} />
-          )}
+          {sign.isError && <ErrorState title="Couldn't sign the visit" error={sign.error} />}
 
           {/* On a phone the step buttons come first, Save and close and Discard below. */}
           <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-xl border bg-card/95 p-2 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-3">

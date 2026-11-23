@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ThresholdFields, thresholdsDraft } from '@/features/patients';
-import { userFacingMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { showErrorsAndFocus } from '@/lib/forms';
 import { useReplaceSettings, useSettings } from '../api/queries';
@@ -31,11 +30,7 @@ export function SettingsForm({ now }: { now: Date }) {
   if (isPending) return <LoadingState label="Loading settings…" />;
   if (!settings) {
     return (
-      <ErrorState
-        title="Couldn't load settings"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
+      <ErrorState title="Couldn't load settings" error={error} onRetry={() => void refetch()} />
     );
   }
   // Keyed by save time, so the form restarts from what was saved.
@@ -110,9 +105,7 @@ function Form({ settings, now }: { settings: ClinicSettings; now: Date }) {
           />
         </FieldSet>
 
-        {replace.isError && (
-          <ErrorState title="Couldn't save settings" message={userFacingMessage(replace.error)} />
-        )}
+        {replace.isError && <ErrorState title="Couldn't save settings" error={replace.error} />}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={replace.isPending}>
             {replace.isPending ? 'Saving…' : 'Save settings'}

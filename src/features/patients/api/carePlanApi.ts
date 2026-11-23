@@ -1,6 +1,6 @@
 import { backend, unwrap } from '@/api/client';
 import type { BackendSchemas } from '@/api/schemas';
-import type { AlertThresholds, CarePlan, CarePlanUpdate, PatientUpdate } from '../model/carePlan';
+import type { AlertThresholds, CarePlan, CarePlanUpdate } from '../model/carePlan';
 
 /*
  * Care-plan endpoints (openapi/backend.json). The only
@@ -35,22 +35,6 @@ export function toCarePlan(plan: BackendSchemas['CarePlan']): CarePlan {
     updatedAt: plan.updated_at === null ? null : new Date(plan.updated_at),
     updatedBy: plan.updated_by,
   };
-}
-
-/** PATCH /v1/staff/patients/{id}: only the fields given. */
-export async function updatePatient(patientId: string, update: PatientUpdate): Promise<void> {
-  const body: BackendSchemas['PatientUpdate'] = {};
-  if (update.fullName !== undefined) body.full_name = update.fullName;
-  if (update.phone !== undefined) body.phone = update.phone;
-  if (update.monitoringDays !== undefined) body.monitoring_days = update.monitoringDays;
-  if (update.affectedSide !== undefined) body.affected_side = update.affectedSide;
-  if (update.dbs !== undefined) body.dbs = update.dbs;
-  await unwrap(
-    backend.PATCH('/v1/staff/patients/{patient_id}', {
-      params: patientPath(patientId),
-      body,
-    }),
-  );
 }
 
 /** GET /v1/staff/patients/{id}/care-plan */

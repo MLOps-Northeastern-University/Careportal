@@ -95,11 +95,11 @@ export const fakePatientsDb = {
       code_expires_at: new Date(now.getTime() + CODE_VALID_HOURS * 60 * 60 * 1000).toISOString(),
       enrolled_at: null,
       monitoring_days: input.monitoring_days,
+      affected_side: input.affected_side ?? null,
+      dbs: input.dbs ?? null,
       push_notifications_on: false,
       prescription: [],
       flag: null,
-      affected_side: input.affected_side ?? null,
-      dbs: input.dbs ?? null,
     };
     patients = [...patients, patient];
     return { patient, code: newEnrollmentCode() };
@@ -138,6 +138,15 @@ export const fakePatientsDb = {
         ? { ...patient, status: 'ended', ended_at: now.toISOString() }
         : patient,
     );
+  },
+
+  /** A new code for a patient yet to enroll, as POST .../enrollment-code (proposed) does. */
+  reissueCode(patientId: string, now = new Date()): { code: string; expiresAt: string } {
+    const expiresAt = new Date(now.getTime() + CODE_VALID_HOURS * 60 * 60 * 1000).toISOString();
+    patients = patients.map((patient) =>
+      patient.id === patientId ? { ...patient, code_expires_at: expiresAt } : patient,
+    );
+    return { code: newEnrollmentCode(), expiresAt };
   },
 
   /** Back to the seed patients. */

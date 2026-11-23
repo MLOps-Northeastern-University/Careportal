@@ -7,7 +7,6 @@ import { useChartTheme } from '@/components/charts/theme';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { userFacingMessage } from '@/lib/errors';
 import { formatDate } from '@/lib/format';
 import { useVisits } from '../api/queries';
 import { motorScoresChart } from '../charts/motorScores';
@@ -56,11 +55,7 @@ export function VisitsSection({ patientId, now }: VisitsSectionProps) {
 
       {isPending && <Skeleton className="h-48 w-full" />}
       {!isPending && !visits && (
-        <ErrorState
-          title="Couldn't load visits"
-          message={userFacingMessage(error)}
-          onRetry={() => void refetch()}
-        />
+        <ErrorState title="Couldn't load visits" error={error} onRetry={() => void refetch()} />
       )}
       {visits && visits.length === 0 && (
         <p className="text-muted-foreground">No signed visits yet.</p>

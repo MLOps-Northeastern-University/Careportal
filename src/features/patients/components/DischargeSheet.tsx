@@ -53,9 +53,11 @@ export function DischargeSheet({ code, patientName, actions }: DischargeSheetPro
         </div>
 
         <ol className="list-decimal space-y-2 pl-5">
-          <li>Install the MedNova app on your phone.</li>
-          <li>Open it and create an account with your email.</li>
-          <li>When it asks, type in the code above.</li>
+          <li>Install the CareLoop app on your phone.</li>
+          <li>
+            Open it, tap Get started, and enter the code above when it asks. You don&apos;t need an
+            account or a password.
+          </li>
           <li>Pair your watch and wear it every day, on the wrist your care team shows you.</li>
           <li>Log each dose in the app when you take it.</li>
         </ol>
@@ -63,6 +65,10 @@ export function DischargeSheet({ code, patientName, actions }: DischargeSheetPro
         <p className="text-sm text-muted-foreground">
           Monitoring lasts {code.monitoringDays} days from when you enroll. If the code doesn&apos;t
           work, call your care team.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Keep the app on your phone until monitoring ends. If you delete it, the code won&apos;t
+          work again: call your care team for a new one.
         </p>
       </article>
 

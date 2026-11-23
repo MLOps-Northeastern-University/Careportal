@@ -9,7 +9,6 @@ import { usePatient } from '@/features/patients';
 import { isInProgress, useVisits, VisitWorkspace } from '@/features/visits';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useNow } from '@/hooks/use-now';
-import { userFacingMessage } from '@/lib/errors';
 
 /** One visit in progress, for any clinician to carry on with. The Backend checks roles too. */
 export function VisitPage() {
@@ -27,7 +26,7 @@ export function VisitPage() {
     return (
       <ErrorState
         title="Couldn't load this visit"
-        message={userFacingMessage(patient.error ?? visits.error)}
+        error={patient.error ?? visits.error}
         onRetry={() => void (patient.data ? visits.refetch() : patient.refetch())}
       />
     );

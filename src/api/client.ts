@@ -1,7 +1,7 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import { config } from '@/config';
 import { getAccessToken } from './accessToken';
-import { ApiError, isAbort, messageFromErrorBody, NetworkError } from './errors';
+import { ApiError, isAbort, messageFromErrorBody, NetworkError, NotAvailableError } from './errors';
 import type { paths } from './generated/backend';
 import type { paths as proposedPaths } from './generated/proposed';
 
@@ -30,6 +30,33 @@ async function send(request: Request): Promise<Response> {
 }
 
 /**
+ * FastAPI's own answer when no route matches: a 404 whose detail is exactly "Not Found",
+ * or a 405 when the path exists for other methods only. The Backend's own 404s always
+ * say what is missing ("No patient with this ID."), so they never match.
+ */
+async function isMissingRoute(response: Response): Promise<boolean> {
+  if (response.status === 405) return true;
+  if (response.status !== 404) return false;
+  try {
+    const body: unknown = await response.clone().json();
+    return (
+      typeof body === 'object' &&
+      body !== null &&
+      (body as { detail?: unknown }).detail === 'Not Found'
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** For proposed endpoints: one the Backend hasn't built yet becomes a NotAvailableError. */
+async function sendProposed(request: Request): Promise<Response> {
+  const response = await send(request);
+  if (await isMissingRoute(response)) throw new NotAvailableError(response.status);
+  return response;
+}
+
+/**
  * The one client for the Backend API. Every path, parameter and response is
  * type-checked against the generated contract, so a Backend change that breaks
  * a call fails the build. Feature API modules use it; screens never do.
@@ -48,7 +75,7 @@ backend.use(signIn);
  */
 export const proposedBackend = createClient<proposedPaths>({
   baseUrl: config.apiBaseUrl,
-  fetch: send,
+  fetch: sendProposed,
 });
 proposedBackend.use(signIn);
 

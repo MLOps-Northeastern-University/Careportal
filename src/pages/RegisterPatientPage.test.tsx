@@ -31,10 +31,32 @@ describe('RegisterPatientPage', () => {
     expect(within(sheet).getByText('Bahadur Washington')).toBeInTheDocument();
     expect(within(sheet).getByText(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/)).toBeInTheDocument();
     expect(within(sheet).getByText(/Monitoring lasts 30 days/)).toBeInTheDocument();
+    // The app signs patients in with the code alone (AndroidApp CONTRACT_NOTES, D1)
+    expect(within(sheet).getByText(/You don't need an account or a password/)).toBeInTheDocument();
+    expect(within(sheet).queryByText(/create an account/i)).not.toBeInTheDocument();
+    expect(
+      within(sheet).getByText(/If you delete it, the code won't work again/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/The code is shown only once/)).toBeInTheDocument();
 
     const saved = fakePatientsDb.all().find((p) => p.full_name === 'Bahadur Washington');
     expect(saved).toMatchObject({ status: 'pending', created_by: 'fake-staff-nurse' });
+  });
+
+  it('records the side and DBS when known, and leaves them not known otherwise', async () => {
+    const { user } = await openForm();
+    await fillIn(user);
+    const side = within(screen.getByRole('group', { name: 'More affected side' }));
+    const dbs = within(screen.getByRole('group', { name: 'Deep brain stimulation' }));
+    expect(side.getByRole('radio', { name: 'Not known yet' })).toBeChecked();
+    expect(dbs.getByRole('radio', { name: 'Not known yet' })).toBeChecked();
+
+    await user.click(side.getByRole('radio', { name: 'Left' }));
+    await user.click(screen.getByRole('button', { name: 'Register and get code' }));
+    await screen.findByRole('article', { name: 'Discharge sheet' });
+
+    const saved = fakePatientsDb.all().find((p) => p.full_name === 'Bahadur Washington');
+    expect(saved).toMatchObject({ affected_side: 'left', dbs: null });
   });
 
   it('opens the new patient from the sheet', async () => {

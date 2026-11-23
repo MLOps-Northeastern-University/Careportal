@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, NetworkError } from '@/api/errors';
+import { ApiError, NetworkError, NotAvailableError } from '@/api/errors';
 import { userFacingMessage } from './errors';
 
 describe('userFacingMessage', () => {
+  it("says a feature the Backend hasn't built is not available yet, not that it failed", () => {
+    expect(userFacingMessage(new NotAvailableError(404))).toBe(
+      "This part of MedNova isn't available yet.",
+    );
+  });
+
   it("shows the Backend's own message for a refused request", () => {
     expect(userFacingMessage(new ApiError(404, 'No patient with this ID.'))).toBe(
       'No patient with this ID.',

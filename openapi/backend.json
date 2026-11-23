@@ -83,20 +83,14 @@
         "title": "AlertThresholds",
         "type": "object"
       },
-      "AppointmentOut": {
+      "AppointmentChange": {
+        "additionalProperties": false,
+        "description": "Send only what changes. Changing to video needs a link; to in person, the link goes.",
         "properties": {
-          "end": {
-            "format": "date-time",
-            "title": "End",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
           "location": {
             "anyOf": [
               {
+                "maxLength": 300,
                 "type": "string"
               },
               {
@@ -105,30 +99,50 @@
             ],
             "title": "Location"
           },
-          "start": {
-            "format": "date-time",
-            "title": "Start",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "confirmed",
-              "cancelled"
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 240.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Status",
-            "type": "string"
+            "title": "Minutes"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
           },
           "type": {
-            "enum": [
-              "in_person",
-              "video"
+            "anyOf": [
+              {
+                "enum": [
+                  "in_person",
+                  "video"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Type",
-            "type": "string"
+            "title": "Type"
           },
           "video_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -140,6 +154,72 @@
           "with_whom": {
             "anyOf": [
               {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "With Whom"
+          }
+        },
+        "title": "AppointmentChange",
+        "type": "object"
+      },
+      "AppointmentIn": {
+        "additionalProperties": false,
+        "description": "A booking. In person needs nothing more (the clinic is the place by default); video needs its link.",
+        "properties": {
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "minutes": {
+            "default": 30,
+            "maximum": 240.0,
+            "minimum": 10.0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "type": {
+            "default": "in_person",
+            "enum": [
+              "in_person",
+              "video"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
+          "with_whom": {
+            "anyOf": [
+              {
+                "maxLength": 200,
                 "type": "string"
               },
               {
@@ -150,16 +230,9 @@
           }
         },
         "required": [
-          "id",
-          "start",
-          "end",
-          "type",
-          "with_whom",
-          "location",
-          "video_url",
-          "status"
+          "start"
         ],
-        "title": "AppointmentOut",
+        "title": "AppointmentIn",
         "type": "object"
       },
       "AssistantAnswer": {
@@ -260,7 +333,10 @@
               "visit.started",
               "visit.signed",
               "visit.discarded",
-              "assistant.asked"
+              "assistant.asked",
+              "request.answered",
+              "alert.reviewed",
+              "enrollment.code_reissued"
             ],
             "title": "Action",
             "type": "string"
@@ -338,6 +414,65 @@
           "entries"
         ],
         "title": "AuditPage",
+        "type": "object"
+      },
+      "Availability": {
+        "properties": {
+          "closes": {
+            "title": "Closes",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "opens": {
+            "title": "Opens",
+            "type": "string"
+          },
+          "slot_minutes": {
+            "title": "Slot Minutes",
+            "type": "integer"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/Slot"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "with_whom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "With Whom"
+          }
+        },
+        "required": [
+          "day",
+          "with_whom",
+          "timezone",
+          "open",
+          "opens",
+          "closes",
+          "slot_minutes",
+          "slots"
+        ],
+        "title": "Availability",
         "type": "object"
       },
       "BloodPressure": {
@@ -858,8 +993,24 @@
         "title": "CreatePatientResponse",
         "type": "object"
       },
+      "DoctorList": {
+        "properties": {
+          "doctors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Doctors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "doctors"
+        ],
+        "title": "DoctorList",
+        "type": "object"
+      },
       "Dose": {
-        "description": "The patient took one dose. Which medicine, by its id from the care plan.",
+        "description": "One dose the patient logged. Which medicine, by its id from the care plan.\nSent again with the same client_id, it replaces the first: a corrected time,\ntaken after all, or with status \"undone\", removed.",
         "properties": {
           "client_id": {
             "anyOf": [
@@ -882,18 +1033,46 @@
             "title": "Medicine Id",
             "type": "string"
           },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "status": {
+            "default": "taken",
+            "enum": [
+              "taken",
+              "skipped",
+              "undone"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "taken_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "examples": [
               1760900000
             ],
-            "format": "date-time",
-            "title": "Taken At",
-            "type": "string"
+            "title": "Taken At"
           }
         },
         "required": [
-          "medicine_id",
-          "taken_at"
+          "medicine_id"
         ],
         "title": "Dose",
         "type": "object"
@@ -1513,6 +1692,17 @@
             "title": "Body",
             "type": "string"
           },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1523,6 +1713,15 @@
               "msg_121"
             ],
             "title": "Id",
+            "type": "string"
+          },
+          "sender": {
+            "default": "care_team",
+            "enum": [
+              "care_team",
+              "patient"
+            ],
+            "title": "Sender",
             "type": "string"
           },
           "title": {
@@ -1536,7 +1735,8 @@
               "request_update",
               "appointment",
               "lab_result",
-              "checkin_request"
+              "checkin_request",
+              "patient"
             ],
             "title": "Type",
             "type": "string"
@@ -2033,73 +2233,6 @@
         "title": "MonitoringTrend",
         "type": "object"
       },
-      "NewAppointment": {
-        "properties": {
-          "location": {
-            "anyOf": [
-              {
-                "maxLength": 300,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Location"
-          },
-          "minutes": {
-            "default": 30,
-            "maximum": 240.0,
-            "minimum": 5.0,
-            "title": "Minutes",
-            "type": "integer"
-          },
-          "start": {
-            "format": "date-time",
-            "title": "Start",
-            "type": "string"
-          },
-          "type": {
-            "default": "in_person",
-            "enum": [
-              "in_person",
-              "video"
-            ],
-            "title": "Type",
-            "type": "string"
-          },
-          "video_url": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "pattern": "^https://",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Video Url"
-          },
-          "with_whom": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "With Whom"
-          }
-        },
-        "required": [
-          "start"
-        ],
-        "title": "NewAppointment",
-        "type": "object"
-      },
       "NewLab": {
         "properties": {
           "collected_on": {
@@ -2556,6 +2689,36 @@
         "title": "PatientList",
         "type": "object"
       },
+      "PatientMessageCreate": {
+        "additionalProperties": false,
+        "description": "The patient writes to the care team from the app.",
+        "properties": {
+          "body": {
+            "examples": [
+              "My hands shake more in the evening. Is that normal?"
+            ],
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "client_id": {
+            "examples": [
+              "7f1c2e9a-5b0d-4c1e-9a61-3c3f7f2d8b10"
+            ],
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "body"
+        ],
+        "title": "PatientMessageCreate",
+        "type": "object"
+      },
       "PatientSearch": {
         "description": "POST /v1/staff/patients/search: the list's filters in the body, so names stay out of URLs and logs.",
         "properties": {
@@ -2719,7 +2882,8 @@
         "type": "object"
       },
       "PatientUpdate": {
-        "description": "What the care team can change after creating a patient: corrections to the name or phone,\nthe length of monitoring, and for Parkinson's the side it affects more and DBS. Fields left\nout stay as they are.",
+        "additionalProperties": false,
+        "description": "What the care team can change after creating a patient, with the same rules as creating one:\ncorrections to the name or phone, the length of monitoring, and for Parkinson's the side it\naffects more and DBS. Fields left out stay as they are. A field this doesn't know is an error,\nnot ignored, so a change the Backend can't make is never reported as saved.",
         "properties": {
           "affected_side": {
             "anyOf": [
@@ -3205,11 +3369,13 @@
         "type": "object"
       },
       "RequestAnswer": {
+        "additionalProperties": false,
+        "description": "scheduled books the appointment given; called_back and closed just answer. The note goes to the patient.",
         "properties": {
           "appointment": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/NewAppointment"
+                "$ref": "#/components/schemas/AppointmentIn"
               },
               {
                 "type": "null"
@@ -3651,6 +3817,53 @@
         "title": "Screening",
         "type": "object"
       },
+      "Slot": {
+        "properties": {
+          "appointment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointment Id"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "free": {
+            "title": "Free",
+            "type": "boolean"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "free"
+        ],
+        "title": "Slot",
+        "type": "object"
+      },
       "StaffAccount": {
         "properties": {
           "created_at": {
@@ -3715,6 +3928,130 @@
         "title": "StaffAccount",
         "type": "object"
       },
+      "StaffAppointment": {
+        "properties": {
+          "appointment_id": {
+            "examples": [
+              "apt_32"
+            ],
+            "title": "Appointment Id",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "examples": [
+              "req_88"
+            ],
+            "title": "Request Id"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "in_person",
+              "video"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
+          "with_whom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "With Whom"
+          }
+        },
+        "required": [
+          "appointment_id",
+          "patient_id",
+          "patient_name",
+          "start",
+          "end",
+          "type",
+          "with_whom",
+          "location",
+          "video_url",
+          "status",
+          "request_id"
+        ],
+        "title": "StaffAppointment",
+        "type": "object"
+      },
+      "StaffAppointmentList": {
+        "properties": {
+          "appointments": {
+            "items": {
+              "$ref": "#/components/schemas/StaffAppointment"
+            },
+            "title": "Appointments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "appointments"
+        ],
+        "title": "StaffAppointmentList",
+        "type": "object"
+      },
       "StaffInvite": {
         "properties": {
           "display_name": {
@@ -3763,26 +4100,22 @@
         "title": "StaffList",
         "type": "object"
       },
-      "StaffRequestOut": {
+      "StaffRequest": {
+        "description": "A patient's request from the app, as the care team sees it.",
         "properties": {
-          "appointment_id": {
+          "appointment": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/StaffAppointment"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Appointment Id"
+            ]
           },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
             "type": "string"
           },
           "note": {
@@ -3796,8 +4129,18 @@
             ],
             "title": "Note"
           },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
           "preferred_times": {
             "items": {
+              "format": "date-time",
               "type": "string"
             },
             "title": "Preferred Times",
@@ -3807,11 +4150,29 @@
             "title": "Reason",
             "type": "string"
           },
+          "request_id": {
+            "examples": [
+              "req_88"
+            ],
+            "title": "Request Id",
+            "type": "string"
+          },
           "status": {
+            "enum": [
+              "open",
+              "scheduled",
+              "called_back",
+              "closed"
+            ],
             "title": "Status",
             "type": "string"
           },
           "type": {
+            "enum": [
+              "appointment",
+              "urgent_appointment",
+              "call_back"
+            ],
             "title": "Type",
             "type": "string"
           },
@@ -3829,17 +4190,35 @@
           }
         },
         "required": [
-          "id",
+          "request_id",
+          "patient_id",
+          "patient_name",
           "type",
           "reason",
           "preferred_times",
           "status",
           "note",
-          "appointment_id",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "appointment"
         ],
-        "title": "StaffRequestOut",
+        "title": "StaffRequest",
+        "type": "object"
+      },
+      "StaffRequestList": {
+        "properties": {
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/StaffRequest"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requests"
+        ],
+        "title": "StaffRequestList",
         "type": "object"
       },
       "StaffUpdate": {
@@ -5105,7 +5484,10 @@
                     "visit.started",
                     "visit.signed",
                     "visit.discarded",
-                    "assistant.asked"
+                    "assistant.asked",
+                    "request.answered",
+                    "alert.reviewed",
+                    "enrollment.code_reissued"
                   ],
                   "type": "string"
                 },
@@ -5713,7 +6095,7 @@
     },
     "/v1/me/doses": {
       "post": {
-        "description": "Save when the patient took their medicines. The name and dose come from\nthe prescription, so the phone sends only which medicine and when.",
+        "description": "Save the doses the patient logged: taken (and when), or skipped. The name and\ndose come from the prescription, so the phone sends only which medicine and when.\nThe same client_id again corrects the dose, or with status \"undone\" removes it.",
         "operationId": "upload_doses_v1_me_doses_post",
         "requestBody": {
           "content": {
@@ -5845,7 +6227,7 @@
     },
     "/v1/me/messages": {
       "get": {
-        "description": "Messages from the care team, oldest first, at most 50 at a time. With\nafter, only the newer ones, and has_more says whether to ask again.\nWithout it, the newest 50.",
+        "description": "The patient's thread, oldest first, at most 50 at a time: the care team's\nmessages and the patient's own (sender tells them apart). With after, only\nthe newer ones, and has_more says whether to ask again. Without it, the\nnewest 50.",
         "operationId": "get_messages_v1_me_messages_get",
         "parameters": [
           {
@@ -5901,6 +6283,67 @@
           }
         ],
         "summary": "Get Messages",
+        "tags": [
+          "Patient app"
+        ]
+      },
+      "post": {
+        "description": "The patient writes to the care team. It shows in the care portal's thread\nas unread, and comes back in GET /v1/me/messages with sender \"patient\". The\nsame client_id sent again returns the first copy with 200.",
+        "operationId": "send_patient_message_v1_me_messages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientMessageCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Sent before: the first copy"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Account not linked to a patient, or monitoring ended"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Patient Message",
         "tags": [
           "Patient app"
         ]
@@ -6599,6 +7042,311 @@
         ]
       }
     },
+    "/v1/staff/appointment-requests": {
+      "get": {
+        "description": "Every patient's appointment requests (not call backs), urgent first, then oldest: the Appointments tab's\nqueue. status=open (the default) is the ones waiting for a booking.",
+        "operationId": "waiting_requests_v1_staff_appointment_requests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "scheduled",
+                "closed",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRequestList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Waiting Requests",
+        "tags": [
+          "Care portal: appointments"
+        ]
+      }
+    },
+    "/v1/staff/appointments": {
+      "get": {
+        "description": "The clinic's appointments that start between start and end, soonest first.",
+        "operationId": "schedule_v1_staff_appointments_get",
+        "parameters": [
+          {
+            "description": "From (default: the start of today, UTC)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From (default: the start of today, UTC)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Until (default: two weeks after start)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Until (default: two weeks after start)",
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_cancelled",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Cancelled",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAppointmentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Schedule",
+        "tags": [
+          "Care portal: appointments"
+        ]
+      }
+    },
+    "/v1/staff/availability": {
+      "get": {
+        "description": "The day's slots in clinic hours, each free or taken (and by whom), for booking or moving an appointment\nof this length. Past slots today count as taken. Times are in the clinic's time zone.",
+        "operationId": "availability_v1_staff_availability_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empty: everyone's appointments count",
+            "in": "query",
+            "name": "with_whom",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Empty: everyone's appointments count",
+              "title": "With Whom"
+            }
+          },
+          {
+            "description": "How long the appointment to book is",
+            "in": "query",
+            "name": "minutes",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "description": "How long the appointment to book is",
+              "maximum": 240,
+              "minimum": 10,
+              "title": "Minutes",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "An appointment being moved, which doesn't count",
+            "in": "query",
+            "name": "ignore",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "An appointment being moved, which doesn't count",
+              "title": "Ignore"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Availability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Availability",
+        "tags": [
+          "Care portal: appointments"
+        ]
+      }
+    },
+    "/v1/staff/doctors": {
+      "get": {
+        "description": "Who appointments can be with: every patient's doctor and everyone already booked with, and the signed-in\ndoctor. Until the Backend keeps a staff list, this is the best list there is.",
+        "operationId": "doctors_v1_staff_doctors_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Doctors",
+        "tags": [
+          "Care portal: appointments"
+        ]
+      }
+    },
     "/v1/staff/inbox": {
       "get": {
         "description": "Every patient with messages, unread first, then the most recent.",
@@ -6993,8 +7741,8 @@
     },
     "/v1/staff/patients/{patient_id}/appointments": {
       "get": {
-        "description": "The patient's appointments, soonest first, cancelled ones included.",
-        "operationId": "list_appointments_v1_staff_patients__patient_id__appointments_get",
+        "description": "One patient's appointments, cancelled ones too, soonest first.",
+        "operationId": "patient_appointments_v1_staff_patients__patient_id__appointments_get",
         "parameters": [
           {
             "in": "path",
@@ -7012,11 +7760,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AppointmentOut"
-                  },
-                  "title": "Response List Appointments V1 Staff Patients  Patient Id  Appointments Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/StaffAppointmentList"
                 }
               }
             },
@@ -7029,7 +7773,7 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
           },
           "422": {
             "content": {
@@ -7047,14 +7791,14 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "List Appointments",
+        "summary": "Patient Appointments",
         "tags": [
-          "Care portal"
+          "Care portal: appointments"
         ]
       },
       "post": {
-        "description": "Book an appointment. The app shows it on its Care tab.",
-        "operationId": "create_appointment_v1_staff_patients__patient_id__appointments_post",
+        "description": "Book an appointment the patient didn't ask for, such as a follow-up. It shows on their Care tab.",
+        "operationId": "new_appointment_v1_staff_patients__patient_id__appointments_post",
         "parameters": [
           {
             "in": "path",
@@ -7071,7 +7815,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewAppointment"
+                "$ref": "#/components/schemas/AppointmentIn"
               }
             }
           },
@@ -7082,7 +7826,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AppointmentOut"
+                  "$ref": "#/components/schemas/StaffAppointment"
                 }
               }
             },
@@ -7095,7 +7839,10 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Monitoring has ended"
           },
           "422": {
             "content": {
@@ -7113,15 +7860,95 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Create Appointment",
+        "summary": "New Appointment",
         "tags": [
-          "Care portal"
+          "Care portal: appointments"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/appointments/{appointment_id}": {
+      "patch": {
+        "description": "Move an appointment, or change how or where it is. The app shows the new time and reminds again.",
+        "operationId": "change_appointment_v1_staff_patients__patient_id__appointments__appointment_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "appointment_id",
+            "required": true,
+            "schema": {
+              "title": "Appointment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAppointment"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Cancelled, or monitoring has ended"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Appointment",
+        "tags": [
+          "Care portal: appointments"
         ]
       }
     },
     "/v1/staff/patients/{patient_id}/appointments/{appointment_id}/cancel": {
       "post": {
-        "description": "Cancel an appointment (apt_<n>). The app shows it as cancelled.",
+        "description": "Cancel it. The app shows it as cancelled and stops its reminders. Cancelling twice is fine.",
         "operationId": "cancel_appointment_v1_staff_patients__patient_id__appointments__appointment_id__cancel_post",
         "parameters": [
           {
@@ -7149,7 +7976,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AppointmentOut"
+                  "$ref": "#/components/schemas/StaffAppointment"
                 }
               }
             },
@@ -7162,7 +7989,7 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
           },
           "422": {
             "content": {
@@ -7182,7 +8009,7 @@
         ],
         "summary": "Cancel Appointment",
         "tags": [
-          "Care portal"
+          "Care portal: appointments"
         ]
       }
     },
@@ -7412,7 +8239,7 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
           },
           "422": {
             "content": {
@@ -7478,7 +8305,7 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
           },
           "422": {
             "content": {
@@ -7665,7 +8492,7 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
           },
           "422": {
             "content": {
@@ -7731,7 +8558,7 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
           },
           "422": {
             "description": "Not valid, or the file isn't a PDF of up to 5 MB"
@@ -8621,8 +9448,8 @@
     },
     "/v1/staff/patients/{patient_id}/requests": {
       "get": {
-        "description": "What the patient asked for from the app, open ones first, then newest first.",
-        "operationId": "list_requests_v1_staff_patients__patient_id__requests_get",
+        "description": "One patient's requests from the app (appointments and call backs), open first, then newest.",
+        "operationId": "patient_requests_v1_staff_patients__patient_id__requests_get",
         "parameters": [
           {
             "in": "path",
@@ -8640,11 +9467,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/StaffRequestOut"
-                  },
-                  "title": "Response List Requests V1 Staff Patients  Patient Id  Requests Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/StaffRequestList"
                 }
               }
             },
@@ -8657,7 +9480,7 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
           },
           "422": {
             "content": {
@@ -8675,15 +9498,15 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "List Requests",
+        "summary": "Patient Requests",
         "tags": [
-          "Care portal"
+          "Care portal: appointments"
         ]
       }
     },
     "/v1/staff/patients/{patient_id}/requests/{request_id}/answer": {
       "post": {
-        "description": "Answer a request (req_<n>): book an appointment for it, say the patient was called back, or\nclose it. The patient gets a message saying so.",
+        "description": "Answer a patient's request: book the appointment (scheduled), say they were called back, or close it\nwith a note. The patient sees the new status and the note in the app; a booking shows on their Care tab.",
         "operationId": "answer_request_v1_staff_patients__patient_id__requests__request_id__answer_post",
         "parameters": [
           {
@@ -8721,7 +9544,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffRequestOut"
+                  "$ref": "#/components/schemas/StaffRequest"
                 }
               }
             },
@@ -8734,7 +9557,10 @@
             "description": "Not a hospital account, or not a nurse or doctor"
           },
           "404": {
-            "description": "No patient, appointment or request with this ID"
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Answered already, or monitoring has ended"
           },
           "422": {
             "content": {
@@ -8754,7 +9580,7 @@
         ],
         "summary": "Answer Request",
         "tags": [
-          "Care portal"
+          "Care portal: appointments"
         ]
       }
     },

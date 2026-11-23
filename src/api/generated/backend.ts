@@ -230,8 +230,9 @@ export interface paths {
         put?: never;
         /**
          * Upload Doses
-         * @description Save when the patient took their medicines. The name and dose come from
-         *     the prescription, so the phone sends only which medicine and when.
+         * @description Save the doses the patient logged: taken (and when), or skipped. The name and
+         *     dose come from the prescription, so the phone sends only which medicine and when.
+         *     The same client_id again corrects the dose, or with status "undone" removes it.
          */
         post: operations["upload_doses_v1_me_doses_post"];
         delete?: never;
@@ -289,13 +290,20 @@ export interface paths {
         };
         /**
          * Get Messages
-         * @description Messages from the care team, oldest first, at most 50 at a time. With
-         *     after, only the newer ones, and has_more says whether to ask again.
-         *     Without it, the newest 50.
+         * @description The patient's thread, oldest first, at most 50 at a time: the care team's
+         *     messages and the patient's own (sender tells them apart). With after, only
+         *     the newer ones, and has_more says whether to ask again. Without it, the
+         *     newest 50.
          */
         get: operations["get_messages_v1_me_messages_get"];
         put?: never;
-        post?: never;
+        /**
+         * Send Patient Message
+         * @description The patient writes to the care team. It shows in the care portal's thread
+         *     as unread, and comes back in GET /v1/me/messages with sender "patient". The
+         *     same client_id sent again returns the first copy with 200.
+         */
+        post: operations["send_patient_message_v1_me_messages_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -599,6 +607,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/appointment-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting Requests
+         * @description Every patient's appointment requests (not call backs), urgent first, then oldest: the Appointments tab's
+         *     queue. status=open (the default) is the ones waiting for a booking.
+         */
+        get: operations["waiting_requests_v1_staff_appointment_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schedule
+         * @description The clinic's appointments that start between start and end, soonest first.
+         */
+        get: operations["schedule_v1_staff_appointments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Availability
+         * @description The day's slots in clinic hours, each free or taken (and by whom), for booking or moving an appointment
+         *     of this length. Past slots today count as taken. Times are in the clinic's time zone.
+         */
+        get: operations["availability_v1_staff_availability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/doctors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Doctors
+         * @description Who appointments can be with: every patient's doctor and everyone already booked with, and the signed-in
+         *     doctor. Until the Backend keeps a staff list, this is the best list there is.
+         */
+        get: operations["doctors_v1_staff_doctors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/inbox": {
         parameters: {
             query?: never;
@@ -699,20 +790,40 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Appointments
-         * @description The patient's appointments, soonest first, cancelled ones included.
+         * Patient Appointments
+         * @description One patient's appointments, cancelled ones too, soonest first.
          */
-        get: operations["list_appointments_v1_staff_patients__patient_id__appointments_get"];
+        get: operations["patient_appointments_v1_staff_patients__patient_id__appointments_get"];
         put?: never;
         /**
-         * Create Appointment
-         * @description Book an appointment. The app shows it on its Care tab.
+         * New Appointment
+         * @description Book an appointment the patient didn't ask for, such as a follow-up. It shows on their Care tab.
          */
-        post: operations["create_appointment_v1_staff_patients__patient_id__appointments_post"];
+        post: operations["new_appointment_v1_staff_patients__patient_id__appointments_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/appointments/{appointment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Appointment
+         * @description Move an appointment, or change how or where it is. The app shows the new time and reminds again.
+         */
+        patch: operations["change_appointment_v1_staff_patients__patient_id__appointments__appointment_id__patch"];
         trace?: never;
     };
     "/v1/staff/patients/{patient_id}/appointments/{appointment_id}/cancel": {
@@ -726,7 +837,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel Appointment
-         * @description Cancel an appointment (apt_<n>). The app shows it as cancelled.
+         * @description Cancel it. The app shows it as cancelled and stops its reminders. Cancelling twice is fine.
          */
         post: operations["cancel_appointment_v1_staff_patients__patient_id__appointments__appointment_id__cancel_post"];
         delete?: never;
@@ -1092,10 +1203,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Requests
-         * @description What the patient asked for from the app, open ones first, then newest first.
+         * Patient Requests
+         * @description One patient's requests from the app (appointments and call backs), open first, then newest.
          */
-        get: operations["list_requests_v1_staff_patients__patient_id__requests_get"];
+        get: operations["patient_requests_v1_staff_patients__patient_id__requests_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1115,8 +1226,8 @@ export interface paths {
         put?: never;
         /**
          * Answer Request
-         * @description Answer a request (req_<n>): book an appointment for it, say the patient was called back, or
-         *     close it. The patient gets a message saying so.
+         * @description Answer a patient's request: book the appointment (scheduled), say they were called back, or close it
+         *     with a note. The patient sees the new status and the note in the app; a booking shows on their Care tab.
          */
         post: operations["answer_request_v1_staff_patients__patient_id__requests__request_id__answer_post"];
         delete?: never;
@@ -1254,36 +1365,51 @@ export interface components {
             /** Off Hours Increase */
             off_hours_increase: number;
         };
-        /** AppointmentOut */
-        AppointmentOut: {
-            /**
-             * End
-             * Format: date-time
-             */
-            end: string;
-            /** Id */
-            id: string;
+        /**
+         * AppointmentChange
+         * @description Send only what changes. Changing to video needs a link; to in person, the link goes.
+         */
+        AppointmentChange: {
             /** Location */
-            location: string | null;
+            location?: string | null;
+            /** Minutes */
+            minutes?: number | null;
+            /** Start */
+            start?: string | null;
+            /** Type */
+            type?: ("in_person" | "video") | null;
+            /** Video Url */
+            video_url?: string | null;
+            /** With Whom */
+            with_whom?: string | null;
+        };
+        /**
+         * AppointmentIn
+         * @description A booking. In person needs nothing more (the clinic is the place by default); video needs its link.
+         */
+        AppointmentIn: {
+            /** Location */
+            location?: string | null;
+            /**
+             * Minutes
+             * @default 30
+             */
+            minutes: number;
             /**
              * Start
              * Format: date-time
              */
             start: string;
             /**
-             * Status
-             * @enum {string}
-             */
-            status: "confirmed" | "cancelled";
-            /**
              * Type
+             * @default in_person
              * @enum {string}
              */
             type: "in_person" | "video";
             /** Video Url */
-            video_url: string | null;
+            video_url?: string | null;
             /** With Whom */
-            with_whom: string | null;
+            with_whom?: string | null;
         };
         /** AssistantAnswer */
         AssistantAnswer: {
@@ -1315,7 +1441,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked";
+            action: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued";
             /** Actor Email */
             actor_email: string;
             /** Actor Name */
@@ -1341,6 +1467,28 @@ export interface components {
             entries: components["schemas"]["AuditEntry"][];
             /** Total */
             total: number;
+        };
+        /** Availability */
+        Availability: {
+            /** Closes */
+            closes: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Open */
+            open: boolean;
+            /** Opens */
+            opens: string;
+            /** Slot Minutes */
+            slot_minutes: number;
+            /** Slots */
+            slots: components["schemas"]["Slot"][];
+            /** Timezone */
+            timezone: string;
+            /** With Whom */
+            with_whom: string | null;
         };
         /** BloodPressure */
         BloodPressure: {
@@ -1544,9 +1692,16 @@ export interface components {
              */
             patient_id: string;
         };
+        /** DoctorList */
+        DoctorList: {
+            /** Doctors */
+            doctors: string[];
+        };
         /**
          * Dose
-         * @description The patient took one dose. Which medicine, by its id from the care plan.
+         * @description One dose the patient logged. Which medicine, by its id from the care plan.
+         *     Sent again with the same client_id, it replaces the first: a corrected time,
+         *     taken after all, or with status "undone", removed.
          */
         Dose: {
             /** Client Id */
@@ -1556,12 +1711,19 @@ export interface components {
              * Format: uuid
              */
             medicine_id: string;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /**
+             * Status
+             * @default taken
+             * @enum {string}
+             */
+            status: "taken" | "skipped" | "undone";
             /**
              * Taken At
-             * Format: date-time
              * @example 1760900000
              */
-            taken_at: string;
+            taken_at?: string | null;
         };
         /** DoseEvent */
         DoseEvent: {
@@ -1808,6 +1970,8 @@ export interface components {
             } | null;
             /** Body */
             body: string;
+            /** Client Id */
+            client_id?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1818,13 +1982,19 @@ export interface components {
              * @example msg_121
              */
             id: string;
+            /**
+             * Sender
+             * @default care_team
+             * @enum {string}
+             */
+            sender: "care_team" | "patient";
             /** Title */
             title: string;
             /**
              * Type
              * @enum {string}
              */
-            type: "nudge" | "review" | "request_update" | "appointment" | "lab_result" | "checkin_request";
+            type: "nudge" | "review" | "request_update" | "appointment" | "lab_result" | "checkin_request" | "patient";
         };
         /** MessageThread */
         MessageThread: {
@@ -1971,31 +2141,6 @@ export interface components {
             off_hours_baseline: number | null;
             /** Timezone */
             timezone: string;
-        };
-        /** NewAppointment */
-        NewAppointment: {
-            /** Location */
-            location?: string | null;
-            /**
-             * Minutes
-             * @default 30
-             */
-            minutes: number;
-            /**
-             * Start
-             * Format: date-time
-             */
-            start: string;
-            /**
-             * Type
-             * @default in_person
-             * @enum {string}
-             */
-            type: "in_person" | "video";
-            /** Video Url */
-            video_url?: string | null;
-            /** With Whom */
-            with_whom?: string | null;
         };
         /** NewLab */
         NewLab: {
@@ -2165,6 +2310,22 @@ export interface components {
             total: number;
         };
         /**
+         * PatientMessageCreate
+         * @description The patient writes to the care team from the app.
+         */
+        PatientMessageCreate: {
+            /**
+             * Body
+             * @example My hands shake more in the evening. Is that normal?
+             */
+            body: string;
+            /**
+             * Client Id
+             * @example 7f1c2e9a-5b0d-4c1e-9a61-3c3f7f2d8b10
+             */
+            client_id: string;
+        };
+        /**
          * PatientSearch
          * @description POST /v1/staff/patients/search: the list's filters in the body, so names stay out of URLs and logs.
          */
@@ -2222,9 +2383,10 @@ export interface components {
         };
         /**
          * PatientUpdate
-         * @description What the care team can change after creating a patient: corrections to the name or phone,
-         *     the length of monitoring, and for Parkinson's the side it affects more and DBS. Fields left
-         *     out stay as they are.
+         * @description What the care team can change after creating a patient, with the same rules as creating one:
+         *     corrections to the name or phone, the length of monitoring, and for Parkinson's the side it
+         *     affects more and DBS. Fields left out stay as they are. A field this doesn't know is an error,
+         *     not ignored, so a change the Backend can't make is never reported as saved.
          */
         PatientUpdate: {
             /** Affected Side */
@@ -2431,9 +2593,12 @@ export interface components {
             /** Index */
             index: number;
         };
-        /** RequestAnswer */
+        /**
+         * RequestAnswer
+         * @description scheduled books the appointment given; called_back and closed just answer. The note goes to the patient.
+         */
         RequestAnswer: {
-            appointment?: components["schemas"]["NewAppointment"] | null;
+            appointment?: components["schemas"]["AppointmentIn"] | null;
             /** Note */
             note?: string | null;
             /**
@@ -2629,6 +2794,25 @@ export interface components {
              */
             sleep: "not_asked" | "no_concern" | "concern";
         };
+        /** Slot */
+        Slot: {
+            /** Appointment Id */
+            appointment_id?: string | null;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Free */
+            free: boolean;
+            /** Patient Name */
+            patient_name?: string | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
         /** StaffAccount */
         StaffAccount: {
             /**
@@ -2649,6 +2833,57 @@ export interface components {
             /** Uid */
             uid: string;
         };
+        /** StaffAppointment */
+        StaffAppointment: {
+            /**
+             * Appointment Id
+             * @example apt_32
+             */
+            appointment_id: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Location */
+            location: string | null;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string;
+            /**
+             * Request Id
+             * @example req_88
+             */
+            request_id: string | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "confirmed" | "cancelled";
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "in_person" | "video";
+            /** Video Url */
+            video_url: string | null;
+            /** With Whom */
+            with_whom: string | null;
+        };
+        /** StaffAppointmentList */
+        StaffAppointmentList: {
+            /** Appointments */
+            appointments: components["schemas"]["StaffAppointment"][];
+        };
         /** StaffInvite */
         StaffInvite: {
             /** Display Name */
@@ -2666,29 +2901,52 @@ export interface components {
             /** Staff */
             staff: components["schemas"]["StaffAccount"][];
         };
-        /** StaffRequestOut */
-        StaffRequestOut: {
-            /** Appointment Id */
-            appointment_id: string | null;
+        /**
+         * StaffRequest
+         * @description A patient's request from the app, as the care team sees it.
+         */
+        StaffRequest: {
+            appointment: components["schemas"]["StaffAppointment"] | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /** Id */
-            id: string;
             /** Note */
             note: string | null;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string;
             /** Preferred Times */
             preferred_times: string[];
             /** Reason */
             reason: string;
-            /** Status */
-            status: string;
-            /** Type */
-            type: string;
+            /**
+             * Request Id
+             * @example req_88
+             */
+            request_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "scheduled" | "called_back" | "closed";
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "appointment" | "urgent_appointment" | "call_back";
             /** Updated At */
             updated_at: string | null;
+        };
+        /** StaffRequestList */
+        StaffRequestList: {
+            /** Requests */
+            requests: components["schemas"]["StaffRequest"][];
         };
         /** StaffUpdate */
         StaffUpdate: {
@@ -3092,7 +3350,7 @@ export interface operations {
     list_audit_v1_admin_audit_get: {
         parameters: {
             query?: {
-                action?: ("signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked") | null;
+                action?: ("signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued") | null;
                 /** @description Part of an email */
                 actor?: string | null;
                 patient_id?: string | null;
@@ -3799,6 +4057,62 @@ export interface operations {
             };
         };
     };
+    send_patient_message_v1_me_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientMessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Sent before: the first copy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account not linked to a patient, or monitoring ended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_models_v1_me_models_get: {
         parameters: {
             query?: never;
@@ -4434,6 +4748,213 @@ export interface operations {
             };
         };
     };
+    waiting_requests_v1_staff_appointment_requests_get: {
+        parameters: {
+            query?: {
+                status?: "open" | "scheduled" | "closed" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRequestList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_v1_staff_appointments_get: {
+        parameters: {
+            query?: {
+                /** @description From (default: the start of today, UTC) */
+                start?: string | null;
+                /** @description Until (default: two weeks after start) */
+                end?: string | null;
+                include_cancelled?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAppointmentList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    availability_v1_staff_availability_get: {
+        parameters: {
+            query: {
+                day: string;
+                /** @description Empty: everyone's appointments count */
+                with_whom?: string | null;
+                /** @description How long the appointment to book is */
+                minutes?: number;
+                /** @description An appointment being moved, which doesn't count */
+                ignore?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Availability"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    doctors_v1_staff_doctors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_inbox_v1_staff_inbox_get: {
         parameters: {
             query?: never;
@@ -4734,7 +5255,7 @@ export interface operations {
             };
         };
     };
-    list_appointments_v1_staff_patients__patient_id__appointments_get: {
+    patient_appointments_v1_staff_patients__patient_id__appointments_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4751,7 +5272,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AppointmentOut"][];
+                    "application/json": components["schemas"]["StaffAppointmentList"];
                 };
             };
             /** @description Not signed in to Firebase */
@@ -4768,7 +5289,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4786,7 +5307,7 @@ export interface operations {
             };
         };
     };
-    create_appointment_v1_staff_patients__patient_id__appointments_post: {
+    new_appointment_v1_staff_patients__patient_id__appointments_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4797,7 +5318,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewAppointment"];
+                "application/json": components["schemas"]["AppointmentIn"];
             };
         };
         responses: {
@@ -4807,7 +5328,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AppointmentOut"];
+                    "application/json": components["schemas"]["StaffAppointment"];
                 };
             };
             /** @description Not signed in to Firebase */
@@ -4824,8 +5345,79 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Monitoring has ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_appointment_v1_staff_patients__patient_id__appointments__appointment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAppointment"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cancelled, or monitoring has ended */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4860,7 +5452,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AppointmentOut"];
+                    "application/json": components["schemas"]["StaffAppointment"];
                 };
             };
             /** @description Not signed in to Firebase */
@@ -4877,7 +5469,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5093,7 +5685,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5149,7 +5741,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5321,7 +5913,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5377,7 +5969,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6123,7 +6715,7 @@ export interface operations {
             };
         };
     };
-    list_requests_v1_staff_patients__patient_id__requests_get: {
+    patient_requests_v1_staff_patients__patient_id__requests_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6140,7 +6732,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StaffRequestOut"][];
+                    "application/json": components["schemas"]["StaffRequestList"];
                 };
             };
             /** @description Not signed in to Firebase */
@@ -6157,7 +6749,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6197,7 +6789,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StaffRequestOut"];
+                    "application/json": components["schemas"]["StaffRequest"];
                 };
             };
             /** @description Not signed in to Firebase */
@@ -6214,8 +6806,15 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No patient, appointment or request with this ID */
+            /** @description No patient with this ID */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Answered already, or monitoring has ended */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

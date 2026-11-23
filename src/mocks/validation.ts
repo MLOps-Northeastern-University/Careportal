@@ -150,6 +150,23 @@ export class IssueList {
     return true;
   }
 
+  boolean(value: unknown, loc: (string | number)[]): value is boolean {
+    if (typeof value === 'boolean') return true;
+    this.add(
+      loc,
+      value === undefined ? 'Field required' : 'Input should be a valid boolean',
+      value === undefined ? 'missing' : 'bool_type',
+    );
+    return false;
+  }
+
+  /** A model with extra="forbid": every field it doesn't know is an issue. */
+  onlyKnown(body: Record<string, unknown>, known: readonly string[]): boolean {
+    const extra = Object.keys(body).filter((key) => !known.includes(key));
+    extra.forEach((key) => this.add([key], 'Extra inputs are not permitted', 'extra_forbidden'));
+    return extra.length === 0;
+  }
+
   object(value: unknown, loc: (string | number)[]): value is Record<string, unknown> {
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) return true;
     this.add(loc, 'Input should be a valid dictionary or object', 'model_type');

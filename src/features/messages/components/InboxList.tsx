@@ -3,7 +3,6 @@ import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { Badge } from '@/components/ui/badge';
-import { userFacingMessage } from '@/lib/errors';
 import { formatTimeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useInbox } from '../api/queries';
@@ -16,11 +15,7 @@ export function InboxList({ now }: { now: Date }) {
   if (isPending) return <LoadingState label="Loading messages…" />;
   if (!data) {
     return (
-      <ErrorState
-        title="Couldn't load messages"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
+      <ErrorState title="Couldn't load messages" error={error} onRetry={() => void refetch()} />
     );
   }
   if (data.length === 0) {

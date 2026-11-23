@@ -23,7 +23,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useSignedInUser, type StaffRole } from '@/features/auth';
-import { userFacingMessage } from '@/lib/errors';
 import { formatTimeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useStaff, useUpdateStaff } from '../api/queries';
@@ -39,13 +38,7 @@ export function StaffTable({ now }: { now: Date }) {
 
   if (isPending) return <LoadingState label="Loading staff…" />;
   if (!staff) {
-    return (
-      <ErrorState
-        title="Couldn't load staff"
-        message={userFacingMessage(error)}
-        onRetry={() => void refetch()}
-      />
-    );
+    return <ErrorState title="Couldn't load staff" error={error} onRetry={() => void refetch()} />;
   }
 
   const change = (
@@ -71,12 +64,7 @@ export function StaffTable({ now }: { now: Date }) {
       <p aria-live="polite" className="text-sm text-muted-foreground">
         {result}
       </p>
-      {update.isError && (
-        <ErrorState
-          title="That change didn't go through"
-          message={userFacingMessage(update.error)}
-        />
-      )}
+      {update.isError && <ErrorState title="That change didn't go through" error={update.error} />}
 
       <div className="overflow-x-auto rounded-lg border">
         {/* On a phone each row is a small card, so nothing is squeezed; the column

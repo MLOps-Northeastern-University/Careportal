@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
-import { userFacingMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 
 interface ChartPanelProps {
@@ -50,11 +49,5 @@ export function PanelState({ isPending, error, onRetry, what, heightClass }: Pan
       </div>
     );
   }
-  return (
-    <ErrorState
-      title={`Couldn't load the ${what}`}
-      message={userFacingMessage(error)}
-      onRetry={onRetry}
-    />
-  );
+  return <ErrorState title={`Couldn't load the ${what}`} error={error} onRetry={onRetry} />;
 }

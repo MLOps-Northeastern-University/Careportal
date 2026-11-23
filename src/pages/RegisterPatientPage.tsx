@@ -51,7 +51,7 @@ export function RegisterPatientPage() {
       </Link>
       <PageHeader
         title="Register patient"
-        description="At discharge. They get a one-time code to enroll in the MedNova app."
+        description="At discharge. They get a one-time code to enroll in the CareLoop app."
       />
       <RegisterPatientForm
         onRegistered={(code, patientName) => setRegistered({ code, patientName })}

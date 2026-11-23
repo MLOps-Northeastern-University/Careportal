@@ -34,11 +34,11 @@ Staff roles are Firebase custom claims. A patient isn't a claim: an account beco
 | Patient | Uses **AndroidApp**, not Careportal. Sees and sends only their own data through `/v1/me/...`. Their enrollment, readings, doses, check-ins and messages are what the portal displays. | Built in the Backend and the app today |
 | Nurse | Patient list, patient views, register and edit patients, messages and check-in requests, start a visit and take the intake | Backend accepts the role today |
 | Doctor | Everything a nurse can, plus the motor exam, plan and referrals at a visit, signing visits, and changing the dose schedule | Backend accepts the role today. Doctor-only actions aren't enforced yet; the proposed visit endpoints refuse nurses. |
-| Admin | The admin area: staff accounts and roles, patient assignment, audit log, models, configuration | Not built. Today roles are set by `scripts/set_staff_role.py` in the Backend. |
+| Admin | The admin area: staff accounts and roles, patient assignment, audit log, models, configuration | The screens are built against the fake API (staff, audit log, models, settings; not patient assignment). They wait for the Backend's admin endpoints (`openapi/PROPOSED.md`, item 7); until then roles are set by `scripts/set_staff_role.py` in the Backend. |
 
 **Separation of duties:** an admin manages accounts, configuration and models, but sees no patient clinical data unless they also hold a clinician role.
 
-**Patients and staff never share an account.** The Backend already refuses to link a staff account to a patient. If a patient signs in to Careportal, the Backend answers 403, and the portal tells them it's for care teams and to use the MedNova app instead.
+**Patients and staff never share an account.** The Backend already refuses to link a staff account to a patient. If a patient signs in to Careportal, the Backend answers 403, and the portal tells them it's for care teams and to use the CareLoop app instead.
 
 ## Features
 
@@ -52,7 +52,7 @@ Works against today's Backend once it accepts a Parkinson's condition.
 |---|---|---|
 | Sign in | Email and password through Firebase. Clear messages for a non-hospital email or a missing staff role. | Firebase Auth, then any staff call |
 | Patient list | Search, filter by pending / active / ended, page through results. Flags pending patients whose code expired. | `GET /v1/staff/patients` |
-| Register patient | Name, phone, monitoring days (1–90, default 30). Diagnosis details come in Phase 2. | `POST /v1/staff/patients` |
+| Register patient | Name, phone, monitoring days (1–90, default 30), and for Parkinson's the side it affects more and DBS, each "not known yet" until set. Other diagnosis details come in Phase 2. | `POST /v1/staff/patients` |
 | Discharge sheet | Shows the one-time enrollment code and its expiry once, large and printable | Returned by `POST /v1/staff/patients` |
 | Patient header | Name, status, monitoring window, whether push notifications are on | `GET /v1/staff/patients/{id}` |
 | Session safety | Idle sign-out, sign-out clears all patient data (see [Session rules](#session-rules)) | — |
@@ -72,8 +72,9 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Clinician notes | Phone calls and general notes from the care team; what happened at a visit is that visit's note. A draft is seen only by its author; a signed note can't be changed or deleted, only added to with an addendum. | `GET/POST /v1/staff/patients/{id}/notes`, `PATCH/DELETE .../notes/{note_id}`, `POST .../notes/{note_id}/addenda` |
 | Assistant | A pane on the right that answers questions about the open patient ("what changed since the last visit?") from their data, with a link to each source. Read-only. The model runs behind the Backend (see [decision 13](#13-assistant)); the conversation stays in memory and starts again for each patient. | `POST /v1/staff/patients/{id}/assistant/questions` |
 | Visit summary | A one-page summary for the next visit, built from the data above. Not built yet; the overview covers most of it for now (see [decision 11](#11-visit-summary)) | `GET /v1/staff/patients/{id}/visit-summary` |
-| Edit patient and care plan | Correct contact details. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
-| Messages and check-ins | Read and answer patient messages and requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
+| Edit patient and care plan | Correct contact details, and record the side Parkinson's affects more and DBS once known. Change the dose schedule, watch wrist, monitoring window and alert thresholds. Every change records who made it and when. | `PATCH /v1/staff/patients/{id}`, `PUT /v1/staff/patients/{id}/care-plan` |
+| Messages and check-ins | Read and answer patient messages and call back requests. Ask for an extra check-in now. | `GET /v1/staff/inbox`, `POST /v1/staff/patients/{id}/messages`, `POST /v1/staff/patients/{id}/check-in-requests` |
+| Appointments | Patients ask for an appointment from the CareLoop app; the care team books it. An **Appointments** tab (with the number waiting beside it) lists the requests waiting for a booking, urgent first, with **Schedule** and **Close** with a note; then what's booked over the next two weeks, day by day, with **Move** and **Cancel**, and **New appointment** for a follow-up nobody asked for. A patient's page shows their own requests and appointments with the same actions. Booking, scheduling and moving share one calm dialog, after the app's Care tab: who it's with (the patient's usual doctor first, or someone else), a month calendar on the clinic's days (weekends closed) with the day's times as buttons, free or taken and by whom, for the length chosen, the times the patient asked for marked, and an exact time for exceptions; in person or by video, with a free Jitsi room made on request; and a green card showing what the patient will see. Times are the clinic's (labelled when the browser is elsewhere). The Backend refuses to double-book someone (409), shown by the times. Call backs stay in Messages. The app shows bookings on its Care tab and reminds the patient. | Built: `GET /v1/staff/availability`, `GET /v1/staff/doctors`, `GET /v1/staff/appointment-requests`, `GET /v1/staff/patients/{id}/requests`, `POST .../requests/{req}/answer`, `GET /v1/staff/appointments`, `GET/POST /v1/staff/patients/{id}/appointments`, `PATCH .../appointments/{apt}`, `POST .../appointments/{apt}/cancel` |
 | End monitoring | Close the monitoring window early | `POST /v1/staff/patients/{id}/end-monitoring` |
 
 ### Phase 3: admin area
@@ -99,11 +100,12 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | `/sign-in`, `/sign-in/reset` | Sign in; reset a forgotten password | 1 |
 | `/patients` | Patient list with flags, next to the open patient, with who is due today first | 1–2 |
 | `/patients/new` | Register patient, then the discharge sheet | 1 |
-| `/patients/:id` | Patient view: header, the overview, the monitoring charts (symptom timeline, dose response, OFF time trend), visits, notes, medicines | 1–2 |
+| `/patients/:id` | Patient view: header, the overview, the monitoring charts (symptom timeline, dose response, OFF time trend), appointments, visits, notes, medicines | 1–2 |
 | `/patients/:id/visits/:visitId` | A visit in progress, in seven steps: visit, motor exam, daily life and falls, blood pressure, yearly checks, plan and note, then review and sign | 2 |
 | `/patients/:id/care-plan` | Edit the dose schedule, wrist, monitoring window and thresholds | 2 |
 | `/patients/:id/messages` | Messages and check-in requests for one patient | 2 |
-| `/inbox` | Requests and messages across all patients | 2 |
+| `/inbox` | Messages and call back requests across all patients | 2 |
+| `/appointments` | Appointment requests waiting for a booking, and the next two weeks' appointments | 2 |
 | `/admin/staff`, `/admin/audit`, `/admin/models`, `/admin/settings` | Admin area, visible only to admins | 3 |
 | `/account` | Who's signed in, role, version, sign out | 1 |
 
@@ -130,7 +132,7 @@ URLs only ever carry the patient's random ID, never a name or phone number.
 |---|---|
 | 401 (not signed in or token invalid) | Signs out and returns to `/sign-in` |
 | 403 "Please sign in with your hospital account" | Shows that message on the sign-in page |
-| 403 "This account can't use the care portal" | Shows that message. Staff are asked to contact an admin. Patients are pointed to the MedNova app. |
+| 403 "This account can't use the care portal" | Shows that message. Staff are asked to contact an admin. Patients are pointed to the CareLoop app. |
 
 The portal hides screens a role can't use, but that's only for a smooth experience. **Access control is the Backend's job.**
 
@@ -269,6 +271,7 @@ features/patients/
 | Things that grow (flag kinds, filters, nav items) are **registries**: a list or object with one entry per item. | Adding one means adding an entry, not editing `if` statements across components. |
 | Unknown values from the Backend get a safe fallback (e.g. an unknown flag kind shows as "Needs review"). | The Backend can add things before the portal supports them, without breaking it. |
 | Fields the Backend doesn't send yet are **optional**, live in `Proposed…Fields` types, and are listed in `openapi/PROPOSED.md`. | The same code works against the fake API and today's real Backend. |
+| A proposed endpoint the Backend hasn't built (FastAPI's own 404 "Not Found", or a 405) becomes a `NotAvailableError`, and `ErrorState` shows "Not available yet" with nothing to retry. Only `proposedBackend` does this; a built endpoint's 404 stays an error. | Against today's Backend, unbuilt parts look unfinished, not broken, and switch on by themselves once built. |
 | Fixtures are typed with the Backend's generated types, and handlers copy the real endpoint's behaviour, including its validation errors (same wording as FastAPI). | The fake API can't quietly drift from the real one. |
 | The fake API keeps its data in an in-memory store (`mocks/fakeDb.ts`), so writes show up in later reads. Tests reset it after each test; a page reload resets it in development. | Forms and the screens that read their results can be built and tested end to end. |
 | After a write, mutation hooks update or invalidate the affected queries (`patientKeys`). | Screens never show data older than the user's own change. |
@@ -394,6 +397,15 @@ _Update · 2026-10-21:_ Sign-in is built against an interface, with a fake behin
 - **The portal checks the hospital domain and the role at sign-in** too, so a personal address or an account without a role gets a clear message instead of a portal whose every call fails.
 - **Roles decide what's shown:** clinicians get the patient pages; admins only the admin area, and a plain explanation if they open a patient page. Routes are guarded, and the navigation shows only what the role can use.
 - **Idle sign-out** after 15 minutes (10 for admins) with a warning and countdown 2 minutes before. Signing out, for any reason, clears the data cache.
+
+_Update · 2026-11-10:_ The Firebase client is built (`src/features/auth/firebaseAuthClient.ts`, connected to the SDK in `firebase.ts`), and tested in a browser against the real Backend and the team's Firebase project:
+
+- **It's used when all four `VITE_FIREBASE_*` settings are set** and the fake API is off. With none set, sign-in says it isn't set up; with some set, the portal won't start, and names what's missing.
+- **The role comes from the token's `role` claim**, and only for the `password` sign-in method, as the Backend requires. A patient's Google or anonymous sign-in gets no role, so it goes no further than the Backend would let it.
+- **Session persistence:** Firebase keeps the sign-in in `sessionStorage` for that tab only. It survives a reload and ends when the tab closes.
+- **A token Firebase refuses for good** (account turned off, sessions revoked) ends the session and says so; **no network** only fails that call, without signing out.
+- **Every Firebase error has a plain message**, and a wrong email gets the same one as a wrong password, so accounts can't be probed. Setup problems are logged for whoever runs the portal, never with the password.
+- **Only `@firebase/app` and `@firebase/auth`**, pinned. The whole `firebase` package brings in Firestore's gRPC, which fails the production dependency audit, and the portal uses none of it. The SDK loads only when Firebase is set up.
 
 ### 5. API client
 

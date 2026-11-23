@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { apiError, apiUrl } from '@/mocks/http';
 import { server } from '@/mocks/server';
 import { setAccessTokenSource } from './accessToken';
-import { backend, unwrap } from './client';
-import { ApiError, NetworkError } from './errors';
+import { backend, proposedBackend, unwrap } from './client';
+import { ApiError, NetworkError, NotAvailableError } from './errors';
 
 const healthz = () => unwrap(backend.GET('/healthz'));
 
@@ -95,5 +95,47 @@ describe('the sign-in token', () => {
     await healthz();
 
     expect(seen[0]?.authorization).toBeNull();
+  });
+});
+
+describe("proposed endpoints the Backend hasn't built", () => {
+  const alerts = () => unwrap(proposedBackend.GET('/v1/staff/alerts', {}));
+  const alertsPath = apiUrl('/v1/staff/alerts');
+
+  it("are 'not available yet' when FastAPI has no such route (404 Not Found)", async () => {
+    server.use(http.get(alertsPath, () => apiError(404, 'Not Found')));
+
+    const error = await alerts().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NotAvailableError);
+    expect(error).toMatchObject({
+      status: 404,
+      message: "This part of MedNova isn't available yet.",
+    });
+  });
+
+  it("are 'not available yet' when the path exists for other methods only (405)", async () => {
+    server.use(http.get(alertsPath, () => apiError(405, 'Method Not Allowed')));
+    await expect(alerts()).rejects.toBeInstanceOf(NotAvailableError);
+  });
+
+  it("keep the Backend's own 404 once built, so a missing record is still an error", async () => {
+    server.use(http.get(alertsPath, () => apiError(404, 'No patient with this ID.')));
+
+    const error = await alerts().catch((e: unknown) => e);
+    expect(error).not.toBeInstanceOf(NotAvailableError);
+    expect(error).toMatchObject({ status: 404, message: 'No patient with this ID.' });
+  });
+
+  it('keep a 404 with no readable body as an ordinary error', async () => {
+    server.use(http.get(alertsPath, () => new HttpResponse('nope', { status: 404 })));
+    await expect(alerts()).rejects.not.toBeInstanceOf(NotAvailableError);
+  });
+
+  it('never apply to endpoints the Backend has: their 404 stays an error', async () => {
+    server.use(http.get(apiUrl('/healthz'), () => apiError(404, 'Not Found')));
+
+    const error = await healthz().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).not.toBeInstanceOf(NotAvailableError);
   });
 });

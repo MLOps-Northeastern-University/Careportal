@@ -1,5 +1,6 @@
 import { LockIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
+import { isNotAvailable } from '@/api/errors';
 import { ErrorState } from '@/components/states/ErrorState';
 import {
   AlertDialog,
@@ -19,7 +20,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ROLE_LABELS, useSignedInUser } from '@/features/auth';
-import { userFacingMessage } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import {
@@ -61,15 +61,12 @@ export function NotesSection({ patientId, now }: NotesSectionProps) {
         </p>
       </div>
 
-      <NoteComposer patientId={patientId} />
+      {/* Notes can't be saved until the Backend has them, so don't invite writing one */}
+      {!isNotAvailable(error) && <NoteComposer patientId={patientId} />}
 
       {isPending && <Skeleton className="h-28 w-full" />}
       {!isPending && !notes && (
-        <ErrorState
-          title="Couldn't load notes"
-          message={userFacingMessage(error)}
-          onRetry={() => void refetch()}
-        />
+        <ErrorState title="Couldn't load notes" error={error} onRetry={() => void refetch()} />
       )}
       {notes && notes.length === 0 && <p className="text-muted-foreground">No notes yet.</p>}
       {notes && notes.length > 0 && (
@@ -152,9 +149,7 @@ function NoteComposer({ patientId }: { patientId: string }) {
         </FieldDescription>
         <FieldError>{problem}</FieldError>
       </Field>
-      {create.isError && (
-        <ErrorState title="Couldn't save the note" message={userFacingMessage(create.error)} />
-      )}
+      {create.isError && <ErrorState title="Couldn't save the note" error={create.error} />}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={create.isPending}>
           <LockIcon aria-hidden="true" data-icon="inline-start" />
@@ -284,9 +279,7 @@ function DraftEditor({
         />
         <FieldError>{problem}</FieldError>
       </Field>
-      {update.isError && (
-        <ErrorState title="Couldn't save the draft" message={userFacingMessage(update.error)} />
-      )}
+      {update.isError && <ErrorState title="Couldn't save the draft" error={update.error} />}
       <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={update.isPending}>
           Save draft
@@ -396,9 +389,7 @@ function AddendumForm({
         <FieldDescription>Signed under your name when you save it.</FieldDescription>
         <FieldError>{problem}</FieldError>
       </Field>
-      {add.isError && (
-        <ErrorState title="Couldn't add the addendum" message={userFacingMessage(add.error)} />
-      )}
+      {add.isError && <ErrorState title="Couldn't add the addendum" error={add.error} />}
       <div className="flex gap-2">
         <Button size="sm" type="submit" disabled={add.isPending}>
           Save addendum
