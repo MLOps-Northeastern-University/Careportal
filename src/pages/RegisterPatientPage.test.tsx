@@ -46,8 +46,8 @@ describe('RegisterPatientPage', () => {
   it('records the side and DBS when known, and leaves them not known otherwise', async () => {
     const { user } = await openForm();
     await fillIn(user);
-    const side = within(screen.getByRole('group', { name: "Side Parkinson's affects more" }));
-    const dbs = within(screen.getByRole('group', { name: 'Deep brain stimulation (DBS)' }));
+    const side = within(screen.getByRole('group', { name: 'More affected side' }));
+    const dbs = within(screen.getByRole('group', { name: 'Deep brain stimulation' }));
     expect(side.getByRole('radio', { name: 'Not known yet' })).toBeChecked();
     expect(dbs.getByRole('radio', { name: 'Not known yet' })).toBeChecked();
 

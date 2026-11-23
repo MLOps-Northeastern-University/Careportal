@@ -2,32 +2,22 @@ import type { BackendSchemas } from '@/api/schemas';
 import type { PatientUpdate } from '../model/carePlan';
 import type { EnrollmentCode, NewPatient } from '../model/enrollment';
 import type { Medicine, MedicineInput } from '../model/medicine';
-import type { PatientDetail, PatientFlag, PatientSummary, Sex } from '../model/patient';
+import type { PatientDetail, PatientFlag, PatientSummary } from '../model/patient';
 
 /*
  * The only place that knows the Backend's field names. A Backend change is fixed
  * here: regenerate the types, and the compiler points to the line to update.
  */
 
-/**
- * Fields the portal can show but the Backend doesn't send yet. All optional, so
- * today's Backend works without them. Listed in openapi/PROPOSED.md: when the
- * Backend adds one, regenerate the types and remove it from here.
- */
-export interface ProposedPatientSummaryFields {
-  age?: number | null;
-  sex?: Sex | null;
-  flag?: { kind: string; value?: number | null } | null;
-}
-
-/** A patient-list row as the Backend sends it, including the proposed fields. */
-export type PatientSummaryResponse = BackendSchemas['PatientSummary'] &
-  ProposedPatientSummaryFields;
+/** A list row, a patient's page, and a new patient, as the Backend sends and takes them. */
+export type PatientSummaryResponse = BackendSchemas['PatientSummary'];
+export type PatientDetailResponse = BackendSchemas['PatientDetail'];
+export type CreatePatientBody = BackendSchemas['CreatePatientRequest'];
 
 const toDate = (value: string) => new Date(value);
 const toOptionalDate = (value: string | null) => (value ? new Date(value) : null);
 
-function toFlag(flag: ProposedPatientSummaryFields['flag']): PatientFlag | undefined {
+function toFlag(flag: PatientSummaryResponse['flag']): PatientFlag | undefined {
   if (!flag) return undefined;
   return { kind: flag.kind, value: flag.value ?? undefined };
 }
@@ -53,7 +43,7 @@ export function toMedicine(dto: BackendSchemas['MedicineOut']): Medicine {
   return { id: dto.id, name: dto.name, dose: dto.dose, times: dto.times };
 }
 
-export function toPatientDetail(dto: BackendSchemas['PatientDetail']): PatientDetail {
+export function toPatientDetail(dto: PatientDetailResponse): PatientDetail {
   return {
     id: dto.id,
     fullName: dto.full_name,
@@ -88,10 +78,8 @@ export function toEnrollmentCode(dto: BackendSchemas['CreatePatientResponse']): 
 
 // ---------- portal → Backend ----------
 
-export function toCreatePatientRequest(
-  patient: NewPatient,
-): BackendSchemas['CreatePatientRequest'] {
-  return {
+export function toCreatePatientRequest(patient: NewPatient): CreatePatientBody {
+  const body: CreatePatientBody = {
     full_name: patient.fullName.trim(),
     phone: patient.phone.trim(),
     age: patient.age,
@@ -101,13 +89,15 @@ export function toCreatePatientRequest(
     affected_side: patient.affectedSide,
     dbs: patient.dbs,
   };
+  // Left out when not known yet, so they can be set later
+  if (patient.affectedSide !== null) body.affected_side = patient.affectedSide;
+  if (patient.dbs !== null) body.dbs = patient.dbs;
+  return body;
 }
 
 /** Only the fields given: the Backend leaves the rest as they are. */
-export function toUpdatePatientRequest(
-  update: PatientUpdate,
-): BackendSchemas['UpdatePatientRequest'] {
-  const body: BackendSchemas['UpdatePatientRequest'] = {};
+export function toUpdatePatientRequest(update: PatientUpdate): BackendSchemas['PatientUpdate'] {
+  const body: BackendSchemas['PatientUpdate'] = {};
   if (update.fullName !== undefined) body.full_name = update.fullName.trim();
   if (update.phone !== undefined) body.phone = update.phone.trim();
   if (update.monitoringDays !== undefined) body.monitoring_days = update.monitoringDays;

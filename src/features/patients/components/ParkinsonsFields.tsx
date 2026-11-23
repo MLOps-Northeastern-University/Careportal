@@ -1,58 +1,70 @@
-import { Field, FieldLabel, FieldLegend, FieldSet, FieldTitle } from '@/components/ui/field';
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { DBS_OPTIONS, SIDE_OPTIONS, type DbsChoice, type SideChoice } from '../model/parkinsons';
+import {
+  DBS_OPTIONS,
+  SIDE_OPTIONS,
+  type DbsChoice,
+  type ParkinsonsDraft,
+  type SideChoice,
+} from '../model/parkinsonsDetails';
 
 interface ParkinsonsFieldsProps {
-  /** Starts every input's id, so two forms on one page don't clash. */
+  /** Keeps ids unique when the fields appear in more than one form. */
   idPrefix: string;
-  affectedSide: SideChoice;
-  dbs: DbsChoice;
-  onChange: (change: { affectedSide?: SideChoice; dbs?: DbsChoice }) => void;
+  value: ParkinsonsDraft;
+  onChange: (change: Partial<ParkinsonsDraft>) => void;
 }
 
-/** The side Parkinson's affects more, and DBS. Each can stay "Not known yet". */
-export function ParkinsonsFields({ idPrefix, affectedSide, dbs, onChange }: ParkinsonsFieldsProps) {
+/** The more affected side and deep brain stimulation, each with "Not known yet". */
+export function ParkinsonsFields({ idPrefix, value, onChange }: ParkinsonsFieldsProps) {
   return (
     <>
-      <Choices
+      <Choice
         id={`${idPrefix}-affectedSide`}
-        legend="Side Parkinson's affects more"
+        legend="More affected side"
+        description="The watch goes on this wrist."
         options={SIDE_OPTIONS}
-        value={affectedSide}
-        onChange={(value) => onChange({ affectedSide: value })}
+        value={value.affectedSide}
+        onChange={(affectedSide) => onChange({ affectedSide: affectedSide as SideChoice })}
       />
-      <Choices
+      <Choice
         id={`${idPrefix}-dbs`}
-        legend="Deep brain stimulation (DBS)"
+        legend="Deep brain stimulation"
         options={DBS_OPTIONS}
-        value={dbs}
-        onChange={(value) => onChange({ dbs: value })}
+        value={value.dbs}
+        onChange={(dbs) => onChange({ dbs: dbs as DbsChoice })}
       />
     </>
   );
 }
 
-function Choices<T extends string>({
+function Choice({
   id,
   legend,
+  description,
   options,
   value,
   onChange,
 }: {
   id: string;
   legend: string;
-  options: readonly { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
+  description?: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <FieldSet>
       <FieldLegend variant="label">{legend}</FieldLegend>
-      <RadioGroup
-        className="grid grid-cols-3 gap-2"
-        value={value}
-        onValueChange={(chosen) => onChange(chosen as T)}
-      >
+      {description && <FieldDescription>{description}</FieldDescription>}
+      <RadioGroup className="grid gap-2 sm:grid-cols-3" value={value} onValueChange={onChange}>
         {options.map((option) => (
           <FieldLabel key={option.value} htmlFor={`${id}-${option.value}`}>
             <Field orientation="horizontal">

@@ -1,4 +1,4 @@
-import { proposedBackend, unwrap } from '@/api/client';
+import { backend, unwrap } from '@/api/client';
 import type {
   DoseResponse,
   MonitoringDay,
@@ -8,9 +8,8 @@ import type {
 import { toDoseResponse, toMonitoringDay, toMonitoringSummary, toMonitoringTrend } from './mappers';
 
 /*
- * The monitoring endpoints. The only code that knows these paths. They're
- * proposed to the Backend (openapi/proposed.json); when it builds them, switch
- * `proposedBackend` to `backend` here and nowhere else.
+ * The monitoring endpoints (openapi/backend.json). The only code that knows
+ * these paths.
  */
 
 /** How many days of history the trend and dose response cover by default. */
@@ -25,7 +24,7 @@ export async function getMonitoringSummary(
   signal?: AbortSignal,
 ): Promise<MonitoringSummary> {
   const data = await unwrap(
-    proposedBackend.GET('/v1/staff/patients/{patient_id}/monitoring/summary', {
+    backend.GET('/v1/staff/patients/{patient_id}/monitoring/summary', {
       params: patientPath(patientId),
       signal,
     }),
@@ -40,7 +39,7 @@ export async function getMonitoringDay(
   signal?: AbortSignal,
 ): Promise<MonitoringDay> {
   const data = await unwrap(
-    proposedBackend.GET('/v1/staff/patients/{patient_id}/monitoring/days/{day}', {
+    backend.GET('/v1/staff/patients/{patient_id}/monitoring/days/{day}', {
       params: { path: { patient_id: patientId, day } },
       signal,
     }),
@@ -55,7 +54,7 @@ export async function getMonitoringTrend(
   signal?: AbortSignal,
 ): Promise<MonitoringTrend> {
   const data = await unwrap(
-    proposedBackend.GET('/v1/staff/patients/{patient_id}/monitoring/trend', {
+    backend.GET('/v1/staff/patients/{patient_id}/monitoring/trend', {
       params: { ...patientPath(patientId), query: { days } },
       signal,
     }),
@@ -70,7 +69,7 @@ export async function getDoseResponse(
   signal?: AbortSignal,
 ): Promise<DoseResponse> {
   const data = await unwrap(
-    proposedBackend.GET('/v1/staff/patients/{patient_id}/monitoring/dose-response', {
+    backend.GET('/v1/staff/patients/{patient_id}/monitoring/dose-response', {
       params: { ...patientPath(patientId), query: { days } },
       signal,
     }),

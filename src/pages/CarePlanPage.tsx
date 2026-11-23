@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   DetailsSection,
   EndMonitoringSection,
+  ParkinsonsSection,
   PrescriptionSection,
   usePatient,
   WatchAndAlertsSection,
@@ -43,6 +44,7 @@ export function CarePlanPage() {
       {/* Keyed by patient, so nothing typed for one carries over to the next. */}
       <div key={patient.id} className="space-y-6">
         <DetailsSection patient={patient} now={now} />
+        <ParkinsonsSection patient={patient} />
         {patient.status !== 'pending' && <WatchAndAlertsSection patientId={patient.id} now={now} />}
         <section className="rounded-xl border p-5">
           <PrescriptionSection patient={patient} />

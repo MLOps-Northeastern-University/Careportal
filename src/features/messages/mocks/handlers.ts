@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 import { fakePatientsDb } from '@/features/patients/mocks/fakeDb';
 import { requireClinician } from '@/mocks/auth';
 import { fakeAudit } from '@/mocks/fakeAudit';
@@ -7,7 +7,7 @@ import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
 import { fakeMessagesDb, toWire } from './fakeMessages';
 
-/* The fake messaging endpoints, as proposed in openapi/proposed.json. */
+/* The fake messaging endpoints, as in openapi/backend.json. */
 
 const NOT_FOUND = 'No patient with this ID.';
 
@@ -24,7 +24,7 @@ const getInbox = http.get(apiUrl('/v1/staff/inbox'), async ({ request }) => {
   const staff = requireClinician(request);
   if (staff instanceof Response) return staff;
 
-  const conversations: ProposedSchemas['ConversationSummary'][] = [];
+  const conversations: BackendSchemas['ConversationSummary'][] = [];
   for (const patientId of fakeMessagesDb.patientsWithMessages()) {
     const patient = fakePatientsDb.find(patientId);
     const thread = fakeMessagesDb.thread(patientId);
@@ -43,7 +43,7 @@ const getInbox = http.get(apiUrl('/v1/staff/inbox'), async ({ request }) => {
       Number(b.unread_count > 0) - Number(a.unread_count > 0) ||
       b.last_message.sent_at.localeCompare(a.last_message.sent_at),
   );
-  const body: ProposedSchemas['Inbox'] = { conversations };
+  const body: BackendSchemas['Inbox'] = { conversations };
   return HttpResponse.json(body);
 });
 
@@ -58,7 +58,7 @@ const getThread = http.get<{ patientId: string }>(
     const patient = fakePatientsDb.find(params.patientId);
     if (!patient) return apiError(404, NOT_FOUND);
 
-    const body: ProposedSchemas['MessageThread'] = {
+    const body: BackendSchemas['MessageThread'] = {
       patient_id: patient.id,
       can_message: cannotMessage(patient.status) === null,
       messages: fakeMessagesDb.thread(patient.id).map(toWire),
@@ -76,7 +76,7 @@ const sendMessage = http.post<{ patientId: string }>(
     const badId = invalidUuid(params.patientId, 'patient_id');
     if (badId) return badId;
 
-    const body = (await readJson(request)) as Partial<ProposedSchemas['NewMessage']> | null;
+    const body = (await readJson(request)) as Partial<BackendSchemas['NewMessage']> | null;
     const check = new IssueList();
     check.string(body?.body, ['body'], { min: 1, max: 1000 });
     if (check.issues.length > 0) return validationFailed(check.issues);
@@ -110,7 +110,7 @@ const markRead = http.post<{ patientId: string }>(
     if (!fakePatientsDb.find(params.patientId)) return apiError(404, NOT_FOUND);
 
     fakeMessagesDb.markRead(params.patientId);
-    const body: ProposedSchemas['MessagesRead'] = { unread_count: 0 };
+    const body: BackendSchemas['MessagesRead'] = { unread_count: 0 };
     return HttpResponse.json(body);
   },
 );

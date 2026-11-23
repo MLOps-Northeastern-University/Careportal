@@ -37,8 +37,8 @@ interface RegisterPatientFormProps {
 
 /**
  * Name, phone, age, sex and monitoring length: what the Backend needs to register
- * someone, plus the side Parkinson's affects more and DBS if already known.
- * Beside it, what happens after, so the nurse can tell the patient.
+ * someone, and the more affected side and DBS if known. Beside it, what happens
+ * after, so the nurse can tell the patient.
  */
 export function RegisterPatientForm({ onRegistered, onCancel }: RegisterPatientFormProps) {
   const [draft, setDraft] = useState<RegistrationDraft>(emptyRegistration);
@@ -152,13 +152,12 @@ export function RegisterPatientForm({ onRegistered, onCancel }: RegisterPatientF
 
         <Section
           title="Parkinson's"
-          description="The symptom model uses both. If they aren't known yet, set them later on the patient's page."
+          description="The model needs both to score the watch's data. If you don't know yet, set them later in the care plan."
           divided
         >
           <ParkinsonsFields
             idPrefix="register"
-            affectedSide={draft.affectedSide}
-            dbs={draft.dbs}
+            value={{ affectedSide: draft.affectedSide, dbs: draft.dbs }}
             onChange={set}
           />
         </Section>

@@ -1,5 +1,4 @@
 import type { BackendSchemas } from '@/api/schemas';
-import type { ProposedPatientSummaryFields } from '../api/mappers';
 
 /**
  * A patient as the fake Backend stores it: the Backend's PatientDetail without the
@@ -11,7 +10,7 @@ export type FakePatient = Omit<
   BackendSchemas['PatientDetail'],
   'code_expired' | 'monitoring_ends_at'
 > & {
-  flag: ProposedPatientSummaryFields['flag'];
+  flag: BackendSchemas['PatientSummary']['flag'];
   /** Set when staff end monitoring early. Otherwise it ends monitoring_days after enrolling. */
   ended_at?: string;
 };

@@ -55,6 +55,13 @@ describe('toPatientDetail', () => {
     });
   });
 
+  it("maps the Parkinson's side and DBS when the Backend sends them", () => {
+    expect(toPatientDetail({ ...detail, affected_side: 'left', dbs: true })).toMatchObject({
+      affectedSide: 'left',
+      dbs: true,
+    });
+  });
+
   it('reads a side or DBS the Backend leaves out as not known', () => {
     const { affected_side: _side, dbs: _dbs, ...older } = detail;
     expect(toPatientDetail(older)).toMatchObject({ affectedSide: null, dbs: null });
@@ -120,6 +127,22 @@ describe('toUpdatePatientRequest', () => {
       affected_side: null,
       dbs: null,
     });
+  });
+});
+
+describe("toCreatePatientRequest, Parkinson's", () => {
+  it('sends side and DBS only when known', () => {
+    const request = toCreatePatientRequest({
+      fullName: 'Maria Alvarez',
+      phone: '+1 555 0101',
+      age: 68,
+      sex: 'female',
+      conditions: ['parkinsons'],
+      monitoringDays: 30,
+      affectedSide: 'right',
+      dbs: false,
+    });
+    expect(request).toMatchObject({ affected_side: 'right', dbs: false });
   });
 });
 

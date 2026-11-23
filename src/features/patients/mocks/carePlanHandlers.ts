@@ -7,7 +7,7 @@ import { fakeCarePlans } from './fakeCarePlans';
 import { fakePatientsDb } from './fakeDb';
 
 /*
- * The fake care-plan endpoints, as proposed in openapi/proposed.json: the watch
+ * The fake care-plan endpoints, as in openapi/backend.json: the watch
  * wrist and alert thresholds, and ending early. Correcting a patient's details is
  * the Backend's own now (PATCH, in ./handlers.ts).
  */

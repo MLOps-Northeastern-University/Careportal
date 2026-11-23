@@ -1,4 +1,4 @@
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 import type { FakeAccount } from './fakeAccounts';
 
 /*
@@ -7,8 +7,8 @@ import type { FakeAccount } from './fakeAccounts';
  * clinical data, so admins can read it.
  */
 
-type Entry = ProposedSchemas['AuditEntry'];
-type Action = ProposedSchemas['AuditAction'];
+type Entry = BackendSchemas['AuditEntry'];
+type Action = BackendSchemas['AuditEntry']['action'];
 
 const HOUR_MS = 60 * 60 * 1000;
 const MARIA = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01';

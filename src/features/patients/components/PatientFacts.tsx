@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { monitoringProgress } from '../model/monitoringPeriod';
-import { describeDbs, describeSide } from '../model/parkinsons';
+import { describeParkinsonsDetails } from '../model/parkinsonsDetails';
 import type { PatientDetail } from '../model/patient';
 
 interface PatientFactsProps {
@@ -9,10 +9,7 @@ interface PatientFactsProps {
   now: Date;
 }
 
-/**
- * Monitoring period, enrollment code, phone, reminders and, for Parkinson's, the
- * side it affects more and DBS, as a list of label and value.
- */
+/** Monitoring period, enrollment code, phone, side and DBS, and reminders, as label and value. */
 export function PatientFacts({ patient, now }: PatientFactsProps) {
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-x-8">
@@ -27,16 +24,11 @@ export function PatientFacts({ patient, now }: PatientFactsProps) {
         </Fact>
       )}
       <Fact label="Phone">{patient.phone}</Fact>
+      <Fact label="Parkinson's">{describeParkinsonsDetails(patient)}</Fact>
       {patient.status !== 'pending' && (
         <Fact label="Dose reminders">
           {patient.pushNotificationsOn ? 'On' : 'Off on their phone'}
         </Fact>
-      )}
-      {patient.conditions.includes('parkinsons') && (
-        <>
-          <Fact label="Side affected more">{describeSide(patient.affectedSide)}</Fact>
-          <Fact label="DBS">{describeDbs(patient.dbs)}</Fact>
-        </>
       )}
     </dl>
   );

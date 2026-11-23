@@ -1,5 +1,5 @@
-import { proposedBackend, unwrap } from '@/api/client';
-import type { ProposedSchemas } from '@/api/schemas';
+import { backend, unwrap } from '@/api/client';
+import type { BackendSchemas } from '@/api/schemas';
 import type {
   AuditPage,
   AuditQuery,
@@ -13,13 +13,13 @@ import type {
 import { AUDIT_PAGE_SIZE } from '../model/admin';
 
 /*
- * The admin endpoints, proposed to the Backend (openapi/proposed.json). The only
+ * The admin endpoints (openapi/backend.json). The only
  * code that knows these paths and shapes.
  */
 
 const toDate = (iso: string) => new Date(iso);
 
-function toStaff(account: ProposedSchemas['StaffAccount']): StaffAccount {
+function toStaff(account: BackendSchemas['StaffAccount']): StaffAccount {
   return {
     uid: account.uid,
     email: account.email,
@@ -31,7 +31,7 @@ function toStaff(account: ProposedSchemas['StaffAccount']): StaffAccount {
   };
 }
 
-function toModel(model: ProposedSchemas['ModelStatus']): ModelStatus {
+function toModel(model: BackendSchemas['ModelStatus']): ModelStatus {
   return {
     id: model.id,
     name: model.name,
@@ -52,7 +52,7 @@ function toModel(model: ProposedSchemas['ModelStatus']): ModelStatus {
   };
 }
 
-function toSettings(settings: ProposedSchemas['ClinicSettings']): ClinicSettings {
+function toSettings(settings: BackendSchemas['ClinicSettings']): ClinicSettings {
   const t = settings.default_alert_thresholds;
   return {
     clinicName: settings.clinic_name,
@@ -69,13 +69,13 @@ function toSettings(settings: ProposedSchemas['ClinicSettings']): ClinicSettings
 }
 
 export async function listStaff(signal?: AbortSignal): Promise<StaffAccount[]> {
-  const data = await unwrap(proposedBackend.GET('/v1/admin/staff', { signal }));
+  const data = await unwrap(backend.GET('/v1/admin/staff', { signal }));
   return data.staff.map(toStaff);
 }
 
 export async function inviteStaff(invite: StaffInvite): Promise<StaffAccount> {
   const data = await unwrap(
-    proposedBackend.POST('/v1/admin/staff', {
+    backend.POST('/v1/admin/staff', {
       body: { email: invite.email, display_name: invite.displayName, role: invite.role },
     }),
   );
@@ -84,7 +84,7 @@ export async function inviteStaff(invite: StaffInvite): Promise<StaffAccount> {
 
 export async function updateStaff(uid: string, change: StaffChange): Promise<StaffAccount> {
   const data = await unwrap(
-    proposedBackend.PATCH('/v1/admin/staff/{uid}', { params: { path: { uid } }, body: change }),
+    backend.PATCH('/v1/admin/staff/{uid}', { params: { path: { uid } }, body: change }),
   );
   return toStaff(data);
 }
@@ -93,7 +93,7 @@ export async function listAudit(query: AuditQuery, signal?: AbortSignal): Promis
   const actor = query.actor?.trim();
   const patientId = query.patientId?.trim();
   const data = await unwrap(
-    proposedBackend.GET('/v1/admin/audit', {
+    backend.GET('/v1/admin/audit', {
       params: {
         query: {
           action: query.action,
@@ -121,7 +121,7 @@ export async function listAudit(query: AuditQuery, signal?: AbortSignal): Promis
 }
 
 export async function listModels(signal?: AbortSignal): Promise<ModelStatus[]> {
-  const data = await unwrap(proposedBackend.GET('/v1/admin/models', { signal }));
+  const data = await unwrap(backend.GET('/v1/admin/models', { signal }));
   return data.models.map(toModel);
 }
 
@@ -131,7 +131,7 @@ export async function rolloutModel(
   trafficShare: number,
 ): Promise<ModelStatus> {
   const data = await unwrap(
-    proposedBackend.POST('/v1/admin/models/{model_id}/rollout', {
+    backend.POST('/v1/admin/models/{model_id}/rollout', {
       params: { path: { model_id: modelId } },
       body: { version, traffic_share: trafficShare },
     }),
@@ -141,7 +141,7 @@ export async function rolloutModel(
 
 export async function rollbackModel(modelId: string): Promise<ModelStatus> {
   const data = await unwrap(
-    proposedBackend.POST('/v1/admin/models/{model_id}/rollback', {
+    backend.POST('/v1/admin/models/{model_id}/rollback', {
       params: { path: { model_id: modelId } },
     }),
   );
@@ -149,13 +149,13 @@ export async function rollbackModel(modelId: string): Promise<ModelStatus> {
 }
 
 export async function getSettings(signal?: AbortSignal): Promise<ClinicSettings> {
-  return toSettings(await unwrap(proposedBackend.GET('/v1/admin/settings', { signal })));
+  return toSettings(await unwrap(backend.GET('/v1/admin/settings', { signal })));
 }
 
 export async function replaceSettings(update: ClinicSettingsUpdate): Promise<ClinicSettings> {
   const t = update.defaultAlertThresholds;
   const data = await unwrap(
-    proposedBackend.PUT('/v1/admin/settings', {
+    backend.PUT('/v1/admin/settings', {
       body: {
         clinic_name: update.clinicName,
         default_monitoring_days: update.defaultMonitoringDays,

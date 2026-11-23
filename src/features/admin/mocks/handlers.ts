@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
-import type { ProposedSchemas } from '@/api/schemas';
+import type { BackendSchemas } from '@/api/schemas';
 import { requireAdmin } from '@/mocks/auth';
 import { fakeAccountsDb, type FakeAccount } from '@/mocks/fakeAccounts';
 import { fakeAudit } from '@/mocks/fakeAudit';
@@ -8,7 +8,7 @@ import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { IssueList, readJson, validationFailed } from '@/mocks/validation';
 import { fakeModels } from './fakeModels';
 
-/* The fake admin endpoints, as proposed in openapi/proposed.json. Admins only. */
+/* The fake admin endpoints, as in openapi/backend.json. Admins only. */
 
 const HOSPITAL_DOMAIN = '@mednova-hospital.org';
 const ROLES = ['nurse', 'doctor', 'admin'] as const;
@@ -20,7 +20,7 @@ const THRESHOLD_RANGES = {
 } as const;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function toStaffAccount(account: FakeAccount): ProposedSchemas['StaffAccount'] {
+function toStaffAccount(account: FakeAccount): BackendSchemas['StaffAccount'] {
   return {
     uid: account.uid,
     email: account.email,
@@ -42,7 +42,7 @@ const listStaff = http.get(apiUrl('/v1/admin/staff'), async ({ request }) => {
   const staff = [...fakeAccountsDb.all()]
     .sort((a, b) => a.displayName.localeCompare(b.displayName))
     .map(toStaffAccount);
-  return HttpResponse.json({ staff } satisfies ProposedSchemas['StaffList']);
+  return HttpResponse.json({ staff } satisfies BackendSchemas['StaffList']);
 });
 
 const inviteStaff = http.post(apiUrl('/v1/admin/staff'), async ({ request }) => {
@@ -67,7 +67,7 @@ const inviteStaff = http.post(apiUrl('/v1/admin/staff'), async ({ request }) => 
   check.oneOf(body?.role, ['role'], ROLES);
   if (check.issues.length > 0) return validationFailed(check.issues);
 
-  const invite = body as ProposedSchemas['StaffInvite'];
+  const invite = body as BackendSchemas['StaffInvite'];
   const email = invite.email.toLowerCase();
   if (fakeAccountsDb.byEmail(email))
     return apiError(409, 'An account with this email already exists.');
@@ -117,7 +117,7 @@ const updateStaff = http.patch<{ uid: string }>(
     if (account.uid === admin.uid) {
       return apiError(409, "You can't change your own access. Ask another admin.");
     }
-    const change = body as ProposedSchemas['StaffUpdate'];
+    const change = body as BackendSchemas['StaffUpdate'];
     const losesAdmin =
       account.role === 'admin' &&
       !account.disabled &&
@@ -172,7 +172,7 @@ const listAudit = http.get(apiUrl('/v1/admin/audit'), async ({ request }) => {
         (!actor || e.actor_email.includes(actor)) &&
         (!patientId || e.patient_id === patientId),
     );
-  const page: ProposedSchemas['AuditPage'] = {
+  const page: BackendSchemas['AuditPage'] = {
     total: matching.length,
     entries: matching.slice(offset, offset + limit),
   };
@@ -185,7 +185,7 @@ const listModels = http.get(apiUrl('/v1/admin/models'), async ({ request }) => {
   if (admin instanceof Response) return admin;
   return HttpResponse.json({
     models: [...fakeModels.all()],
-  } satisfies ProposedSchemas['ModelList']);
+  } satisfies BackendSchemas['ModelList']);
 });
 
 const rolloutModel = http.post<{ modelId: string }>(
@@ -200,7 +200,7 @@ const rolloutModel = http.post<{ modelId: string }>(
     check.string(body?.version, ['version'], { min: 1, max: 50 });
     check.number(body?.traffic_share, ['traffic_share'], { min: 0.01, max: 1 });
     if (check.issues.length > 0) return validationFailed(check.issues);
-    const { version, traffic_share: share } = body as ProposedSchemas['RolloutRequest'];
+    const { version, traffic_share: share } = body as BackendSchemas['RolloutRequest'];
 
     const model = fakeModels.find(params.modelId);
     if (!model) return apiError(404, 'No such model.');
@@ -243,7 +243,7 @@ const rollbackModel = http.post<{ modelId: string }>(
 
     const model = fakeModels.find(params.modelId);
     if (!model) return apiError(404, 'No such model.');
-    let saved: ProposedSchemas['ModelStatus'];
+    let saved: BackendSchemas['ModelStatus'];
     let detail: string;
     if (model.rollout) {
       saved = fakeModels.save({ ...model, rollout: null });
@@ -287,7 +287,7 @@ const replaceSettings = http.put(apiUrl('/v1/admin/settings'), async ({ request 
   }
   if (check.issues.length > 0) return validationFailed(check.issues);
 
-  const update = body as ProposedSchemas['ClinicSettingsUpdate'];
+  const update = body as BackendSchemas['ClinicSettingsUpdate'];
   const saved = fakeClinic.replace({
     ...update,
     updated_at: new Date().toISOString(),

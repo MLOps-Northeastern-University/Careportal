@@ -3,7 +3,6 @@ import {
   carePlanDraft,
   checkCarePlan,
   checkDetails,
-  detailsDraft,
   minimumMonitoringDays,
   type CarePlan,
 } from './carePlan';
@@ -16,16 +15,8 @@ const maria = {
   enrolledAt: new Date('2026-09-29T09:12:00Z'),
   monitoringDays: 30,
   monitoringEndsAt: new Date('2026-10-29T09:12:00Z'),
-  affectedSide: 'right' as const,
-  dbs: null,
 };
-const draft = {
-  fullName: 'Maria Alvarez',
-  phone: '+1 555 0101',
-  monitoringDays: '30',
-  affectedSide: 'right' as const,
-  dbs: 'unknown' as const,
-};
+const draft = { fullName: 'Maria Alvarez', phone: '+1 555 0101', monitoringDays: '30' };
 
 describe('checkDetails', () => {
   it('sends only what changed', () => {
@@ -34,21 +25,6 @@ describe('checkDetails', () => {
       update: { phone: '+1 555 0111' },
     });
     expect(checkDetails(draft, maria, now)).toEqual({ ok: true, update: {} });
-  });
-
-  it('starts from what the patient has, with not known for a missing side or DBS', () => {
-    expect(detailsDraft(maria)).toEqual(draft);
-  });
-
-  it('sends a side or DBS once chosen, and null when set back to not known', () => {
-    expect(checkDetails({ ...draft, dbs: 'yes' }, maria, now)).toEqual({
-      ok: true,
-      update: { dbs: true },
-    });
-    expect(checkDetails({ ...draft, affectedSide: 'unknown' }, maria, now)).toEqual({
-      ok: true,
-      update: { affectedSide: null },
-    });
   });
 
   it("won't shorten monitoring to before today", () => {

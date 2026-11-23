@@ -57,15 +57,16 @@ describe('Care plan: details', () => {
 
   it('records DBS once known, keeping the side as it was', async () => {
     const { user } = await openCarePlan(MARIA);
-    const dbs = within(screen.getByRole('group', { name: 'Deep brain stimulation (DBS)' }));
-    const side = within(screen.getByRole('group', { name: "Side Parkinson's affects more" }));
+    const parkinsons = section("Parkinson's");
+    const dbs = within(parkinsons.getByRole('group', { name: 'Deep brain stimulation' }));
+    const side = within(parkinsons.getByRole('group', { name: 'More affected side' }));
     expect(side.getByRole('radio', { name: 'Right' })).toBeChecked();
     expect(dbs.getByRole('radio', { name: 'No' })).toBeChecked();
 
     await user.click(dbs.getByRole('radio', { name: 'Yes' }));
-    await user.click(section('Details').getByRole('button', { name: 'Save details' }));
+    await user.click(parkinsons.getByRole('button', { name: 'Save' }));
 
-    expect(await section('Details').findByText('Details saved.')).toBeInTheDocument();
+    expect(await parkinsons.findByText('Saved.')).toBeInTheDocument();
     expect(fakePatientsDb.find(MARIA)).toMatchObject({ affected_side: 'right', dbs: true });
   });
 

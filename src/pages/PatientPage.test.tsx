@@ -35,29 +35,6 @@ function medicinesSection() {
 }
 
 describe('PatientPage', () => {
-  it("shows visits and notes as not available yet while the Backend hasn't built them", async () => {
-    // FastAPI's own answer for a route it doesn't have
-    server.use(
-      http.get(apiUrl('/v1/staff/patients/:patientId/visits'), () => apiError(404, 'Not Found')),
-      http.get(apiUrl('/v1/staff/patients/:patientId/notes'), () => apiError(404, 'Not Found')),
-    );
-    renderRoute(`/patients/${MARIA}`);
-
-    const visits = await screen.findByRole('region', { name: 'Visits' });
-    const notes = screen.getByRole('region', { name: 'Notes' });
-    expect(await within(visits).findByText('Not available yet')).toBeInTheDocument();
-    expect(await within(notes).findByText('Not available yet')).toBeInTheDocument();
-    expect(screen.queryByText("Couldn't load visits")).not.toBeInTheDocument();
-    expect(screen.queryByText('Not Found')).not.toBeInTheDocument();
-    // Nothing invites work that can't be saved
-    expect(within(notes).queryByRole('button', { name: 'Sign note' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start visit' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Start visit' })).toHaveAttribute(
-      'title',
-      "Visits aren't available yet",
-    );
-  });
-
   it('shows who the patient is and where they are in monitoring', async () => {
     renderRoute(`/patients/${MARIA}`);
 

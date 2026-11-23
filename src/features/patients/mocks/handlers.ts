@@ -4,6 +4,7 @@ import { requireClinician } from '@/mocks/auth';
 import { fakeAudit } from '@/mocks/fakeAudit';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
+import type { CreatePatientBody } from '../api/mappers';
 import { carePlanHandlers } from './carePlanHandlers';
 import { fakeCarePlans } from './fakeCarePlans';
 import { fakePatientsDb, toDetail, toSummaryRow } from './fakeDb';
@@ -139,7 +140,16 @@ const registerPatient = http.post(apiUrl('/v1/staff/patients'), async ({ request
   checkParkinsons(body, check);
   if (check.issues.length > 0) return validationFailed(check.issues);
 
-  const input = body as BackendSchemas['CreatePatientRequest'];
+  if (body.affected_side != null) check.oneOf(body.affected_side, ['affected_side'], SIDES);
+  if (body.dbs != null && typeof body.dbs !== 'boolean') {
+    return validationFailed([
+      { type: 'bool_type', loc: ['body', 'dbs'], msg: 'Input should be a valid boolean' },
+    ]);
+  }
+  if (check.issues.length > 0) return validationFailed(check.issues);
+
+  // Checked field by field above
+  const input = body as unknown as CreatePatientBody;
   const { patient, code } = fakePatientsDb.register(
     {
       ...input,
@@ -203,7 +213,7 @@ const updatePatient = http.patch<{ patientId: string }>(
       }
     }
 
-    fakePatientsDb.update(patient.id, body as BackendSchemas['UpdatePatientRequest']);
+    fakePatientsDb.update(patient.id, body as BackendSchemas['PatientUpdate']);
     // Which fields, not their values: the audit log holds no personal details.
     fakeAudit.record(staff, 'patient.updated', {
       patientId: patient.id,

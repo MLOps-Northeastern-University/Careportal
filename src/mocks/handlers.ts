@@ -8,6 +8,7 @@ import { patientHandlers, resetPatientData } from '@/features/patients/mocks/han
 import { fakeAccountsDb } from './fakeAccounts';
 import { fakeAudit } from './fakeAudit';
 import { fakeClinic } from './fakeClinic';
+import { notFakedHandlers } from './notFakedHandlers';
 import { systemHandlers } from './systemHandlers';
 
 /**
@@ -23,6 +24,7 @@ export const handlers = [
   ...adminHandlers,
   ...visitHandlers,
   ...assistantHandlers,
+  ...notFakedHandlers,
 ];
 
 /** Puts every feature's fake data back to its starting state. */
