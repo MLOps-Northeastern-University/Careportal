@@ -50,3 +50,6 @@ test-results/
 Thumbs.db
 .vscode/
 .idea/
+
+# The Firebase CLI's deploy cache (firebase deploy, firebase.json)
+.firebase/

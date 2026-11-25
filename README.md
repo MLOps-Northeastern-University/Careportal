@@ -124,7 +124,51 @@ The day timeline filling in from a streamed phone: the model's tremor estimate e
 
 ![The symptom timeline from the Backend](docs/images/live-day-timeline.jpg)
 
-Not on the Backend yet: dose response (its card says not available yet), visits, notes, the assistant, and the admin area still need the fake API.
+Every screen works against the Backend's `dev` branch. Only the proposed alerts and a new enrollment code ([openapi/PROPOSED.md](openapi/PROPOSED.md)) aren't there yet, and say so.
+
+## Hosting
+
+The portal is live at **<https://mednova-portal.web.app>**, on Firebase Hosting in the Firebase project `mednova-dhruv` (the one staff sign in with). [.github/workflows/deploy.yml](.github/workflows/deploy.yml) puts every merge to `main` live: it builds with the live settings, runs `check:build`, signs in to Google with Workload Identity Federation (no key in GitHub) and runs `firebase deploy`. It skips itself until the variables below exist. [firebase.json](firebase.json) sends every page to `index.html` (the router takes it from there) and sets the headers: pages are never cached, so a deploy shows at once; `assets/`, whose names change with their content, is cached for a year.
+
+A bad release is rolled back in the Firebase console: Hosting, `mednova-portal`, release history, Roll back.
+
+### One-time setup
+
+In `mednova-dhruv`, by an owner of it. GitHub's sign-in only works for this repository's `main`:
+
+```bash
+P=mednova-dhruv; N=304661171296; REPO=MLOps-Northeastern-University/Careportal
+SA=careportal-deploy@$P.iam.gserviceaccount.com
+gcloud services enable iamcredentials.googleapis.com sts.googleapis.com --project $P
+gcloud iam workload-identity-pools create github --location=global --project $P
+gcloud iam workload-identity-pools providers create-oidc careportal --location=global \
+  --workload-identity-pool=github --project $P \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
+  --attribute-condition="assertion.repository=='$REPO' && assertion.ref=='refs/heads/main'"
+gcloud iam service-accounts create careportal-deploy --display-name="Careportal deploys (GitHub)" --project $P
+for role in roles/firebasehosting.admin roles/serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding $P --member="serviceAccount:$SA" --role=$role
+done
+gcloud iam service-accounts add-iam-policy-binding $SA --project $P --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
+```
+
+Then:
+
+- **Firebase console**, Authentication, Settings, Authorized domains: add `mednova-portal.web.app`, or staff can't sign in there.
+- **The Backend** must let the site call it: `careportal_origins = ["https://mednova-portal.web.app"]` in MLModel's `infra/variables.tf` (the API's `CORS_ORIGINS`).
+- **GitHub**, this repository's Settings, Secrets and variables, Actions, **Variables** (none is secret; they all end up in the page):
+
+| Variable | Value |
+|---|---|
+| `GCP_WIF_PROVIDER` | `projects/304661171296/locations/global/workloadIdentityPools/github/providers/careportal` |
+| `GCP_SERVICE_ACCOUNT` | `careportal-deploy@mednova-dhruv.iam.gserviceaccount.com` |
+| `VITE_API_BASE_URL` | The Backend's Cloud Run address (MLModel `infra/`: `terraform output BACKEND_API_URL`) |
+| `VITE_STAFF_EMAIL_DOMAINS` | As the Backend's `STAFF_EMAIL_DOMAINS` |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | The web app's settings (Firebase console, Project settings, Your apps), as in `.env.local` |
+
+After the first deploy, check the headers: `curl -I https://mednova-portal.web.app/` should show `cache-control: no-cache`, and an `/assets/` file `max-age=31536000`.
 
 ## API client
 
