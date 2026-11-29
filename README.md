@@ -217,6 +217,7 @@ Newest first. One row per milestone, not per small change.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
+| 2026-11-29 | Sam Selvaraj | Sign-in page: three facts under the headline (every 10-s window scored, Live updates each minute, the patient's own week), "Monitoring online" above the card from the Backend's `GET /health`, and "Hospital accounts only" under it | — |
 | 2026-11-20 | Sam Selvaraj | Appointments tab: the requests patients send from CareLoop, booked from a dialog with the day's free times (no double booking, past times left out), and the next two weeks to move or cancel; each change reaches the phone with a push | (this PR) |
 | 2026-11-19 | Sam Selvaraj | The side Parkinson's affects more and DBS, chosen when registering (each can stay "not known yet"); with Tejaswini's Parkinson's section on the care plan page for setting them later. Correcting details uses the Backend's own `PATCH /v1/staff/patients/{id}`; the contract is taken from the Backend's `sam` branch, with `dev` merged in | (this PR) |
 | 2026-11-10 | Sam Selvaraj | Staff sign-in through Firebase: email and password, roles from the token, the session kept only while the tab is open, clear messages for every failure | — |
