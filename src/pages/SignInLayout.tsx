@@ -1,9 +1,17 @@
-import { ClipboardPlusIcon, PillIcon, WatchIcon, type LucideIcon } from 'lucide-react';
+import { ClipboardPlusIcon, LockIcon, PillIcon, WatchIcon, type LucideIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useBackendUp } from '@/api/health';
 import { FlippingBrandMark } from '@/app/BrandMark';
 import { MedicalPattern } from '@/components/MedicalPattern';
 
 /** What the portal does, each with a line that opens when its pill is clicked. */
+/** What sets the monitoring apart, in three numbers, under the headline. */
+const FACTS: { value: string; label: string }[] = [
+  { value: '10 s', label: 'every window of the day scored' },
+  { value: '1 min', label: 'Live updates from the watch' },
+  { value: '7 days', label: "compared with the patient's own week" },
+];
+
 const WHAT_IT_DOES: { icon: LucideIcon; label: string; detail: string }[] = [
   {
     icon: WatchIcon,
@@ -36,7 +44,8 @@ interface SignInLayoutProps {
  * The sign-in pages, outside the app's sidebar: one MedNova wallpaper across the
  * whole screen, what the portal does on the left, and the form in a card floating on
  * the right. One look in every theme: the wallpaper is always MedNova green and the
- * card always light (data-theme="light"), so there's no theme to choose here.
+ * card always light (data-theme="light"), so there's no theme to choose here. Above
+ * the card, whether the Backend is answering; under it, who may sign in.
  * On phones, just the logo and the card.
  */
 export function SignInLayout({ title, description, children }: SignInLayoutProps) {
@@ -58,15 +67,22 @@ export function SignInLayout({ title, description, children }: SignInLayoutProps
         <div className="grid flex-1 items-center gap-12 lg:grid-cols-2">
           <About />
 
-          <div
-            data-theme="light"
-            className="w-full max-w-[30rem] animate-in space-y-5 justify-self-center rounded-2xl bg-card p-6 text-card-foreground shadow-[0_32px_80px_-24px_rgb(0_0_0/0.6),0_8px_24px_-12px_rgb(0_0_0/0.35)] ring-1 ring-black/5 transition-[translate,box-shadow] duration-700 ease-out fade-in-0 slide-in-from-bottom-4 hover:-translate-y-1 hover:shadow-[0_44px_96px_-24px_rgb(0_0_0/0.65),0_12px_28px_-12px_rgb(0_0_0/0.4)] motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8 tall:space-y-7 tall:sm:p-10"
-          >
-            <div className="space-y-1.5">
-              <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-              <p className="text-pretty text-muted-foreground">{description}</p>
+          <div className="flex w-full max-w-[30rem] flex-col items-center gap-4 justify-self-center">
+            <BackendStatus />
+            <div
+              data-theme="light"
+              className="w-full animate-in space-y-5 rounded-2xl bg-card p-6 text-card-foreground shadow-[0_32px_80px_-24px_rgb(0_0_0/0.6),0_8px_24px_-12px_rgb(0_0_0/0.35)] ring-1 ring-black/5 transition-[translate,box-shadow] duration-700 ease-out fade-in-0 slide-in-from-bottom-4 hover:-translate-y-1 hover:shadow-[0_44px_96px_-24px_rgb(0_0_0/0.65),0_12px_28px_-12px_rgb(0_0_0/0.4)] motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-8 tall:space-y-7 tall:sm:p-10"
+            >
+              <div className="space-y-1.5">
+                <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+                <p className="text-pretty text-muted-foreground">{description}</p>
+              </div>
+              {children}
             </div>
-            {children}
+            <p className="flex items-center gap-2 text-center text-sm text-white/65">
+              <LockIcon aria-hidden="true" className="size-3.5 text-[#8ee6bd]" />
+              Hospital accounts only · Ask your clinic&apos;s admin for access
+            </p>
           </div>
         </div>
 
@@ -95,12 +111,44 @@ function About() {
           Tremor and dyskinesia through the day from their watch, the doses they took, and what
           changed since the last visit, in one place for the whole care team.
         </p>
+        <dl className="flex max-w-xl gap-7 pt-1">
+          {FACTS.map(({ value, label }) => (
+            <div key={value} className="border-l-2 border-[#8ee6bd]/50 pl-3">
+              <dt className="sr-only">{label}</dt>
+              <dd className="text-2xl font-semibold tracking-tight">{value}</dd>
+              <dd className="max-w-44 text-sm leading-snug text-white/70">{label}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       <DayGlimpse />
 
       <WhatItDoes />
     </section>
+  );
+}
+
+/**
+ * Whether the Backend answers, checked every minute: "Monitoring online", or greyed
+ * "offline" when it doesn't. Nothing while the first check is on its way.
+ */
+function BackendStatus() {
+  const up = useBackendUp();
+  if (up === undefined) return <div aria-hidden="true" className="h-7" />;
+  return (
+    <p
+      role="status"
+      className="flex h-7 items-center gap-2 rounded-full bg-[#0b4a33]/70 px-3.5 text-sm text-white ring-1 ring-white/14 backdrop-blur-sm"
+    >
+      <span
+        aria-hidden="true"
+        className={`size-2 rounded-full ${
+          up ? 'bg-[#8ee6bd] shadow-[0_0_0_4px_rgb(142_230_189/0.2)]' : 'bg-white/40'
+        }`}
+      />
+      {up ? 'Monitoring online' : 'Monitoring offline'}
+    </p>
   );
 }
 

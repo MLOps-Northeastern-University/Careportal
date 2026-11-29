@@ -123,7 +123,11 @@ describe('Signed out', () => {
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe('/sign-in');
-      expect(requests).toHaveLength(0);
+      // Only the sign-in page's own GET /health ("Monitoring online"): public, and sent with
+      // no sign-in at all.
+      const health = (r: Request) => new URL(r.url).pathname === '/health';
+      expect(requests.filter((r) => !health(r))).toHaveLength(0);
+      expect(requests.filter((r) => r.headers.has('Authorization'))).toHaveLength(0);
     },
   );
 });
