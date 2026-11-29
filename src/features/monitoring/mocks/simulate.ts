@@ -18,6 +18,8 @@ import { seededRandom } from './random';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 export const INTERVAL_MINUTES = 10;
+/** The model judges the watch in 10-second windows; each interval is the average of its own. */
+const WINDOW_SECONDS = 10;
 export const OFF_THRESHOLD = 2;
 /** Waking hours, in minutes since midnight: 6 am to 11 pm. */
 const WAKING_START = 6 * 60;
@@ -179,6 +181,8 @@ export function simulateDay(
   }
 
   const symptoms: BackendSchemas['SymptomInterval'][] = [];
+  const windowOffsets: number[] = [];
+  const windowTremor: number[] = [];
   let noise = 0;
   for (let minute = WAKING_START; minute < WAKING_END; minute += INTERVAL_MINUTES) {
     noise = 0.75 * noise + 0.25 * random.normal();
@@ -217,7 +221,13 @@ export function simulateDay(
       tremor_low: round2(clamp(tremor - halfWidth, 0, 4)),
       tremor_high: round2(clamp(tremor + halfWidth, 0, 4)),
       dyskinesia: round2(dyskinesia),
+      provisional: false,
     });
+    // The interval's 10-second windows, scattered around it within its range.
+    for (let second = 0; second < INTERVAL_MINUTES * 60; second += WINDOW_SECONDS) {
+      windowOffsets.push(minute * 60 + second);
+      windowTremor.push(round2(clamp(tremor + random.normal() * halfWidth * 0.6, 0, 4)));
+    }
   }
 
   const checkIns: BackendSchemas['CheckIn'][] = [];
@@ -241,6 +251,14 @@ export function simulateDay(
     doses,
     check_ins: checkIns,
     complete: at(addDays(day, 1), 0) <= until,
+    windows: windowOffsets.length
+      ? {
+          start: at(day, 0).toISOString(),
+          window_seconds: WINDOW_SECONDS,
+          offsets: windowOffsets,
+          tremor: windowTremor,
+        }
+      : null,
   };
 }
 

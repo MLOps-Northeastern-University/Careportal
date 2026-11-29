@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health Check
+         * @description Answers 'is the API running?' for Cloud Run and for us.
+         */
+        get: operations["health_check_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -980,6 +1000,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Live Mode
+         * @description Live mode, for showing the watch streaming: on, the watch sends a chunk every minute and the
+         *     hour so far is scored every minute; off, back to the defaults (10-minute chunks, SCORING_PACE_MINUTES).
+         *     The phone hears of it as a care plan change and takes the new chunk length.
+         */
+        put: operations["set_live_mode_v1_staff_patients__patient_id__live_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/patients/{patient_id}/messages": {
         parameters: {
             query?: never;
@@ -1513,10 +1555,20 @@ export interface components {
         };
         /**
          * CarePlan
-         * @description The watch wrist and the alert thresholds (Careportal's CarePlan).
+         * @description The watch wrist and the alert thresholds (Careportal's CarePlan), and how often the hours are scored.
          */
         CarePlan: {
             alert_thresholds: components["schemas"]["AlertThresholds"];
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /**
+             * Scoring Pace Minutes
+             * @default 60
+             */
+            scoring_pace_minutes: number;
             /** Updated At */
             updated_at: string | null;
             /** Updated By */
@@ -1526,7 +1578,12 @@ export interface components {
             /** Watch Wrist */
             watch_wrist: ("left" | "right") | null;
         };
-        /** CarePlanResponse */
+        /**
+         * CarePlanResponse
+         * @description GET /v1/me/care-plan. packs are the condition pack files as they are (packs/*.json),
+         *     so a pack change, once deployed, reaches the phones at their next sync with no new
+         *     app release, as long as it only uses question types the app knows.
+         */
         CarePlanResponse: {
             /**
              * Appointments
@@ -1634,7 +1691,11 @@ export interface components {
             /** Unread Count */
             unread_count: number;
         };
-        /** CreatePatientRequest */
+        /**
+         * CreatePatientRequest
+         * @description POST /v1/staff/patients from the care portal, and the /dev page's form: a new
+         *     patient, for whom the API makes a one-time code for the discharge sheet.
+         */
         CreatePatientRequest: {
             /** Affected Side */
             affected_side?: ("left" | "right") | null;
@@ -1673,7 +1734,11 @@ export interface components {
              */
             sex: "female" | "male" | "other";
         };
-        /** CreatePatientResponse */
+        /**
+         * CreatePatientResponse
+         * @description one_time_code is only ever in this response: the database keeps a keyed hash of
+         *     it, so it can't be read back later. The portal shows or prints it straight away.
+         */
         CreatePatientResponse: {
             /**
              * Code Expires At
@@ -1803,7 +1868,12 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** EnrollRequest */
+        /**
+         * EnrollRequest
+         * @description POST /v1/enroll: the one-time code from the discharge sheet. Case, spaces and
+         *     dashes don't matter (app/security.py normalize_code), so K7QM-3XPA and k7qm 3xpa
+         *     are the same code.
+         */
         EnrollRequest: {
             /**
              * Code
@@ -1835,7 +1905,11 @@ export interface components {
             /** Labs */
             labs: components["schemas"]["LabOut"][];
         };
-        /** LabOut */
+        /**
+         * LabOut
+         * @description One lab result in GET /v1/me/labs. The PDF isn't in the list: has_file says
+         *     whether GET /v1/me/labs/{id}/file has one.
+         */
         LabOut: {
             /**
              * Collected On
@@ -1864,6 +1938,11 @@ export interface components {
             unit: string | null;
             /** Value */
             value: number | null;
+        };
+        /** LiveMode */
+        LiveMode: {
+            /** On */
+            on: boolean;
         };
         /**
          * Medicine
@@ -1949,7 +2028,11 @@ export interface components {
              */
             sent_at: string;
         };
-        /** MessageList */
+        /**
+         * MessageList
+         * @description has_more is only ever true when the app asked with after: it should then ask
+         *     again from the newest id it got.
+         */
         MessageList: {
             /** Has More */
             has_more: boolean;
@@ -2068,7 +2151,13 @@ export interface components {
             purpose: string;
             rollout: components["schemas"]["ModelRollout"] | null;
         };
-        /** ModelStatusUpload */
+        /**
+         * ModelStatusUpload
+         * @description POST /v1/me/models/status: what the phone did with a model. status is free text
+         *     (active, failed, rolled_back, ...) and stored as sent; at is when it happened, on
+         *     the phone's clock. It decides which night's metrics count it (without it, the
+         *     time it arrived does).
+         */
         ModelStatusUpload: {
             /** App Version */
             app_version?: string | null;
@@ -2107,6 +2196,7 @@ export interface components {
             symptoms: components["schemas"]["SymptomInterval"][];
             /** Timezone */
             timezone: string;
+            windows?: components["schemas"]["WindowScores"] | null;
         };
         /** MonitoringSummary */
         MonitoringSummary: {
@@ -2410,7 +2500,12 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
-        /** PredictionUpload */
+        /**
+         * PredictionUpload
+         * @description The phone model's results since the last sync. Each item is checked on its own
+         *     (see POST /v1/me/predictions) and stored whole as the prediction's payload, so a new
+         *     field from the app needs no change here.
+         */
         PredictionUpload: {
             /** Predictions */
             predictions: {
@@ -2464,7 +2559,11 @@ export interface components {
             /** Medicines */
             medicines: components["schemas"]["Medicine"][];
         };
-        /** ProfileOut */
+        /**
+         * ProfileOut
+         * @description first_name is the first word of full_name, which only the care team can change.
+         *     preferred_name is the patient's own.
+         */
         ProfileOut: {
             /** Email */
             email: string | null;
@@ -2581,7 +2680,12 @@ export interface components {
              */
             wrist: "left" | "right";
         };
-        /** Rejected */
+        /**
+         * Rejected
+         * @description One item that wasn't stored: its place in the batch, its client_id if it had one,
+         *     and why (UNKNOWN_METRIC, MISSING_FIELD, BAD_NUMBER, BAD_ITEM, BAD_CLIENT_ID or
+         *     NOT_ON_THE_HOUR). The same item sent again gets the same code.
+         */
         Rejected: {
             /** Client Id */
             client_id: string | null;
@@ -2656,7 +2760,11 @@ export interface components {
             /** Requests */
             requests: components["schemas"]["RequestOut"][];
         };
-        /** RequestOut */
+        /**
+         * RequestOut
+         * @description One request in GET /v1/me/requests, with what the care team did about it: the
+         *     status, their note, and the appointment once one is booked (scheduled).
+         */
         RequestOut: {
             /**
              * Appointment Id
@@ -2955,7 +3063,11 @@ export interface components {
             /** Role */
             role?: ("nurse" | "doctor" | "admin") | null;
         };
-        /** StopSharingRequest */
+        /**
+         * StopSharingRequest
+         * @description POST /v1/me/stop-sharing. The body may be left out; reason is kept as the
+         *     enrollment's end_reason.
+         */
         StopSharingRequest: {
             /**
              * Reason
@@ -2967,6 +3079,11 @@ export interface components {
         SymptomInterval: {
             /** Dyskinesia */
             dyskinesia: number;
+            /**
+             * Provisional
+             * @default false
+             */
+            provisional: boolean;
             /**
              * Start
              * Format: date-time
@@ -3269,6 +3386,25 @@ export interface components {
              */
             wrist: string;
         };
+        /**
+         * WindowScores
+         * @description The model's judgement of every worn 10-s window through the day, on the same scale as the hours'
+         *     tremor: the timeline zoomed in, down to a single window. Offsets are seconds from start (the
+         *     day's start), oldest first. Only hours the server scored with a window model have them.
+         */
+        WindowScores: {
+            /** Offsets */
+            offsets: number[];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Tremor */
+            tremor: number[];
+            /** Window Seconds */
+            window_seconds: number;
+        };
         /** WristHourList */
         WristHourList: {
             /** Hours */
@@ -3327,6 +3463,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    health_check_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     health_check_healthz_get: {
         parameters: {
             query?: never;
@@ -5982,6 +6138,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    set_live_mode_v1_staff_patients__patient_id__live_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveMode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlan"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a Parkinson's patient: no watch */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

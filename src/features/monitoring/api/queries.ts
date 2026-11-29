@@ -9,6 +9,8 @@ import {
 
 // Watch data syncs every few minutes, so anything older than this is refreshed when seen again.
 const MONITORING_STALE_MS = 2 * 60_000;
+// In Live mode the watch sends a chunk a minute and each is scored at once: refresh often.
+export const LIVE_REFRESH_MS = 15_000;
 
 /** Cache keys for monitoring data. Invalidating monitoringKeys.patient(id) refreshes all of it. */
 export const monitoringKeys = {
@@ -32,15 +34,18 @@ export function useMonitoringSummary(patientId: string, enabled = true) {
   });
 }
 
-/** One day's timeline. While another day loads, the previous one stays on screen. */
-export function useMonitoringDay(patientId: string, day: string | null) {
+/**
+ * One day's timeline. While another day loads, the previous one stays on screen. Live
+ * (the patient's Live mode) refreshes it every LIVE_REFRESH_MS instead.
+ */
+export function useMonitoringDay(patientId: string, day: string | null, live = false) {
   return useQuery({
     queryKey: monitoringKeys.day(patientId, day ?? ''),
     queryFn: ({ signal }) => getMonitoringDay(patientId, day ?? '', signal),
-    staleTime: MONITORING_STALE_MS,
+    staleTime: live ? LIVE_REFRESH_MS : MONITORING_STALE_MS,
     enabled: day !== null,
     placeholderData: keepPreviousData,
-    refetchInterval: config.liveRefreshMs,
+    refetchInterval: live ? LIVE_REFRESH_MS : config.liveRefreshMs,
   });
 }
 

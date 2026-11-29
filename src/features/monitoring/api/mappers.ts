@@ -45,6 +45,7 @@ export function toMonitoringDay(day: BackendSchemas['MonitoringDay']): Monitorin
       tremorLow: interval.tremor_low,
       tremorHigh: interval.tremor_high,
       dyskinesia: interval.dyskinesia,
+      provisional: interval.provisional,
     })),
     doses: day.doses.map((dose) => ({
       medicineName: dose.medicine_name,
@@ -56,6 +57,13 @@ export function toMonitoringDay(day: BackendSchemas['MonitoringDay']): Monitorin
       answeredAt: toDateOrNull(checkIn.answered_at),
     })),
     complete: day.complete,
+    windows: day.windows
+      ? {
+          windowSeconds: day.windows.window_seconds,
+          offsets: day.windows.offsets,
+          tremor: day.windows.tremor,
+        }
+      : null,
   };
 }
 

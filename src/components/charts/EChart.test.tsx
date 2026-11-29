@@ -10,6 +10,8 @@ const chart = vi.hoisted(() => ({
   setOption: vi.fn<(option: unknown, opts: unknown) => void>(),
   resize: vi.fn<() => void>(),
   dispose: vi.fn<() => void>(),
+  on: vi.fn<(event: string, handler: () => void) => void>(),
+  getOption: vi.fn<() => unknown>(() => ({ dataZoom: [{ start: 25, end: 50 }] })),
 }));
 const init = vi.hoisted(() => vi.fn<(...args: unknown[]) => typeof chart>(() => chart));
 vi.mock('./echarts', () => ({ echarts: { init } }));
@@ -41,5 +43,15 @@ describe('EChart', () => {
     const { unmount } = render(<EChart option={option} label="Chart" />);
     unmount();
     expect(chart.dispose).toHaveBeenCalledOnce();
+  });
+
+  it('tells the page the view after the reader zooms', () => {
+    const onZoom = vi.fn<(start: number, end: number) => void>();
+    render(<EChart option={option} label="Chart" onZoom={onZoom} />);
+
+    const [event, handler] = chart.on.mock.calls.at(-1) ?? [];
+    expect(event).toBe('datazoom');
+    handler?.();
+    expect(onZoom).toHaveBeenCalledWith(25, 50);
   });
 });

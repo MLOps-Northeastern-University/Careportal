@@ -78,6 +78,8 @@ describe('care plan form', () => {
     usesClinicDefaults: true,
     updatedAt: null,
     updatedBy: null,
+    live: false,
+    scoringPaceMinutes: 60,
   };
 
   it('shows shares as percent, and turns them back into fractions', () => {

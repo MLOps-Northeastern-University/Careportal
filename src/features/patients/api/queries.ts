@@ -11,7 +11,7 @@ import {
   updatePatient,
   type PatientListQuery,
 } from './patientsApi';
-import { endMonitoring, getCarePlan, replaceCarePlan } from './carePlanApi';
+import { endMonitoring, getCarePlan, replaceCarePlan, setLiveMode } from './carePlanApi';
 
 /**
  * Cache keys for patient data, in one place. Invalidating patientKeys.all
@@ -112,6 +112,19 @@ export function useReplaceCarePlan(patientId: string) {
   const refresh = useRefreshPatient(patientId);
   return useMutation({
     mutationFn: (update: CarePlanUpdate) => replaceCarePlan(patientId, update),
+    onSuccess: async (plan) => {
+      queryClient.setQueryData(carePlanKeys.plan(patientId), plan);
+      await refresh();
+    },
+  });
+}
+
+/** Live mode on or off; the care plan comes back with it, and the monitoring refreshes. */
+export function useSetLiveMode(patientId: string) {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshPatient(patientId);
+  return useMutation({
+    mutationFn: (on: boolean) => setLiveMode(patientId, on),
     onSuccess: async (plan) => {
       queryClient.setQueryData(carePlanKeys.plan(patientId), plan);
       await refresh();
