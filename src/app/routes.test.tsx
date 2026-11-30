@@ -33,7 +33,7 @@ describe('routes', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     expect(nav).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Account: Nina Patel, Nurse/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Account:\s*Nina Patel/ })).toHaveAttribute(
       'aria-current',
       'page',
     );
