@@ -13,7 +13,7 @@ The clinician and admin web portal for MedNova, our Parkinson's monitoring syste
 - Registers patients and prints their one-time enrollment code
 - Lists patients with flags for who needs review or has data problems
 - Shows each patient's daily OFF time, dyskinesia, dose adherence and watch wear time against their baseline
-- Shows a symptom timeline (tremor with the model's uncertainty, dyskinesia, doses, check-ins), dose response and OFF time trends
+- Shows a symptom timeline (tremor with the model's uncertainty, dyskinesia, doses, check-ins) that zooms from the whole day down to the model's single 10-second windows, with a Live mode that streams the watch a minute at a time; dose response and OFF time trends
 - Shows who is due to be seen today, and an overview of each patient to read before seeing them
 - Runs each visit: anyone on the care team starts it and takes the intake, a doctor rates the motor exam, writes the plan and signs. Compares the doctor's tremor rating with the watch's
 - Keeps the care team's notes: each visit's own note, plus phone and general notes (drafts only the author sees, signed notes with addenda)
@@ -120,7 +120,7 @@ Sign in as `dr.rivera@mednova-hospital.org` (any password). Register a patient, 
 |---|---|
 | ![The message thread with Emulator Patient](docs/images/live-messages.jpg) | ![The app's Messages screen with the portal's messages](docs/images/live-phone-messages.jpg) |
 
-The day timeline filling in from a streamed phone: the model's tremor estimate each hour, doses, and check-ins:
+The day timeline filling in from a streamed phone: the model's estimate, doses, and check-ins (this picture is from before the timeline zoomed; it now shows 10-minute steps for the whole day, down to single 10-second windows):
 
 ![The symptom timeline from the Backend](docs/images/live-day-timeline.jpg)
 
