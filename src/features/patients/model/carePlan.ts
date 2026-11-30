@@ -21,6 +21,10 @@ export interface CarePlan {
   updatedAt: Date | null;
   /** A staff member's name. */
   updatedBy: string | null;
+  /** Live mode: the watch sends a chunk a minute and each minute is scored. */
+  live: boolean;
+  /** How often the hour so far is scored, in minutes. */
+  scoringPaceMinutes: number;
 }
 
 export interface CarePlanUpdate {

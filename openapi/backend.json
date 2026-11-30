@@ -553,10 +553,20 @@
         "type": "object"
       },
       "CarePlan": {
-        "description": "The watch wrist and the alert thresholds (Careportal's CarePlan).",
+        "description": "The watch wrist and the alert thresholds (Careportal's CarePlan), and how often the hours are scored.",
         "properties": {
           "alert_thresholds": {
             "$ref": "#/components/schemas/AlertThresholds"
+          },
+          "live": {
+            "default": false,
+            "title": "Live",
+            "type": "boolean"
+          },
+          "scoring_pace_minutes": {
+            "default": 60,
+            "title": "Scoring Pace Minutes",
+            "type": "integer"
           },
           "updated_at": {
             "anyOf": [
@@ -612,6 +622,7 @@
         "type": "object"
       },
       "CarePlanResponse": {
+        "description": "GET /v1/me/care-plan. packs are the condition pack files as they are (packs/*.json),\nso a pack change, once deployed, reaches the phones at their next sync with no new\napp release, as long as it only uses question types the app knows.",
         "properties": {
           "appointments": {
             "default": [],
@@ -853,6 +864,7 @@
         "type": "object"
       },
       "CreatePatientRequest": {
+        "description": "POST /v1/staff/patients from the care portal, and the /dev page's form: a new\npatient, for whom the API makes a one-time code for the discharge sheet.",
         "properties": {
           "affected_side": {
             "anyOf": [
@@ -956,6 +968,7 @@
         "type": "object"
       },
       "CreatePatientResponse": {
+        "description": "one_time_code is only ever in this response: the database keeps a keyed hash of\nit, so it can't be read back later. The portal shows or prints it straight away.",
         "properties": {
           "code_expires_at": {
             "format": "date-time",
@@ -1300,6 +1313,7 @@
         "type": "object"
       },
       "EnrollRequest": {
+        "description": "POST /v1/enroll: the one-time code from the discharge sheet. Case, spaces and\ndashes don't matter (app/security.py normalize_code), so K7QM-3XPA and k7qm 3xpa\nare the same code.",
         "properties": {
           "code": {
             "examples": [
@@ -1389,6 +1403,7 @@
         "type": "object"
       },
       "LabOut": {
+        "description": "One lab result in GET /v1/me/labs. The PDF isn't in the list: has_file says\nwhether GET /v1/me/labs/{id}/file has one.",
         "properties": {
           "collected_on": {
             "format": "date",
@@ -1476,6 +1491,19 @@
           "has_file"
         ],
         "title": "LabOut",
+        "type": "object"
+      },
+      "LiveMode": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "LiveMode",
         "type": "object"
       },
       "Medicine": {
@@ -1648,6 +1676,7 @@
         "type": "object"
       },
       "MessageList": {
+        "description": "has_more is only ever true when the app asked with after: it should then ask\nagain from the newest id it got.",
         "properties": {
           "has_more": {
             "title": "Has More",
@@ -1937,6 +1966,7 @@
         "type": "object"
       },
       "ModelStatusUpload": {
+        "description": "POST /v1/me/models/status: what the phone did with a model. status is free text\n(active, failed, rolled_back, ...) and stored as sent; at is when it happened, on\nthe phone's clock. It decides which night's metrics count it (without it, the\ntime it arrived does).",
         "properties": {
           "app_version": {
             "anyOf": [
@@ -2052,6 +2082,16 @@
           "timezone": {
             "title": "Timezone",
             "type": "string"
+          },
+          "windows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WindowScores"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2953,6 +2993,7 @@
         "type": "object"
       },
       "PredictionUpload": {
+        "description": "The phone model's results since the last sync. Each item is checked on its own\n(see POST /v1/me/predictions) and stored whole as the prediction's payload, so a new\nfield from the app needs no change here.",
         "properties": {
           "predictions": {
             "items": {
@@ -3071,6 +3112,7 @@
         "type": "object"
       },
       "ProfileOut": {
+        "description": "first_name is the first word of full_name, which only the care team can change.\npreferred_name is the patient's own.",
         "properties": {
           "email": {
             "anyOf": [
@@ -3336,6 +3378,7 @@
         "type": "object"
       },
       "Rejected": {
+        "description": "One item that wasn't stored: its place in the batch, its client_id if it had one,\nand why (UNKNOWN_METRIC, MISSING_FIELD, BAD_NUMBER, BAD_ITEM, BAD_CLIENT_ID or\nNOT_ON_THE_HOUR). The same item sent again gets the same code.",
         "properties": {
           "client_id": {
             "anyOf": [
@@ -3509,6 +3552,7 @@
         "type": "object"
       },
       "RequestOut": {
+        "description": "One request in GET /v1/me/requests, with what the care team did about it: the\nstatus, their note, and the appointment once one is booked (scheduled).",
         "properties": {
           "appointment_id": {
             "anyOf": [
@@ -4248,6 +4292,7 @@
         "type": "object"
       },
       "StopSharingRequest": {
+        "description": "POST /v1/me/stop-sharing. The body may be left out; reason is kept as the\nenrollment's end_reason.",
         "properties": {
           "reason": {
             "default": "patient_choice",
@@ -4264,6 +4309,11 @@
           "dyskinesia": {
             "title": "Dyskinesia",
             "type": "number"
+          },
+          "provisional": {
+            "default": false,
+            "title": "Provisional",
+            "type": "boolean"
           },
           "start": {
             "format": "date-time",
@@ -5306,6 +5356,42 @@
         "title": "WatchChunkUpload",
         "type": "object"
       },
+      "WindowScores": {
+        "description": "The model's judgement of every worn 10-s window through the day, on the same scale as the hours'\ntremor: the timeline zoomed in, down to a single window. Offsets are seconds from start (the\nday's start), oldest first. Only hours the server scored with a window model have them.",
+        "properties": {
+          "offsets": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Offsets",
+            "type": "array"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "tremor": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Tremor",
+            "type": "array"
+          },
+          "window_seconds": {
+            "title": "Window Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "window_seconds",
+          "offsets",
+          "tremor"
+        ],
+        "title": "WindowScores",
+        "type": "object"
+      },
       "WristHourList": {
         "properties": {
           "hours": {
@@ -5432,6 +5518,26 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/health": {
+      "get": {
+        "description": "Answers 'is the API running?' for Cloud Run and for us.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Check",
+        "tags": [
+          "System"
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "description": "Answers 'is the API running?' for Cloud Run and for us.",
@@ -8570,6 +8676,77 @@
           }
         ],
         "summary": "Add Lab",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/live": {
+      "put": {
+        "description": "Live mode, for showing the watch streaming: on, the watch sends a chunk every minute and the\nhour so far is scored every minute; off, back to the defaults (10-minute chunks, SCORING_PACE_MINUTES).\nThe phone hears of it as a care plan change and takes the new chunk length.",
+        "operationId": "set_live_mode_v1_staff_patients__patient_id__live_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveMode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Not a Parkinson's patient: no watch"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Live Mode",
         "tags": [
           "Care portal"
         ]

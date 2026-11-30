@@ -1,5 +1,6 @@
 import type { BarSeriesOption, LineSeriesOption, ScatterSeriesOption } from 'echarts/charts';
 import type {
+  DataZoomComponentOption,
   GridComponentOption,
   MarkLineComponentOption,
   TooltipComponentOption,
@@ -18,4 +19,5 @@ export type ChartOption = ComposeOption<
   | GridComponentOption
   | TooltipComponentOption
   | MarkLineComponentOption
+  | DataZoomComponentOption
 >;

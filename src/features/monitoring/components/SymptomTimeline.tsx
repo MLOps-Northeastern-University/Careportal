@@ -1,13 +1,26 @@
-import { useMemo, useState } from 'react';
+import { RadioIcon } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chart } from '@/components/charts/Chart';
 import { ChartLegend } from '@/components/charts/ChartLegend';
 import { ChartTable } from '@/components/charts/ChartTable';
 import { useChartTheme } from '@/components/charts/theme';
+import { Button } from '@/components/ui/button';
+import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useCarePlan, useSetLiveMode } from '@/features/patients';
 import { formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useMonitoringDay } from '../api/queries';
-import { timelineChart, timelineHours } from '../charts/timeline';
+import {
+  stepFor,
+  stepName,
+  TIMELINE_END,
+  TIMELINE_START,
+  timelineChart,
+  timelineHours,
+  WHOLE_DAY,
+  type TimelineView,
+} from '../charts/timeline';
 import { browserTimeZone, recentDays } from '../model/days';
 import type { MonitoringSummary } from '../model/monitoring';
 import { ChartPanel, PanelState } from './ChartPanel';
@@ -18,7 +31,14 @@ interface SymptomTimelineProps {
   now: Date;
 }
 
-/** One day of watch estimates, doses and check-ins, with the last few days to pick from. */
+/** After a scroll or pinch stops for this long, the line is regrouped for the new view. */
+const ZOOM_SETTLE_MS = 150;
+
+/**
+ * One day of watch estimates, doses and check-ins, with the last few days to pick from.
+ * Zooming in (scroll or pinch on the chart) shows the model's 10-second windows in finer
+ * steps, down to each window. Live mode has the watch send a minute at a time.
+ */
 export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProps) {
   const { firstDay, lastDay, timezone } = summary;
   const days = useMemo(
@@ -28,16 +48,51 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
   const [picked, setPicked] = useState<string | null>(null);
   const day = picked ?? days[0]?.day ?? null;
   const dayLabel = days.find((option) => option.day === day)?.label ?? '';
+  const isToday = day !== null && day === days[0]?.day;
 
-  const { data, error, isPending, isPlaceholderData, refetch } = useMonitoringDay(patientId, day);
+  const carePlan = useCarePlan(patientId);
+  const setLive = useSetLiveMode(patientId);
+  const live = carePlan.data?.live ?? false;
+
+  const { data, error, isPending, isPlaceholderData, refetch } = useMonitoringDay(
+    patientId,
+    day,
+    live && isToday,
+  );
+
+  // The part of the day in view, kept with the day it's for: another day starts whole.
+  const [zoom, setZoom] = useState<{ day: string | null; view: TimelineView }>({
+    day: null,
+    view: WHOLE_DAY,
+  });
+  const view = zoom.day === day ? zoom.view : WHOLE_DAY;
+  const setView = useCallback((next: TimelineView) => setZoom({ day, view: next }), [day]);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(settle.current ?? undefined), []);
+  const onZoom = useCallback(
+    (start: number, end: number) => {
+      clearTimeout(settle.current ?? undefined);
+      settle.current = setTimeout(() => {
+        const span = TIMELINE_END - TIMELINE_START;
+        setView({
+          start: TIMELINE_START + (start / 100) * span,
+          end: TIMELINE_START + (end / 100) * span,
+        });
+      }, ZOOM_SETTLE_MS);
+    },
+    [setView],
+  );
+  const zoomedIn = view.end - view.start < TIMELINE_END - TIMELINE_START - 1;
+
   const theme = useChartTheme();
   const chart = useMemo(
-    () => (data ? timelineChart(data, dayLabel, now, theme) : null),
-    [data, dayLabel, now, theme],
+    () => (data ? timelineChart(data, dayLabel, now, theme, view) : null),
+    [data, dayLabel, now, theme, view],
   );
   const hours = useMemo(() => (data ? timelineHours(data, now) : []), [data, now]);
 
   const inOtherZone = browserTimeZone() !== timezone;
+  const hasWindows = Boolean(data?.windows);
 
   return (
     <ChartPanel
@@ -45,35 +100,67 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
       description={
         <>
           Watch estimates through the day, with doses and check-ins.
+          {hasWindows &&
+            ` Scroll or pinch on the chart to zoom in, down to single 10-second windows; showing each ${stepName(stepFor(view))}.`}
+          {live &&
+            ' Live: the watch sends a minute at a time, and the chart updates every 15 seconds.'}
           {inOtherZone && ` Times are the patient's own (${timezone}).`}
         </>
       }
       actions={
-        days.length > 1 && (
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            aria-label="Day to show"
-            value={day ?? ''}
-            // Clicking the shown day again would clear the choice. Ignore that.
-            onValueChange={(value) => value && setPicked(value)}
-          >
-            {days.map((option) => (
-              <ToggleGroupItem key={option.day} value={option.day}>
-                {option.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        )
+        <div className="flex flex-wrap items-center gap-2">
+          {zoomedIn && (
+            <Button variant="outline" size="sm" onClick={() => setView(WHOLE_DAY)}>
+              Whole day
+            </Button>
+          )}
+          {carePlan.data && (
+            <Toggle
+              variant="outline"
+              size="sm"
+              aria-label="Live mode"
+              pressed={live}
+              disabled={setLive.isPending}
+              onPressedChange={(on) => {
+                setLive.mutate(on);
+                if (on) setPicked(null);
+              }}
+            >
+              <RadioIcon className={cn(live && 'text-primary')} />
+              Live
+            </Toggle>
+          )}
+          {days.length > 1 && (
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              aria-label="Day to show"
+              value={day ?? ''}
+              // Clicking the shown day again would clear the choice. Ignore that.
+              onValueChange={(value) => value && setPicked(value)}
+            >
+              {days.map((option) => (
+                <ToggleGroupItem key={option.day} value={option.day}>
+                  {option.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          )}
+        </div>
       }
     >
+      {setLive.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          Couldn&apos;t change Live mode. Try again.
+        </p>
+      )}
       {chart && data ? (
         <>
           <ChartLegend items={chart.legend} />
           {/* While another day loads, the last one stays, faded, so the page doesn't jump. */}
           <div className={cn('transition-opacity', isPlaceholderData && 'opacity-50')}>
-            <Chart option={chart.option} label={chart.label} className="h-80" />
+            <Chart option={chart.option} label={chart.label} className="h-80" onZoom={onZoom} />
           </div>
           <ChartTable
             caption={`Symptoms by hour, ${dayLabel}`}

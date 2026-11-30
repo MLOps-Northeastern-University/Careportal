@@ -3,7 +3,17 @@ import { CHART_THEMES } from '@/components/charts/theme';
 import type { DoseResponse, MonitoringDay, MonitoringTrend } from '../model/monitoring';
 import { describeOnWindow, doseResponseChart, formatFromDose, onWindow } from './doseResponse';
 import { offTimeTrendChart } from './offTimeTrend';
-import { offHours, placeDoses, timelineChart, timelineHours } from './timeline';
+import {
+  axisTimes,
+  offHours,
+  placeDoses,
+  stepFor,
+  stepName,
+  timelineChart,
+  timelineHours,
+  WHOLE_DAY,
+  zoomPoints,
+} from './timeline';
 
 const theme = CHART_THEMES.light;
 const at = (time: string) => new Date(`2026-10-21T${time}:00Z`);
@@ -14,9 +24,30 @@ const day: MonitoringDay = {
   intervalMinutes: 10,
   offThreshold: 2,
   symptoms: [
-    { start: at('06:00'), tremor: 3.2, tremorLow: 2.9, tremorHigh: 3.5, dyskinesia: 0 },
-    { start: at('06:10'), tremor: 3.0, tremorLow: 2.7, tremorHigh: 3.3, dyskinesia: 0 },
-    { start: at('08:00'), tremor: 0.6, tremorLow: 0.4, tremorHigh: 0.9, dyskinesia: 0.6 },
+    {
+      start: at('06:00'),
+      tremor: 3.2,
+      tremorLow: 2.9,
+      tremorHigh: 3.5,
+      dyskinesia: 0,
+      provisional: false,
+    },
+    {
+      start: at('06:10'),
+      tremor: 3.0,
+      tremorLow: 2.7,
+      tremorHigh: 3.3,
+      dyskinesia: 0,
+      provisional: false,
+    },
+    {
+      start: at('08:00'),
+      tremor: 0.6,
+      tremorLow: 0.4,
+      tremorHigh: 0.9,
+      dyskinesia: 0.6,
+      provisional: false,
+    },
   ],
   doses: [
     { medicineName: 'Levodopa/Carbidopa', scheduledFor: '07:00', takenAt: at('07:08') },
@@ -25,6 +56,7 @@ const day: MonitoringDay = {
   ],
   checkIns: [{ requestedAt: at('08:05'), answeredAt: at('08:09') }],
   complete: false,
+  windows: null,
 };
 const now = at('13:00');
 
@@ -193,5 +225,64 @@ describe('offTimeTrendChart', () => {
     expect(chart.label).toBe(
       'Daily OFF time over 3 days. Last 7 days average 3.5 h. First-week average 2.2 h.',
     );
+  });
+});
+
+describe('the zoomed timeline', () => {
+  // 6:00 to 6:01 in 10-second windows, and nothing again until 8:00 (the hour the phone scored).
+  const windowed: MonitoringDay = {
+    ...day,
+    windows: {
+      windowSeconds: 10,
+      offsets: [0, 10, 20, 30, 40, 50].map((s) => 6 * 3600 + s),
+      tremor: [1, 2, 3, 4, 3, 2],
+    },
+  };
+
+  it('groups finer the further in the view is zoomed', () => {
+    expect(stepFor(WHOLE_DAY)).toBe(10);
+    expect(stepFor({ start: 360, end: 600 })).toBe(5);
+    expect(stepFor({ start: 360, end: 420 })).toBe(1);
+    expect(stepFor({ start: 360, end: 365 })).toBeCloseTo(1 / 6);
+    expect([10, 1, 1 / 6].map(stepName)).toEqual(['10 minutes', 'minute', '10-second window']);
+  });
+
+  it("averages each step's windows, with the lowest and highest as its range", () => {
+    const [first] = zoomPoints(windowed, { start: 360, end: 420 }) ?? [];
+    expect(first).toMatchObject({ minute: 360.5, width: 1, low: 1, high: 4, windows: 6 });
+    expect(first?.mean).toBeCloseTo(2.5);
+    const single = zoomPoints(windowed, { start: 360, end: 362 }) ?? [];
+    expect(single.slice(0, 2).map((p) => [p.mean, p.windows])).toEqual([
+      [1, 1],
+      [2, 1],
+    ]);
+  });
+
+  it('keeps an hour scored only as a whole, and has nothing without windows', () => {
+    const points = zoomPoints(windowed, WHOLE_DAY) ?? [];
+    // 6:00's windows, then 8:00's interval: 6:00 and 6:10's intervals are in a windowed hour.
+    expect(points.map((p) => [p.minute, p.windows])).toEqual([
+      [365, 6],
+      [485, 0],
+    ]);
+    expect(zoomPoints(day, WHOLE_DAY)).toBeNull();
+  });
+
+  it('labels the band as the range within each step, and keeps the view it was given', () => {
+    const chart = timelineChart(windowed, 'Today', now, theme, { start: 360, end: 420 });
+    expect(chart.legend.map((item) => item.label)).toContain('Range within each minute');
+    expect(chart.option.dataZoom).toEqual([
+      expect.objectContaining({ startValue: 360, endValue: 420 }),
+    ]);
+    expect(timelineChart(day, 'Today', now, theme).legend.map((i) => i.label)).toContain(
+      'Model uncertainty',
+    );
+  });
+
+  it('puts the time labels on round times, wherever the zoom starts', () => {
+    expect(axisTimes(WHOLE_DAY)).toEqual([360, 480, 600, 720, 840, 960, 1080, 1200, 1320]);
+    expect(axisTimes({ start: 482, end: 600 })).toEqual([
+      490, 500, 510, 520, 530, 540, 550, 560, 570, 580, 590, 600,
+    ]);
   });
 });
