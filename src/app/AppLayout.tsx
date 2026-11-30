@@ -132,10 +132,10 @@ function SignedInAs() {
         >
           <Link
             to={ACCOUNT_PATH}
-            aria-label={`Account: ${user.displayName}, ${role}`}
             aria-current={current ? 'page' : undefined}
             onClick={() => isMobile && setOpenMobile(false)}
           >
+            <span className="sr-only">Account: </span>
             <span
               aria-hidden="true"
               className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-wash text-xs font-semibold text-primary"
