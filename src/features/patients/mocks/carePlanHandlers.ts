@@ -8,7 +8,7 @@ import { fakePatientsDb } from './fakeDb';
 
 /*
  * The fake care-plan endpoints, as in openapi/backend.json: the watch
- * wrist and alert thresholds, and ending early. Correcting a patient's details is
+ * wrist and alert thresholds, Live mode, and ending early. Correcting a patient's details is
  * the Backend's own now (PATCH, in ./handlers.ts).
  */
 
@@ -62,6 +62,27 @@ const replaceCarePlan = http.put<{ patientId: string }>(
   },
 );
 
+const setLiveMode = http.put<{ patientId: string }>(
+  apiUrl('/v1/staff/patients/:patientId/live'),
+  async ({ params, request }) => {
+    await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
+    const badId = invalidUuid(params.patientId, 'patient_id');
+    if (badId) return badId;
+
+    const body = (await readJson(request)) as { on?: unknown } | undefined;
+    const check = new IssueList();
+    const on = check.boolean(body?.on, ['on']) ? body?.on === true : null;
+    if (on === null || check.issues.length > 0) return validationFailed(check.issues);
+
+    const patient = fakePatientsDb.find(params.patientId);
+    if (!patient) return apiError(404, NOT_FOUND);
+    fakeAudit.record(staff, 'care_plan.replaced', { patientId: patient.id });
+    return HttpResponse.json(fakeCarePlans.setLive(patient.id, on));
+  },
+);
+
 const endMonitoring = http.post<{ patientId: string }>(
   apiUrl('/v1/staff/patients/:patientId/end-monitoring'),
   async ({ params, request }) => {
@@ -87,4 +108,4 @@ const endMonitoring = http.post<{ patientId: string }>(
   },
 );
 
-export const carePlanHandlers = [getCarePlan, replaceCarePlan, endMonitoring];
+export const carePlanHandlers = [getCarePlan, replaceCarePlan, setLiveMode, endMonitoring];

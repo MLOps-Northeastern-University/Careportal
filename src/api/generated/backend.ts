@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health Check
+         * @description Answers 'is the API running?' for Cloud Run and for us.
+         */
+        get: operations["health_check_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -100,6 +120,146 @@ export interface paths {
          *     becomes the live version for everyone, and the old live version is kept to roll back to.
          */
         post: operations["rollout_v1_admin_models__model_id__rollout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Alerts
+         * @description System alerts, open ones first, then newest first.
+         */
+        get: operations["monitoring_alerts_v1_admin_monitoring_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/alerts/{alert_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge Alert
+         * @description Mark an alert as seen. It stays open until its source closes it (an incident that ends).
+         */
+        post: operations["acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/drift-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Drift Reports
+         * @description The drift reports the nightly check wrote (settings.drift_reports), newest first.
+         */
+        get: operations["monitoring_drift_reports_v1_admin_monitoring_drift_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Metrics
+         * @description The released model's nightly numbers and the data's, for the last nights (oldest first).
+         */
+        get: operations["monitoring_metrics_v1_admin_monitoring_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Releases
+         * @description Every version in the registry, newest first, with its test results and bias checks.
+         */
+        get: operations["monitoring_releases_v1_admin_monitoring_releases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/scoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Scoring
+         * @description How many hours the engine scored (final scores), per hour, for the last hours.
+         */
+        get: operations["monitoring_scoring_v1_admin_monitoring_scoring_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Status
+         * @description The strip at the top of the page.
+         */
+        get: operations["monitoring_status_v1_admin_monitoring_status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -980,6 +1140,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Live Mode
+         * @description Live mode, for showing the watch streaming: on, the watch sends a chunk every minute and the
+         *     hour so far is scored every minute; off, back to the defaults (10-minute chunks, SCORING_PACE_MINUTES).
+         *     The phone hears of it as a care plan change and takes the new chunk length.
+         */
+        put: operations["set_live_mode_v1_staff_patients__patient_id__live_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/patients/{patient_id}/messages": {
         parameters: {
             query?: never;
@@ -1351,6 +1533,20 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** AlertCounts */
+        AlertCounts: {
+            /** Acknowledged */
+            acknowledged: number;
+            /** Open */
+            open: number;
+        };
+        /** AlertList */
+        AlertList: {
+            /** Alerts */
+            alerts: components["schemas"]["SystemAlertOut"][];
+            /** Open */
+            open: number;
+        };
         /**
          * AlertThresholds
          * @description When a patient is flagged. Hours a day, or 0 to 1 shares (Careportal's AlertThresholds).
@@ -1441,7 +1637,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued";
+            action: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued" | "system_alert.acknowledged";
             /** Actor Email */
             actor_email: string;
             /** Actor Name */
@@ -1490,6 +1686,23 @@ export interface components {
             /** With Whom */
             with_whom: string | null;
         };
+        /** BiasCheck */
+        BiasCheck: {
+            /** Column */
+            column: string;
+            /** Gap */
+            gap: number | null;
+            /** Label */
+            label: string;
+            /** Max Gap */
+            max_gap: number;
+            /** Metric */
+            metric: string;
+            /** Status */
+            status: string;
+            /** Worst Group */
+            worst_group: string | null;
+        };
         /** BloodPressure */
         BloodPressure: {
             /** Diastolic */
@@ -1513,10 +1726,20 @@ export interface components {
         };
         /**
          * CarePlan
-         * @description The watch wrist and the alert thresholds (Careportal's CarePlan).
+         * @description The watch wrist and the alert thresholds (Careportal's CarePlan), and how often the hours are scored.
          */
         CarePlan: {
             alert_thresholds: components["schemas"]["AlertThresholds"];
+            /**
+             * Live
+             * @default false
+             */
+            live: boolean;
+            /**
+             * Scoring Pace Minutes
+             * @default 60
+             */
+            scoring_pace_minutes: number;
             /** Updated At */
             updated_at: string | null;
             /** Updated By */
@@ -1526,7 +1749,12 @@ export interface components {
             /** Watch Wrist */
             watch_wrist: ("left" | "right") | null;
         };
-        /** CarePlanResponse */
+        /**
+         * CarePlanResponse
+         * @description GET /v1/me/care-plan. packs are the condition pack files as they are (packs/*.json),
+         *     so a pack change, once deployed, reaches the phones at their next sync with no new
+         *     app release, as long as it only uses question types the app knows.
+         */
         CarePlanResponse: {
             /**
              * Appointments
@@ -1634,7 +1862,11 @@ export interface components {
             /** Unread Count */
             unread_count: number;
         };
-        /** CreatePatientRequest */
+        /**
+         * CreatePatientRequest
+         * @description POST /v1/staff/patients from the care portal, and the /dev page's form: a new
+         *     patient, for whom the API makes a one-time code for the discharge sheet.
+         */
         CreatePatientRequest: {
             /** Affected Side */
             affected_side?: ("left" | "right") | null;
@@ -1673,7 +1905,11 @@ export interface components {
              */
             sex: "female" | "male" | "other";
         };
-        /** CreatePatientResponse */
+        /**
+         * CreatePatientResponse
+         * @description one_time_code is only ever in this response: the database keeps a keyed hash of
+         *     it, so it can't be read back later. The portal shows or prints it straight away.
+         */
         CreatePatientResponse: {
             /**
              * Code Expires At
@@ -1773,6 +2009,35 @@ export interface components {
             /** Saved */
             saved: number;
         };
+        /** DriftReport */
+        DriftReport: {
+            /** Location */
+            location: string;
+            /** Name */
+            name: string;
+            /** Written At */
+            written_at: string | null;
+        };
+        /** DriftReportList */
+        DriftReportList: {
+            /** Reports */
+            reports: components["schemas"]["DriftReport"][];
+        };
+        /** DriftStatus */
+        DriftStatus: {
+            /** Checked */
+            checked: boolean;
+            /** Latest Night */
+            latest_night: string | null;
+            /** Latest Psi */
+            latest_psi: number | null;
+            /** Limit */
+            limit: number;
+            /** Nights Needed */
+            nights_needed: number;
+            /** Nights Over */
+            nights_over: number;
+        };
         /** DueVisit */
         DueVisit: {
             /** Full Name */
@@ -1803,7 +2068,41 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** EnrollRequest */
+        /** EngineStatus */
+        EngineStatus: {
+            /** Candidate */
+            candidate?: string | null;
+            /**
+             * Labels
+             * @default []
+             */
+            labels: string[];
+            /** Last Check */
+            last_check?: string | null;
+            /** Last Error */
+            last_error?: string | null;
+            /** Loaded At */
+            loaded_at?: string | null;
+            /** Model Id */
+            model_id?: string | null;
+            /** Previous Version */
+            previous_version?: number | null;
+            /** Reachable */
+            reachable: boolean;
+            /**
+             * Ready
+             * @default false
+             */
+            ready: boolean;
+            /** Version */
+            version?: number | null;
+        };
+        /**
+         * EnrollRequest
+         * @description POST /v1/enroll: the one-time code from the discharge sheet. Case, spaces and
+         *     dashes don't matter (app/security.py normalize_code), so K7QM-3XPA and k7qm 3xpa
+         *     are the same code.
+         */
         EnrollRequest: {
             /**
              * Code
@@ -1835,7 +2134,11 @@ export interface components {
             /** Labs */
             labs: components["schemas"]["LabOut"][];
         };
-        /** LabOut */
+        /**
+         * LabOut
+         * @description One lab result in GET /v1/me/labs. The PDF isn't in the list: has_file says
+         *     whether GET /v1/me/labs/{id}/file has one.
+         */
         LabOut: {
             /**
              * Collected On
@@ -1864,6 +2167,11 @@ export interface components {
             unit: string | null;
             /** Value */
             value: number | null;
+        };
+        /** LiveMode */
+        LiveMode: {
+            /** On */
+            on: boolean;
         };
         /**
          * Medicine
@@ -1949,7 +2257,11 @@ export interface components {
              */
             sent_at: string;
         };
-        /** MessageList */
+        /**
+         * MessageList
+         * @description has_more is only ever true when the app asked with after: it should then ask
+         *     again from the newest id it got.
+         */
         MessageList: {
             /** Has More */
             has_more: boolean;
@@ -2016,6 +2328,37 @@ export interface components {
              */
             unread_count: 0;
         };
+        /** MetricRow */
+        MetricRow: {
+            /** Count */
+            count: number;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+            /** Model Id */
+            model_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Night
+             * Format: date
+             */
+            night: string;
+            /** Slice */
+            slice: string;
+            /** Value */
+            value: number | null;
+        };
+        /** MetricsPage */
+        MetricsPage: {
+            /** Model Id */
+            model_id: string | null;
+            /** Nights */
+            nights: number;
+            /** Rows */
+            rows: components["schemas"]["MetricRow"][];
+        };
         /** ModelList */
         ModelList: {
             /** Models */
@@ -2068,7 +2411,13 @@ export interface components {
             purpose: string;
             rollout: components["schemas"]["ModelRollout"] | null;
         };
-        /** ModelStatusUpload */
+        /**
+         * ModelStatusUpload
+         * @description POST /v1/me/models/status: what the phone did with a model. status is free text
+         *     (active, failed, rolled_back, ...) and stored as sent; at is when it happened, on
+         *     the phone's clock. It decides which night's metrics count it (without it, the
+         *     time it arrived does).
+         */
         ModelStatusUpload: {
             /** App Version */
             app_version?: string | null;
@@ -2107,6 +2456,16 @@ export interface components {
             symptoms: components["schemas"]["SymptomInterval"][];
             /** Timezone */
             timezone: string;
+            windows?: components["schemas"]["WindowScores"] | null;
+        };
+        /** MonitoringStatus */
+        MonitoringStatus: {
+            alerts: components["schemas"]["AlertCounts"];
+            drift: components["schemas"]["DriftStatus"];
+            engine: components["schemas"]["EngineStatus"];
+            /** Model Id */
+            model_id: string | null;
+            scoring: components["schemas"]["ScoringStatus"];
         };
         /** MonitoringSummary */
         MonitoringSummary: {
@@ -2410,7 +2769,12 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
-        /** PredictionUpload */
+        /**
+         * PredictionUpload
+         * @description The phone model's results since the last sync. Each item is checked on its own
+         *     (see POST /v1/me/predictions) and stored whole as the prediction's payload, so a new
+         *     field from the app needs no change here.
+         */
         PredictionUpload: {
             /** Predictions */
             predictions: {
@@ -2464,7 +2828,11 @@ export interface components {
             /** Medicines */
             medicines: components["schemas"]["Medicine"][];
         };
-        /** ProfileOut */
+        /**
+         * ProfileOut
+         * @description first_name is the first word of full_name, which only the care team can change.
+         *     preferred_name is the patient's own.
+         */
         ProfileOut: {
             /** Email */
             email: string | null;
@@ -2581,7 +2949,12 @@ export interface components {
              */
             wrist: "left" | "right";
         };
-        /** Rejected */
+        /**
+         * Rejected
+         * @description One item that wasn't stored: its place in the batch, its client_id if it had one,
+         *     and why (UNKNOWN_METRIC, MISSING_FIELD, BAD_NUMBER, BAD_ITEM, BAD_CLIENT_ID or
+         *     NOT_ON_THE_HOUR). The same item sent again gets the same code.
+         */
         Rejected: {
             /** Client Id */
             client_id: string | null;
@@ -2592,6 +2965,46 @@ export interface components {
             code: string;
             /** Index */
             index: number;
+        };
+        /** ReleaseList */
+        ReleaseList: {
+            /** Active Version */
+            active_version: number | null;
+            /** Family */
+            family: string;
+            /** Mlflow Url */
+            mlflow_url: string | null;
+            /** Releases */
+            releases: components["schemas"]["ReleaseOut"][];
+        };
+        /** ReleaseOut */
+        ReleaseOut: {
+            /** Active */
+            active: boolean;
+            /** Bias Failed */
+            bias_failed: components["schemas"]["BiasCheck"][];
+            /** Bias Passed */
+            bias_passed: boolean | null;
+            /** Candidate */
+            candidate: string | null;
+            /** Drift Reference */
+            drift_reference: boolean;
+            /** Headline */
+            headline: {
+                [key: string]: number;
+            };
+            /** Mlflow Run Id */
+            mlflow_run_id: string | null;
+            /** Model Id */
+            model_id: string;
+            /** Runs On */
+            runs_on: string | null;
+            /** Split Hash */
+            split_hash: string | null;
+            /** Test Hours */
+            test_hours: number | null;
+            /** Version */
+            version: number;
         };
         /**
          * RequestAnswer
@@ -2656,7 +3069,11 @@ export interface components {
             /** Requests */
             requests: components["schemas"]["RequestOut"][];
         };
-        /** RequestOut */
+        /**
+         * RequestOut
+         * @description One request in GET /v1/me/requests, with what the care team did about it: the
+         *     status, their note, and the appointment once one is booked (scheduled).
+         */
         RequestOut: {
             /**
              * Appointment Id
@@ -2762,6 +3179,28 @@ export interface components {
             y: number;
             /** Z */
             z: number;
+        };
+        /** ScoringHour */
+        ScoringHour: {
+            /**
+             * Hour
+             * Format: date-time
+             */
+            hour: string;
+            /** Hours Scored */
+            hours_scored: number;
+        };
+        /** ScoringPage */
+        ScoringPage: {
+            /** Hours */
+            hours: components["schemas"]["ScoringHour"][];
+        };
+        /** ScoringStatus */
+        ScoringStatus: {
+            /** Hours Last 24H */
+            hours_last_24h: number;
+            /** Last Scored At */
+            last_scored_at: string | null;
         };
         /**
          * Screening
@@ -2955,7 +3394,11 @@ export interface components {
             /** Role */
             role?: ("nurse" | "doctor" | "admin") | null;
         };
-        /** StopSharingRequest */
+        /**
+         * StopSharingRequest
+         * @description POST /v1/me/stop-sharing. The body may be left out; reason is kept as the
+         *     enrollment's end_reason.
+         */
         StopSharingRequest: {
             /**
              * Reason
@@ -2968,6 +3411,11 @@ export interface components {
             /** Dyskinesia */
             dyskinesia: number;
             /**
+             * Provisional
+             * @default false
+             */
+            provisional: boolean;
+            /**
              * Start
              * Format: date-time
              */
@@ -2978,6 +3426,46 @@ export interface components {
             tremor_high: number;
             /** Tremor Low */
             tremor_low: number;
+        };
+        /** SystemAlertOut */
+        SystemAlertOut: {
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /** Acknowledged By */
+            acknowledged_by: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Detail */
+            detail: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "warning" | "info";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "monitoring" | "ci" | "drift";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "closed";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string | null;
         };
         /** TrendDay */
         TrendDay: {
@@ -3269,6 +3757,25 @@ export interface components {
              */
             wrist: string;
         };
+        /**
+         * WindowScores
+         * @description The model's judgement of every worn 10-s window through the day, on the same scale as the hours'
+         *     tremor: the timeline zoomed in, down to a single window. Offsets are seconds from start (the
+         *     day's start), oldest first. Only hours the server scored with a window model have them.
+         */
+        WindowScores: {
+            /** Offsets */
+            offsets: number[];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Tremor */
+            tremor: number[];
+            /** Window Seconds */
+            window_seconds: number;
+        };
         /** WristHourList */
         WristHourList: {
             /** Hours */
@@ -3327,6 +3834,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    health_check_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     health_check_healthz_get: {
         parameters: {
             query?: never;
@@ -3350,7 +3877,7 @@ export interface operations {
     list_audit_v1_admin_audit_get: {
         parameters: {
             query?: {
-                action?: ("signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued") | null;
+                action?: ("signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued" | "system_alert.acknowledged") | null;
                 /** @description Part of an email */
                 actor?: string | null;
                 patient_id?: string | null;
@@ -3550,6 +4077,297 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    monitoring_alerts_v1_admin_monitoring_alerts_get: {
+        parameters: {
+            query?: {
+                state?: ("open" | "closed") | null;
+                source?: ("monitoring" | "ci" | "drift") | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemAlertOut"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such alert */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_drift_reports_v1_admin_monitoring_drift_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriftReportList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    monitoring_metrics_v1_admin_monitoring_metrics_get: {
+        parameters: {
+            query?: {
+                nights?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsPage"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_releases_v1_admin_monitoring_releases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    monitoring_scoring_v1_admin_monitoring_scoring_get: {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringPage"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_status_v1_admin_monitoring_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringStatus"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5982,6 +6800,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    set_live_mode_v1_staff_patients__patient_id__live_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveMode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlan"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a Parkinson's patient: no watch */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

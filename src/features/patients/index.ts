@@ -16,10 +16,12 @@ export { ThresholdFields } from './components/ThresholdFields';
 export { WatchAndAlertsSection } from './components/WatchAndAlertsSection';
 export {
   patientKeys,
+  useCarePlan,
   usePatient,
   usePatientList,
   useRegisterPatient,
   useReplacePrescription,
+  useSetLiveMode,
 } from './api/queries';
 export type { EnrollmentCode, NewPatient } from './model/enrollment';
 export type { Medicine, MedicineInput } from './model/medicine';

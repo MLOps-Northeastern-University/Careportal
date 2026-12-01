@@ -32,6 +32,18 @@ export interface SymptomInterval {
   tremorLow: number;
   tremorHigh: number;
   dyskinesia: number;
+  /** The hour so far: scored again as the hour goes on, until it ends. */
+  provisional: boolean;
+}
+
+/**
+ * The model's judgement of every worn 10-second window through the day, on the tremor
+ * scale: what the timeline shows when zoomed in. Offsets are seconds from the day's start.
+ */
+export interface WindowScores {
+  windowSeconds: number;
+  offsets: number[];
+  tremor: number[];
 }
 
 export interface DoseEvent {
@@ -58,6 +70,8 @@ export interface MonitoringDay {
   checkIns: CheckIn[];
   /** False while the day is still going. */
   complete: boolean;
+  /** Null when no hour of the day was scored window by window (e.g. only by the phone). */
+  windows: WindowScores | null;
 }
 
 export interface TrendDay {

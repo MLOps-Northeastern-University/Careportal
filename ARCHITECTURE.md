@@ -65,7 +65,7 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Due today | The patients booked for today, at the top of the list, with whether their visit is not started, in progress or seen. Booked from each visit's next-visit date. | `GET /v1/staff/visits/due` |
 | Patient header details | Age, sex, years since diagnosis, predominant side, watch and wrist, last sync, next visit | `GET /v1/staff/patients/{id}` (extended) |
 | Overview | What to read before seeing them, first on the patient's page: monitoring day, phone and reminders; the watch's 14-day OFF time, dyskinesia, dose adherence and wear time against the baseline; medicines now; and the last visit's scores and the plan made then | `GET /v1/staff/patients/{id}`, `.../monitoring/summary`, `.../visits` |
-| Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line | `GET /v1/staff/patients/{id}/monitoring/days/{day}` |
+| Symptom timeline | One day at a time (today, yesterday, earlier): tremor estimate with the model's uncertainty band, dyskinesia likelihood, the OFF threshold, doses taken, check-ins and a "now" line. Zooms (scroll or pinch, drag to pan) from 10-minute steps for the day down to the model's single 10-second windows, the band then each step's range. A Live toggle has the watch send a minute at a time, scored each minute, and refreshes every 15 s | `GET /v1/staff/patients/{id}/monitoring/days/{day}`, `PUT .../live` |
 | Dose response | How symptoms change in the hours after each dose of the main Parkinson's medicine | `GET /v1/staff/patients/{id}/monitoring/dose-response` |
 | OFF time trend | Daily OFF time over weeks, against the baseline | `GET /v1/staff/patients/{id}/monitoring/trend` |
 | Visits | Each consultation, in clinic or by video. Anyone on the care team starts one and it's saved as it's filled in; a nurse takes the intake, a doctor rates the motor exam, writes the plan and signs, which locks the visit and its note. It holds ON or OFF and the last dose time, MDS-UPDRS Part III total and rest tremor, OFF and dyskinesia hours, Hoehn and Yahr, falls and freezing, lying and standing blood pressure (flags orthostatic hypotension), the yearly AAN checks and the plan. The patient page shows the last visit, a motor score chart and every visit, with the doctor's tremor rating against the watch's estimate at that moment. | `GET/POST /v1/staff/patients/{id}/visits`, `PATCH/DELETE .../visits/{visit_id}`, `POST .../visits/{visit_id}/sign` |
@@ -84,14 +84,16 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Staff accounts | Invite staff, grant or remove `nurse` / `doctor` / `admin`, deactivate accounts | `GET/POST /v1/admin/staff`, `PATCH /v1/admin/staff/{uid}` |
 | Patient assignment | Which clinicians see which patients. Not built yet: every clinician sees every patient, as the Backend does today. | `PUT /v1/admin/patients/{id}/assignees` |
 | Audit log | Who viewed or changed which patient, and when. Searchable, read-only. | `GET /v1/admin/audit` |
-| Models | The live model version, rollouts in progress, error and drift status, and rollout or rollback controls | `GET /v1/admin/models`, `POST /v1/admin/models/{id}/rollout`, `.../rollback` |
+| Monitoring | The scoring model (the inference engine): its status, nightly agreement with check-ins by sex and age, prediction and input drift against the retrain rule, watch-data health, hours scored, every system alert (Cloud Monitoring, CI, drift) with acknowledgement, and every registry version with its test results and bias check. The phones' models and their rollouts are its last tab. | `GET /v1/admin/monitoring/status`, `.../metrics`, `.../scoring`, `.../alerts`, `POST .../alerts/{id}/acknowledge`, `GET .../releases`, `.../drift-reports`; `GET /v1/admin/models`, `POST .../rollout`, `.../rollback` |
 | Configuration | Clinic details, monitoring defaults and default alert thresholds. Dose-schedule templates later. | `GET/PUT /v1/admin/settings` |
 
 ### Out of scope
 
-- **Detailed model-monitoring dashboards** (drift charts, alert history, retraining runs). The admin area shows each model's status and controls rollouts, but the full dashboards belong in the monitoring stack.
+- **Training runs themselves** (MLflow keeps them; the Monitoring page links each release to its run) and **infrastructure dashboards** (latency and resources per service stay in Cloud Monitoring).
 - Diagnosing Parkinson's. MedNova follows patients who already have a diagnosis.
 - Anything patients use. That's AndroidApp.
+
+**Changed 2026-12-01: monitoring dashboards.** This listed drift charts and alert history as out of scope. They're now the admin area's Monitoring page: the numbers were already computed (the Backend's nightly `model_metrics`, the engine's status, the registry's files), and system alerts now reach the Backend as a Pub/Sub push, so admins see the model and its alerts in the product, without a GCP login. It holds no patient data: nightly numbers for groups of 5 or more.
 
 ## Screens
 

@@ -68,6 +68,36 @@ describe('Monitoring on the patient page', () => {
     ).toBeInTheDocument();
   });
 
+  it('turns Live mode on and off from the timeline, and says so', async () => {
+    const user = userEvent.setup();
+    await openPatient(MARIA);
+    await screen.findByRole('img', { name: /^Symptom timeline, Today:/ });
+    const live = await region('Symptom timeline').findByRole('button', { name: 'Live mode' });
+    expect(live).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(live);
+
+    expect(
+      await region('Symptom timeline').findByText(/Live: the watch sends a minute/),
+    ).toBeInTheDocument();
+    expect(region('Symptom timeline').getByRole('button', { name: 'Live mode' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(region('Symptom timeline').getByRole('button', { name: 'Live mode' }));
+    expect(
+      await region('Symptom timeline').findByRole('button', { name: 'Live mode', pressed: false }),
+    ).toBeInTheDocument();
+  });
+
+  it('says the timeline can be zoomed in to single windows', async () => {
+    await openPatient(MARIA);
+    await screen.findByRole('img', { name: /^Symptom timeline, Today:/ });
+    expect(
+      region('Symptom timeline').getByText(/zoom in, down to single 10-second windows/),
+    ).toBeInTheDocument();
+  });
+
   it("has the day's numbers as a table, hour by hour", async () => {
     const user = userEvent.setup();
     await openPatient(MARIA);
