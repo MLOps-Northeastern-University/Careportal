@@ -85,7 +85,8 @@ export type AuditAction =
   | 'assistant.asked'
   | 'alert.reviewed'
   | 'request.answered'
-  | 'enrollment.code_reissued';
+  | 'enrollment.code_reissued'
+  | 'system_alert.acknowledged';
 
 /** Every action, as admins read it. Unknown ones (added by the Backend later) show their id. */
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
@@ -112,6 +113,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'alert.reviewed': 'Reviewed an alert',
   'request.answered': "Answered a patient's request",
   'enrollment.code_reissued': 'Gave a patient a new code',
+  'system_alert.acknowledged': 'Acknowledged a system alert',
 };
 
 export function describeAction(action: string): string {

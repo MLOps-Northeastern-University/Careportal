@@ -18,7 +18,7 @@ The clinician and admin web portal for MedNova, our Parkinson's monitoring syste
 - Runs each visit: anyone on the care team starts it and takes the intake, a doctor rates the motor exam, writes the plan and signs. Compares the doctor's tremor rating with the watch's
 - Keeps the care team's notes: each visit's own note, plus phone and general notes (drafts only the author sees, signed notes with addenda)
 - Answers questions about the open patient from their data, with sources, in an assistant pane
-- Lets admins manage staff accounts and roles, read the audit log and roll models out or back
+- Lets admins manage staff accounts and roles, read the audit log, and follow the scoring model on a Monitoring page: its status, agreement with check-ins by group, drift against the retrain rule, watch-data health, every system alert, and every release with its test results
 
 ## Screenshots
 
@@ -217,6 +217,7 @@ Newest first. One row per milestone, not per small change.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
+| 2026-12-01 | Sam Selvaraj | The admin area's Monitoring page, in place of Models: a status strip (engine, scoring, drift, alerts) and tabs for the model (accuracy, OFF recall and precision, Brier score by night, all patients or by sex or age, and the confusion matrix), drift and retraining (psi_p_off against the 3-night rule, wrist-feature shifts, drift reports), data (wear, chunk delay, hours scored), every system alert with acknowledgement, releases (what the engine serves, test results and bias checks by version) and the phone models. Open alerts are counted in the sidebar | — |
 | 2026-11-29 | Sam Selvaraj | The symptom timeline zooms (scroll or pinch, drag to pan, "Whole day" to go back): the model's 10-s windows in 10-minute, 5-minute, 1-minute steps, down to each window, the line their average and the band their range. A Live toggle beside the days turns on a chunk and a score a minute, and refreshes every 15 s | — |
 | 2026-11-20 | Sam Selvaraj | Appointments tab: the requests patients send from CareLoop, booked from a dialog with the day's free times (no double booking, past times left out), and the next two weeks to move or cancel; each change reaches the phone with a push | (this PR) |
 | 2026-11-19 | Sam Selvaraj | The side Parkinson's affects more and DBS, chosen when registering (each can stay "not known yet"); with Tejaswini's Parkinson's section on the care plan page for setting them later. Correcting details uses the Backend's own `PATCH /v1/staff/patients/{id}`; the contract is taken from the Backend's `sam` branch, with `dev` merged in | (this PR) |

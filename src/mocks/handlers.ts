@@ -3,6 +3,7 @@ import { appointmentHandlers, resetAppointmentData } from '@/features/appointmen
 import { assistantHandlers } from '@/features/assistant/mocks/handlers';
 import { messageHandlers, resetMessageData } from '@/features/messages/mocks/handlers';
 import { monitoringHandlers } from '@/features/monitoring/mocks/handlers';
+import { opsHandlers, resetOpsData } from '@/features/ops/mocks/handlers';
 import { resetVisitData, visitHandlers } from '@/features/visits/mocks/handlers';
 import { patientHandlers, resetPatientData } from '@/features/patients/mocks/handlers';
 import { fakeAccountsDb } from './fakeAccounts';
@@ -22,6 +23,7 @@ export const handlers = [
   ...messageHandlers,
   ...appointmentHandlers,
   ...adminHandlers,
+  ...opsHandlers,
   ...visitHandlers,
   ...assistantHandlers,
   ...notFakedHandlers,
@@ -33,6 +35,7 @@ export function resetFakeData() {
   resetMessageData();
   resetAppointmentData();
   resetAdminData();
+  resetOpsData();
   resetVisitData();
   fakeAccountsDb.reset();
   fakeClinic.reset();
