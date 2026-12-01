@@ -98,11 +98,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
-            path: 'models',
+            path: 'monitoring',
             lazy: async () => ({
-              Component: (await import('@/pages/admin/AdminModelsPage')).AdminModelsPage,
+              Component: (await import('@/pages/admin/AdminMonitoringPage')).AdminMonitoringPage,
             }),
           },
+          // The phone models moved into Monitoring, as its last tab.
+          { path: 'models', element: <Navigate to="/admin/monitoring?tab=phone" replace /> },
           {
             path: 'settings',
             lazy: async () => ({

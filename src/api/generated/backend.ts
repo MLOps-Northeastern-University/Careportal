@@ -126,6 +126,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/monitoring/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Alerts
+         * @description System alerts, open ones first, then newest first.
+         */
+        get: operations["monitoring_alerts_v1_admin_monitoring_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/alerts/{alert_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge Alert
+         * @description Mark an alert as seen. It stays open until its source closes it (an incident that ends).
+         */
+        post: operations["acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/drift-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Drift Reports
+         * @description The drift reports the nightly check wrote (settings.drift_reports), newest first.
+         */
+        get: operations["monitoring_drift_reports_v1_admin_monitoring_drift_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Metrics
+         * @description The released model's nightly numbers and the data's, for the last nights (oldest first).
+         */
+        get: operations["monitoring_metrics_v1_admin_monitoring_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Releases
+         * @description Every version in the registry, newest first, with its test results and bias checks.
+         */
+        get: operations["monitoring_releases_v1_admin_monitoring_releases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/scoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Scoring
+         * @description How many hours the engine scored (final scores), per hour, for the last hours.
+         */
+        get: operations["monitoring_scoring_v1_admin_monitoring_scoring_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/monitoring/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Status
+         * @description The strip at the top of the page.
+         */
+        get: operations["monitoring_status_v1_admin_monitoring_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/settings": {
         parameters: {
             query?: never;
@@ -1393,6 +1533,20 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** AlertCounts */
+        AlertCounts: {
+            /** Acknowledged */
+            acknowledged: number;
+            /** Open */
+            open: number;
+        };
+        /** AlertList */
+        AlertList: {
+            /** Alerts */
+            alerts: components["schemas"]["SystemAlertOut"][];
+            /** Open */
+            open: number;
+        };
         /**
          * AlertThresholds
          * @description When a patient is flagged. Hours a day, or 0 to 1 shares (Careportal's AlertThresholds).
@@ -1483,7 +1637,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued";
+            action: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued" | "system_alert.acknowledged";
             /** Actor Email */
             actor_email: string;
             /** Actor Name */
@@ -1531,6 +1685,23 @@ export interface components {
             timezone: string;
             /** With Whom */
             with_whom: string | null;
+        };
+        /** BiasCheck */
+        BiasCheck: {
+            /** Column */
+            column: string;
+            /** Gap */
+            gap: number | null;
+            /** Label */
+            label: string;
+            /** Max Gap */
+            max_gap: number;
+            /** Metric */
+            metric: string;
+            /** Status */
+            status: string;
+            /** Worst Group */
+            worst_group: string | null;
         };
         /** BloodPressure */
         BloodPressure: {
@@ -1838,6 +2009,35 @@ export interface components {
             /** Saved */
             saved: number;
         };
+        /** DriftReport */
+        DriftReport: {
+            /** Location */
+            location: string;
+            /** Name */
+            name: string;
+            /** Written At */
+            written_at: string | null;
+        };
+        /** DriftReportList */
+        DriftReportList: {
+            /** Reports */
+            reports: components["schemas"]["DriftReport"][];
+        };
+        /** DriftStatus */
+        DriftStatus: {
+            /** Checked */
+            checked: boolean;
+            /** Latest Night */
+            latest_night: string | null;
+            /** Latest Psi */
+            latest_psi: number | null;
+            /** Limit */
+            limit: number;
+            /** Nights Needed */
+            nights_needed: number;
+            /** Nights Over */
+            nights_over: number;
+        };
         /** DueVisit */
         DueVisit: {
             /** Full Name */
@@ -1867,6 +2067,35 @@ export interface components {
         EndMonitoring: {
             /** Reason */
             reason: string;
+        };
+        /** EngineStatus */
+        EngineStatus: {
+            /** Candidate */
+            candidate?: string | null;
+            /**
+             * Labels
+             * @default []
+             */
+            labels: string[];
+            /** Last Check */
+            last_check?: string | null;
+            /** Last Error */
+            last_error?: string | null;
+            /** Loaded At */
+            loaded_at?: string | null;
+            /** Model Id */
+            model_id?: string | null;
+            /** Previous Version */
+            previous_version?: number | null;
+            /** Reachable */
+            reachable: boolean;
+            /**
+             * Ready
+             * @default false
+             */
+            ready: boolean;
+            /** Version */
+            version?: number | null;
         };
         /**
          * EnrollRequest
@@ -2099,6 +2328,37 @@ export interface components {
              */
             unread_count: 0;
         };
+        /** MetricRow */
+        MetricRow: {
+            /** Count */
+            count: number;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+            /** Model Id */
+            model_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Night
+             * Format: date
+             */
+            night: string;
+            /** Slice */
+            slice: string;
+            /** Value */
+            value: number | null;
+        };
+        /** MetricsPage */
+        MetricsPage: {
+            /** Model Id */
+            model_id: string | null;
+            /** Nights */
+            nights: number;
+            /** Rows */
+            rows: components["schemas"]["MetricRow"][];
+        };
         /** ModelList */
         ModelList: {
             /** Models */
@@ -2197,6 +2457,15 @@ export interface components {
             /** Timezone */
             timezone: string;
             windows?: components["schemas"]["WindowScores"] | null;
+        };
+        /** MonitoringStatus */
+        MonitoringStatus: {
+            alerts: components["schemas"]["AlertCounts"];
+            drift: components["schemas"]["DriftStatus"];
+            engine: components["schemas"]["EngineStatus"];
+            /** Model Id */
+            model_id: string | null;
+            scoring: components["schemas"]["ScoringStatus"];
         };
         /** MonitoringSummary */
         MonitoringSummary: {
@@ -2697,6 +2966,46 @@ export interface components {
             /** Index */
             index: number;
         };
+        /** ReleaseList */
+        ReleaseList: {
+            /** Active Version */
+            active_version: number | null;
+            /** Family */
+            family: string;
+            /** Mlflow Url */
+            mlflow_url: string | null;
+            /** Releases */
+            releases: components["schemas"]["ReleaseOut"][];
+        };
+        /** ReleaseOut */
+        ReleaseOut: {
+            /** Active */
+            active: boolean;
+            /** Bias Failed */
+            bias_failed: components["schemas"]["BiasCheck"][];
+            /** Bias Passed */
+            bias_passed: boolean | null;
+            /** Candidate */
+            candidate: string | null;
+            /** Drift Reference */
+            drift_reference: boolean;
+            /** Headline */
+            headline: {
+                [key: string]: number;
+            };
+            /** Mlflow Run Id */
+            mlflow_run_id: string | null;
+            /** Model Id */
+            model_id: string;
+            /** Runs On */
+            runs_on: string | null;
+            /** Split Hash */
+            split_hash: string | null;
+            /** Test Hours */
+            test_hours: number | null;
+            /** Version */
+            version: number;
+        };
         /**
          * RequestAnswer
          * @description scheduled books the appointment given; called_back and closed just answer. The note goes to the patient.
@@ -2870,6 +3179,28 @@ export interface components {
             y: number;
             /** Z */
             z: number;
+        };
+        /** ScoringHour */
+        ScoringHour: {
+            /**
+             * Hour
+             * Format: date-time
+             */
+            hour: string;
+            /** Hours Scored */
+            hours_scored: number;
+        };
+        /** ScoringPage */
+        ScoringPage: {
+            /** Hours */
+            hours: components["schemas"]["ScoringHour"][];
+        };
+        /** ScoringStatus */
+        ScoringStatus: {
+            /** Hours Last 24H */
+            hours_last_24h: number;
+            /** Last Scored At */
+            last_scored_at: string | null;
         };
         /**
          * Screening
@@ -3095,6 +3426,46 @@ export interface components {
             tremor_high: number;
             /** Tremor Low */
             tremor_low: number;
+        };
+        /** SystemAlertOut */
+        SystemAlertOut: {
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /** Acknowledged By */
+            acknowledged_by: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Detail */
+            detail: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "warning" | "info";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "monitoring" | "ci" | "drift";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "closed";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string | null;
         };
         /** TrendDay */
         TrendDay: {
@@ -3506,7 +3877,7 @@ export interface operations {
     list_audit_v1_admin_audit_get: {
         parameters: {
             query?: {
-                action?: ("signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued") | null;
+                action?: ("signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued" | "system_alert.acknowledged") | null;
                 /** @description Part of an email */
                 actor?: string | null;
                 patient_id?: string | null;
@@ -3706,6 +4077,297 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    monitoring_alerts_v1_admin_monitoring_alerts_get: {
+        parameters: {
+            query?: {
+                state?: ("open" | "closed") | null;
+                source?: ("monitoring" | "ci" | "drift") | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemAlertOut"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such alert */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_drift_reports_v1_admin_monitoring_drift_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriftReportList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    monitoring_metrics_v1_admin_monitoring_metrics_get: {
+        parameters: {
+            query?: {
+                nights?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsPage"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_releases_v1_admin_monitoring_releases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseList"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    monitoring_scoring_v1_admin_monitoring_scoring_get: {
+        parameters: {
+            query?: {
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoringPage"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_status_v1_admin_monitoring_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringStatus"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

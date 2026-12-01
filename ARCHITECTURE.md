@@ -84,14 +84,16 @@ Works against today's Backend once it accepts a Parkinson's condition.
 | Staff accounts | Invite staff, grant or remove `nurse` / `doctor` / `admin`, deactivate accounts | `GET/POST /v1/admin/staff`, `PATCH /v1/admin/staff/{uid}` |
 | Patient assignment | Which clinicians see which patients. Not built yet: every clinician sees every patient, as the Backend does today. | `PUT /v1/admin/patients/{id}/assignees` |
 | Audit log | Who viewed or changed which patient, and when. Searchable, read-only. | `GET /v1/admin/audit` |
-| Models | The live model version, rollouts in progress, error and drift status, and rollout or rollback controls | `GET /v1/admin/models`, `POST /v1/admin/models/{id}/rollout`, `.../rollback` |
+| Monitoring | The scoring model (the inference engine): its status, nightly agreement with check-ins by sex and age, prediction and input drift against the retrain rule, watch-data health, hours scored, every system alert (Cloud Monitoring, CI, drift) with acknowledgement, and every registry version with its test results and bias check. The phones' models and their rollouts are its last tab. | `GET /v1/admin/monitoring/status`, `.../metrics`, `.../scoring`, `.../alerts`, `POST .../alerts/{id}/acknowledge`, `GET .../releases`, `.../drift-reports`; `GET /v1/admin/models`, `POST .../rollout`, `.../rollback` |
 | Configuration | Clinic details, monitoring defaults and default alert thresholds. Dose-schedule templates later. | `GET/PUT /v1/admin/settings` |
 
 ### Out of scope
 
-- **Detailed model-monitoring dashboards** (drift charts, alert history, retraining runs). The admin area shows each model's status and controls rollouts, but the full dashboards belong in the monitoring stack.
+- **Training runs themselves** (MLflow keeps them; the Monitoring page links each release to its run) and **infrastructure dashboards** (latency and resources per service stay in Cloud Monitoring).
 - Diagnosing Parkinson's. MedNova follows patients who already have a diagnosis.
 - Anything patients use. That's AndroidApp.
+
+**Changed 2026-12-01: monitoring dashboards.** This listed drift charts and alert history as out of scope. They're now the admin area's Monitoring page: the numbers were already computed (the Backend's nightly `model_metrics`, the engine's status, the registry's files), and system alerts now reach the Backend as a Pub/Sub push, so admins see the model and its alerts in the product, without a GCP login. It holds no patient data: nightly numbers for groups of 5 or more.
 
 ## Screens
 

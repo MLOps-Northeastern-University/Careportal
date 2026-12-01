@@ -13,7 +13,13 @@ const PAGES: { role: Role; path: string }[] = [
   { role: 'nurse', path: '/account' },
   { role: 'admin', path: '/admin/staff' },
   { role: 'admin', path: '/admin/audit' },
-  { role: 'admin', path: '/admin/models' },
+  { role: 'admin', path: '/admin/monitoring' },
+  { role: 'admin', path: '/admin/monitoring?tab=model' },
+  { role: 'admin', path: '/admin/monitoring?tab=drift' },
+  { role: 'admin', path: '/admin/monitoring?tab=data' },
+  { role: 'admin', path: '/admin/monitoring?tab=alerts' },
+  { role: 'admin', path: '/admin/monitoring?tab=releases' },
+  { role: 'admin', path: '/admin/monitoring?tab=phone' },
   { role: 'admin', path: '/admin/settings' },
 ];
 

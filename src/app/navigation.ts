@@ -1,5 +1,5 @@
 import {
-  BrainCircuitIcon,
+  ActivityIcon,
   CalendarDaysIcon,
   InboxIcon,
   ScrollTextIcon,
@@ -11,6 +11,7 @@ import {
 import type { ComponentType } from 'react';
 import { WaitingBadge } from '@/features/appointments';
 import type { PortalArea } from '@/features/auth';
+import { OpenAlertsBadge } from '@/features/ops';
 import { UnreadBadge } from '@/features/messages';
 
 export interface NavItem {
@@ -45,7 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/admin/staff', label: 'Staff', icon: UserCogIcon },
       { to: '/admin/audit', label: 'Audit log', icon: ScrollTextIcon },
-      { to: '/admin/models', label: 'Models', icon: BrainCircuitIcon },
+      { to: '/admin/monitoring', label: 'Monitoring', icon: ActivityIcon, badge: OpenAlertsBadge },
       { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
     ],
   },

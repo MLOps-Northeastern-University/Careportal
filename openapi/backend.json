@@ -46,6 +46,45 @@
         "title": "AddendumInput",
         "type": "object"
       },
+      "AlertCounts": {
+        "properties": {
+          "acknowledged": {
+            "title": "Acknowledged",
+            "type": "integer"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open",
+          "acknowledged"
+        ],
+        "title": "AlertCounts",
+        "type": "object"
+      },
+      "AlertList": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/SystemAlertOut"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alerts",
+          "open"
+        ],
+        "title": "AlertList",
+        "type": "object"
+      },
       "AlertThresholds": {
         "description": "When a patient is flagged. Hours a day, or 0 to 1 shares (Careportal's AlertThresholds).",
         "properties": {
@@ -336,7 +375,8 @@
               "assistant.asked",
               "request.answered",
               "alert.reviewed",
-              "enrollment.code_reissued"
+              "enrollment.code_reissued",
+              "system_alert.acknowledged"
             ],
             "title": "Action",
             "type": "string"
@@ -473,6 +513,63 @@
           "slots"
         ],
         "title": "Availability",
+        "type": "object"
+      },
+      "BiasCheck": {
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_gap": {
+            "title": "Max Gap",
+            "type": "number"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "worst_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst Group"
+          }
+        },
+        "required": [
+          "label",
+          "metric",
+          "column",
+          "gap",
+          "max_gap",
+          "worst_group",
+          "status"
+        ],
+        "title": "BiasCheck",
         "type": "object"
       },
       "BloodPressure": {
@@ -1246,6 +1343,106 @@
         "title": "DosesSaved",
         "type": "object"
       },
+      "DriftReport": {
+        "properties": {
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "written_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Written At"
+          }
+        },
+        "required": [
+          "name",
+          "location",
+          "written_at"
+        ],
+        "title": "DriftReport",
+        "type": "object"
+      },
+      "DriftReportList": {
+        "properties": {
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/DriftReport"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports"
+        ],
+        "title": "DriftReportList",
+        "type": "object"
+      },
+      "DriftStatus": {
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "latest_night": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Night"
+          },
+          "latest_psi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Psi"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "number"
+          },
+          "nights_needed": {
+            "title": "Nights Needed",
+            "type": "integer"
+          },
+          "nights_over": {
+            "title": "Nights Over",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "checked",
+          "latest_night",
+          "latest_psi",
+          "nights_over",
+          "nights_needed",
+          "limit"
+        ],
+        "title": "DriftStatus",
+        "type": "object"
+      },
       "DueVisit": {
         "properties": {
           "full_name": {
@@ -1310,6 +1507,109 @@
           "reason"
         ],
         "title": "EndMonitoring",
+        "type": "object"
+      },
+      "EngineStatus": {
+        "properties": {
+          "candidate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate"
+          },
+          "labels": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "last_check": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "loaded_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loaded At"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "previous_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Version"
+          },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          },
+          "ready": {
+            "default": false,
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "reachable"
+        ],
+        "title": "EngineStatus",
         "type": "object"
       },
       "EnrollRequest": {
@@ -1823,6 +2123,104 @@
         "title": "MessagesRead",
         "type": "object"
       },
+      "MetricRow": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "night": {
+            "format": "date",
+            "title": "Night",
+            "type": "string"
+          },
+          "slice": {
+            "title": "Slice",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "night",
+          "model_id",
+          "name",
+          "slice",
+          "value",
+          "count"
+        ],
+        "title": "MetricRow",
+        "type": "object"
+      },
+      "MetricsPage": {
+        "properties": {
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "nights": {
+            "title": "Nights",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MetricRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_id",
+          "nights",
+          "rows"
+        ],
+        "title": "MetricsPage",
+        "type": "object"
+      },
       "ModelList": {
         "properties": {
           "models": {
@@ -2105,6 +2503,42 @@
           "complete"
         ],
         "title": "MonitoringDay",
+        "type": "object"
+      },
+      "MonitoringStatus": {
+        "properties": {
+          "alerts": {
+            "$ref": "#/components/schemas/AlertCounts"
+          },
+          "drift": {
+            "$ref": "#/components/schemas/DriftStatus"
+          },
+          "engine": {
+            "$ref": "#/components/schemas/EngineStatus"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "scoring": {
+            "$ref": "#/components/schemas/ScoringStatus"
+          }
+        },
+        "required": [
+          "model_id",
+          "engine",
+          "scoring",
+          "drift",
+          "alerts"
+        ],
+        "title": "MonitoringStatus",
         "type": "object"
       },
       "MonitoringSummary": {
@@ -3411,6 +3845,167 @@
         "title": "Rejected",
         "type": "object"
       },
+      "ReleaseList": {
+        "properties": {
+          "active_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Version"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "mlflow_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mlflow Url"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseOut"
+            },
+            "title": "Releases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "family",
+          "active_version",
+          "mlflow_url",
+          "releases"
+        ],
+        "title": "ReleaseList",
+        "type": "object"
+      },
+      "ReleaseOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "bias_failed": {
+            "items": {
+              "$ref": "#/components/schemas/BiasCheck"
+            },
+            "title": "Bias Failed",
+            "type": "array"
+          },
+          "bias_passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bias Passed"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate"
+          },
+          "drift_reference": {
+            "title": "Drift Reference",
+            "type": "boolean"
+          },
+          "headline": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Headline",
+            "type": "object"
+          },
+          "mlflow_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mlflow Run Id"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "runs_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs On"
+          },
+          "split_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split Hash"
+          },
+          "test_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Hours"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "model_id",
+          "candidate",
+          "active",
+          "mlflow_run_id",
+          "split_hash",
+          "runs_on",
+          "drift_reference",
+          "test_hours",
+          "headline",
+          "bias_passed",
+          "bias_failed"
+        ],
+        "title": "ReleaseOut",
+        "type": "object"
+      },
       "RequestAnswer": {
         "additionalProperties": false,
         "description": "scheduled books the appointment given; called_back and closed just answer. The note goes to the patient.",
@@ -3800,6 +4395,67 @@
           "z"
         ],
         "title": "Sample",
+        "type": "object"
+      },
+      "ScoringHour": {
+        "properties": {
+          "hour": {
+            "format": "date-time",
+            "title": "Hour",
+            "type": "string"
+          },
+          "hours_scored": {
+            "title": "Hours Scored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hour",
+          "hours_scored"
+        ],
+        "title": "ScoringHour",
+        "type": "object"
+      },
+      "ScoringPage": {
+        "properties": {
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/ScoringHour"
+            },
+            "title": "Hours",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hours"
+        ],
+        "title": "ScoringPage",
+        "type": "object"
+      },
+      "ScoringStatus": {
+        "properties": {
+          "hours_last_24h": {
+            "title": "Hours Last 24H",
+            "type": "integer"
+          },
+          "last_scored_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Scored At"
+          }
+        },
+        "required": [
+          "last_scored_at",
+          "hours_last_24h"
+        ],
+        "title": "ScoringStatus",
         "type": "object"
       },
       "Screening": {
@@ -4341,6 +4997,122 @@
           "dyskinesia"
         ],
         "title": "SymptomInterval",
+        "type": "object"
+      },
+      "SystemAlertOut": {
+        "properties": {
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "acknowledged_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged By"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "warning",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "monitoring",
+              "ci",
+              "drift"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "title",
+          "detail",
+          "severity",
+          "state",
+          "opened_at",
+          "closed_at",
+          "url",
+          "acknowledged_by",
+          "acknowledged_at"
+        ],
+        "title": "SystemAlertOut",
         "type": "object"
       },
       "TrendDay": {
@@ -5593,7 +6365,8 @@
                     "assistant.asked",
                     "request.answered",
                     "alert.reviewed",
-                    "enrollment.code_reissued"
+                    "enrollment.code_reissued",
+                    "system_alert.acknowledged"
                   ],
                   "type": "string"
                 },
@@ -5861,6 +6634,375 @@
           }
         ],
         "summary": "Rollout",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/v1/admin/monitoring/alerts": {
+      "get": {
+        "description": "System alerts, open ones first, then newest first.",
+        "operationId": "monitoring_alerts_v1_admin_monitoring_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "monitoring",
+                    "ci",
+                    "drift"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not an admin"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Alerts",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/v1/admin/monitoring/alerts/{alert_id}/acknowledge": {
+      "post": {
+        "description": "Mark an alert as seen. It stays open until its source closes it (an incident that ends).",
+        "operationId": "acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemAlertOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not an admin"
+          },
+          "404": {
+            "description": "No such alert"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Acknowledge Alert",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/v1/admin/monitoring/drift-reports": {
+      "get": {
+        "description": "The drift reports the nightly check wrote (settings.drift_reports), newest first.",
+        "operationId": "monitoring_drift_reports_v1_admin_monitoring_drift_reports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriftReportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not an admin"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Drift Reports",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/v1/admin/monitoring/metrics": {
+      "get": {
+        "description": "The released model's nightly numbers and the data's, for the last nights (oldest first).",
+        "operationId": "monitoring_metrics_v1_admin_monitoring_metrics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "nights",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 180,
+              "minimum": 1,
+              "title": "Nights",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not an admin"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Metrics",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/v1/admin/monitoring/releases": {
+      "get": {
+        "description": "Every version in the registry, newest first, with its test results and bias checks.",
+        "operationId": "monitoring_releases_v1_admin_monitoring_releases_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not an admin"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Releases",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/v1/admin/monitoring/scoring": {
+      "get": {
+        "description": "How many hours the engine scored (final scores), per hour, for the last hours.",
+        "operationId": "monitoring_scoring_v1_admin_monitoring_scoring_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "default": 48,
+              "maximum": 168,
+              "minimum": 1,
+              "title": "Hours",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoringPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not an admin"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Scoring",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/v1/admin/monitoring/status": {
+      "get": {
+        "description": "The strip at the top of the page.",
+        "operationId": "monitoring_status_v1_admin_monitoring_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not an admin"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Status",
         "tags": [
           "Admin"
         ]
