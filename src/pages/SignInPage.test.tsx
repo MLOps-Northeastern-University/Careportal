@@ -20,6 +20,23 @@ async function signIn(email: string, password = 'mednova-demo') {
   return user;
 }
 
+describe('The sign-in page', () => {
+  it('says the monitoring is online when the Backend answers, and who may sign in', async () => {
+    renderRoute('/sign-in', { signedInAs: null });
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Monitoring online');
+    expect(screen.getByText(/Hospital accounts only/)).toBeInTheDocument();
+    expect(screen.getByText('10 s')).toBeInTheDocument();
+  });
+
+  it("says it's offline when the Backend doesn't answer", async () => {
+    server.use(http.get(apiUrl('/health'), () => apiError(503, 'Unavailable')));
+    renderRoute('/sign-in', { signedInAs: null });
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Monitoring offline');
+  });
+});
+
 describe('Signing in', () => {
   it('sends a signed-out visitor to sign in, then back where they were going', async () => {
     const { router } = renderRoute(`/patients/${MARIA}`, { signedInAs: null });
