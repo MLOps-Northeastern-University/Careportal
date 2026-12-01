@@ -112,8 +112,12 @@
  * the main action and selection. Red and amber are kept for status: needs review and
  * data issue. Stable gets no colour. Every text colour is 4.5:1 or more on its surface.
  * Each token is light-dark(light value, dark value).
+ * Declared again on every element marked with a theme (the sign-in card is data-theme="light"):
+ * the build turns light-dark() into variables resolved where each token is declared, so a token
+ * declared only on :root would keep the page's theme inside a part marked otherwise.
  */
-:root {
+:root,
+[data-theme] {
   color-scheme: light dark;
   --background: light-dark(#f5f7f6, #0c1210);
   --foreground: light-dark(#121a16, #e9efec);
