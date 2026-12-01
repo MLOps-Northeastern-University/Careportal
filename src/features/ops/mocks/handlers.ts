@@ -112,6 +112,11 @@ const acknowledge = http.post(
     if (!alert.acknowledged_at) {
       alert.acknowledged_by = admin.displayName;
       alert.acknowledged_at = new Date().toISOString();
+      // As the Backend: nothing else would close a CI alert, so seeing it does.
+      if (alert.source === 'ci' && alert.state === 'open') {
+        alert.state = 'closed';
+        alert.closed_at = alert.acknowledged_at;
+      }
       fakeAudit.record(admin, 'system_alert.acknowledged', { detail: alert.title });
     }
     return HttpResponse.json(alert satisfies BackendSchemas['SystemAlertOut']);
