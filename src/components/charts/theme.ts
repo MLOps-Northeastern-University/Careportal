@@ -24,6 +24,12 @@ export interface ChartTheme {
   missed: string;
   /** A comparison series, e.g. the first week, kept quieter than the main one. */
   comparison: string;
+  /** MedNova green: the main series on the admin charts. */
+  brand: string;
+  /** A warning line or bar (amber); with a label, never colour alone. */
+  warning: string;
+  /** Up to 7 series that need telling apart, in order (groups of patients, wrist features). */
+  palette: readonly string[];
   fontFamily: string;
 }
 
@@ -41,6 +47,9 @@ export const CHART_THEMES: Record<'light' | 'dark', ChartTheme> = {
     dose: '#eda100',
     missed: '#b42318',
     comparison: '#9a9893',
+    brand: '#0e7a4f',
+    warning: '#b54708',
+    palette: ['#0e7a4f', '#6250d6', '#d9548a', '#b8860b', '#2a7ab0', '#7a8a82', '#a0522d'],
     fontFamily: FONT,
   },
   dark: {
@@ -54,6 +63,9 @@ export const CHART_THEMES: Record<'light' | 'dark', ChartTheme> = {
     dose: '#c98500',
     missed: '#f97066',
     comparison: '#7a7973',
+    brand: '#5ed4a0',
+    warning: '#f5b65a',
+    palette: ['#5ed4a0', '#9085e9', '#f07aa8', '#f2b632', '#6cb7e8', '#a7b3ad', '#e09a5a'],
     fontFamily: FONT,
   },
 };

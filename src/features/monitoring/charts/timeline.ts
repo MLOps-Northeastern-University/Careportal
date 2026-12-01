@@ -10,6 +10,151 @@ import type { DoseEvent, MonitoringDay, SymptomInterval } from '../model/monitor
 export const TIMELINE_START = 6 * 60;
 export const TIMELINE_END = 23 * 60;
 
+/** The part of the day in view, in minutes since midnight: the whole day, or zoomed in. */
+export interface TimelineView {
+  start: number;
+  end: number;
+}
+
+export const WHOLE_DAY: TimelineView = { start: TIMELINE_START, end: TIMELINE_END };
+
+/** The narrowest view: a couple of minutes, about a dozen 10-second windows. */
+export const MIN_VIEW_MINUTES = 2;
+
+/**
+ * How finely the windows are grouped, in minutes, for how much of the day is in view: the
+ * whole day in 10-minute steps, down to each 10-second window on its own.
+ */
+export function stepFor(view: TimelineView): number {
+  const span = view.end - view.start;
+  if (span > 6 * 60) return 10;
+  if (span > 2 * 60) return 5;
+  if (span > 30) return 1;
+  return 1 / 6;
+}
+
+/** "10 minutes", "5 minutes", "minute", "10-second window" */
+export function stepName(step: number): string {
+  if (step < 1) return '10-second window';
+  return step === 1 ? 'minute' : `${step} minutes`;
+}
+
+/** One point of the zoomed-in line: the windows in one step, or an hour scored only as a whole. */
+export interface ZoomPoint {
+  /** The step's middle, in minutes since midnight. */
+  minute: number;
+  /** The step's length, in minutes. */
+  width: number;
+  /** The windows' average, and the lowest and highest of them. */
+  mean: number;
+  low: number;
+  high: number;
+  /** How many windows; 0 for an hour scored only as a whole (by the phone). */
+  windows: number;
+}
+
+/**
+ * The day's 10-second windows grouped into the view's steps: each step's average, lowest and
+ * highest window. Hours without windows (scored only as a whole) keep their own point. Only the
+ * view and a view's width either side are grouped, so panning shows something at once. Null when
+ * the day has no windows at all.
+ */
+export function zoomPoints(day: MonitoringDay, view: TimelineView): ZoomPoint[] | null {
+  const scores = day.windows;
+  if (!scores || scores.offsets.length === 0) return null;
+  const step = stepFor(view);
+  const margin = view.end - view.start;
+  const groups = new Map<number, { sum: number; low: number; high: number; count: number }>();
+  const hoursWithWindows = new Set<number>();
+  scores.offsets.forEach((offset, i) => {
+    const minute = offset / 60;
+    hoursWithWindows.add(Math.floor(minute / 60));
+    if (minute < view.start - margin || minute >= view.end + margin) return;
+    const value = scores.tremor[i] ?? 0;
+    const key = Math.floor(minute / step + 1e-9);
+    const group = groups.get(key);
+    if (group) {
+      group.sum += value;
+      group.low = Math.min(group.low, value);
+      group.high = Math.max(group.high, value);
+      group.count += 1;
+    } else {
+      groups.set(key, { sum: value, low: value, high: value, count: 1 });
+    }
+  });
+  const points: ZoomPoint[] = [...groups].map(([key, group]) => ({
+    minute: (key + 0.5) * step,
+    width: step,
+    mean: group.sum / group.count,
+    low: group.low,
+    high: group.high,
+    windows: group.count,
+  }));
+  for (const interval of day.symptoms) {
+    const start = minutesIntoDay(interval.start, day.timezone);
+    if (hoursWithWindows.has(Math.floor(start / 60))) continue;
+    points.push({
+      minute: start + day.intervalMinutes / 2,
+      width: day.intervalMinutes,
+      mean: interval.tremor,
+      low: interval.tremorLow,
+      high: interval.tremorHigh,
+      windows: 0,
+    });
+  }
+  return points.sort((a, b) => a.minute - b.minute);
+}
+
+/** Line data from zoom points, with a break wherever the watch was off. */
+function zoomLine(points: ZoomPoint[], value: (point: ZoomPoint) => number): (number | null)[][] {
+  const data: (number | null)[][] = [];
+  let previous: ZoomPoint | null = null;
+  for (const point of points) {
+    if (previous && point.minute - previous.minute > (point.width + previous.width) * 0.75) {
+      data.push([previous.minute + previous.width / 2, null]);
+    }
+    data.push([point.minute, value(point)]);
+    previous = point;
+  }
+  return data;
+}
+
+function nearestPoint(points: ZoomPoint[], minute: number): ZoomPoint | undefined {
+  return points.find((point) => Math.abs(point.minute - minute) <= point.width / 2);
+}
+
+/** "2:14 pm", with the seconds once a view is down to 10-second windows: "2:14:30 pm". */
+function clockTime(minute: number, withSeconds: boolean): string {
+  if (!withSeconds) return formatTimeOfDay(Math.floor(minute));
+  const seconds = Math.round((minute - Math.floor(minute)) * 60) % 60;
+  const [time = '', suffix = ''] = formatTimeOfDay(Math.floor(minute)).split(' ');
+  const hhmm = time.includes(':') ? time : `${time}:00`;
+  return `${hhmm}:${String(seconds).padStart(2, '0')} ${suffix}`;
+}
+
+/** Axis label spacing, in minutes, for the span in view. */
+function axisInterval(view: TimelineView): number {
+  const span = view.end - view.start;
+  if (span > 6 * 60) return 120;
+  if (span > 2 * 60) return 30;
+  if (span > 30) return 10;
+  if (span > 8) return 2;
+  return 1;
+}
+
+/**
+ * Where the time labels go: on round times (every 2 hours, 30 minutes, ...) within the view,
+ * rather than counted from wherever a zoom happens to start.
+ */
+export function axisTimes(view: TimelineView): number[] {
+  const every = axisInterval(view);
+  const times: number[] = [];
+  for (let minute = Math.ceil(view.start / every) * every; minute <= view.end; minute += every) {
+    times.push(minute);
+  }
+  return times;
+}
+
 /** "07:00" → 420 */
 function clockMinutes(time: string): number {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);
@@ -91,12 +236,20 @@ export interface TimelineChart {
   legend: LegendItem[];
 }
 
+/**
+ * The day's chart. With the day's 10-second windows, the line is their average per step and the
+ * band their range, the step set by how far the view is zoomed in (stepFor); without them, the
+ * intervals as the Backend gives them, with the model's uncertainty as the band.
+ */
 export function timelineChart(
   day: MonitoringDay,
   dayLabel: string,
   now: Date,
   theme: ChartTheme,
+  view: TimelineView = WHOLE_DAY,
 ): TimelineChart {
+  const zoom = zoomPoints(day, view);
+  const step = stepFor(view);
   const doses = placeDoses(day, now);
   const recordedHours = (day.symptoms.length * day.intervalMinutes) / 60;
   const taken = doses.filter((d) => d.state === 'taken').length;
@@ -160,6 +313,24 @@ export function timelineChart(
         const first = Array.isArray(params) ? params[0] : params;
         const minute = Number((first as { axisValue?: number } | undefined)?.axisValue ?? NaN);
         const interval = nearestInterval(day, minute);
+        if (zoom) {
+          const point = nearestPoint(zoom, minute);
+          const time = escapeHtml(
+            clockTime(point ? point.minute - point.width / 2 : minute, step < 1),
+          );
+          if (!point) return `${time}<br/>Watch not worn`;
+          const range =
+            point.windows > 1
+              ? ` (${point.low.toFixed(1)} to ${point.high.toFixed(1)} over ${point.windows} windows)`
+              : '';
+          const dyskinesia = interval
+            ? `<br/>Dyskinesia likelihood <strong>${formatPercent(interval.dyskinesia)}</strong>`
+            : '';
+          return (
+            `<strong>${time}</strong><br/>` +
+            `Tremor estimate <strong>${point.mean.toFixed(1)}</strong>${range}${dyskinesia}`
+          );
+        }
         const time = escapeHtml(formatTimeOfDay(Math.floor(minute / 5) * 5));
         if (!interval) return `${time}<br/>Watch not worn`;
         return (
@@ -170,12 +341,23 @@ export function timelineChart(
         );
       },
     },
+    // Scroll or pinch to zoom, drag to pan; the view comes back in, as the zoom event, to regroup.
+    dataZoom: [
+      {
+        type: 'inside',
+        xAxisIndex: [0, 1],
+        filterMode: 'none',
+        startValue: view.start,
+        endValue: view.end,
+        minValueSpan: MIN_VIEW_MINUTES,
+      },
+    ],
     xAxis: [0, 1].map((gridIndex) => ({
       type: 'value' as const,
       gridIndex,
       min: TIMELINE_START,
       max: TIMELINE_END,
-      interval: 120,
+      interval: axisInterval(view),
       axisLine: { lineStyle: { color: theme.axisLine } },
       axisTick: { show: false },
       splitLine: { show: false },
@@ -183,6 +365,7 @@ export function timelineChart(
         ...axisText,
         show: gridIndex === 1,
         hideOverlap: true,
+        customValues: axisTimes(view),
         formatter: (minute: number) => formatTimeOfDay(minute),
       },
     })),
@@ -211,7 +394,7 @@ export function timelineChart(
       {
         name: 'band-low',
         type: 'line',
-        data: withGaps(day, (s) => s.tremorLow),
+        data: zoom ? zoomLine(zoom, (p) => p.low) : withGaps(day, (s) => s.tremorLow),
         stack: 'uncertainty',
         symbol: 'none',
         lineStyle: { opacity: 0 },
@@ -221,7 +404,9 @@ export function timelineChart(
       {
         name: 'Model uncertainty',
         type: 'line',
-        data: withGaps(day, (s) => s.tremorHigh - s.tremorLow),
+        data: zoom
+          ? zoomLine(zoom, (p) => p.high - p.low)
+          : withGaps(day, (s) => s.tremorHigh - s.tremorLow),
         stack: 'uncertainty',
         symbol: 'none',
         lineStyle: { opacity: 0 },
@@ -231,7 +416,7 @@ export function timelineChart(
       {
         name: 'Tremor estimate',
         type: 'line',
-        data: withGaps(day, (s) => s.tremor),
+        data: zoom ? zoomLine(zoom, (p) => p.mean) : withGaps(day, (s) => s.tremor),
         symbol: 'none',
         lineStyle: { color: theme.tremor, width: 2, cap: 'round', join: 'round' },
         itemStyle: { color: theme.tremor },
@@ -274,7 +459,16 @@ export function timelineChart(
 
   const legend: LegendItem[] = [
     { label: 'Tremor estimate', color: theme.tremor, mark: 'line' },
-    { label: 'Model uncertainty', color: theme.tremor, mark: 'band' },
+    // Single windows have no range to show.
+    ...(zoom && step < 1
+      ? []
+      : [
+          {
+            label: zoom ? `Range within each ${stepName(step)}` : 'Model uncertainty',
+            color: theme.tremor,
+            mark: 'band' as const,
+          },
+        ]),
     { label: 'Dyskinesia likelihood', color: theme.dyskinesia, mark: 'line' },
     { label: 'OFF threshold', color: theme.inkMuted, mark: 'dashed' },
     { label: 'Dose taken', color: theme.dose, mark: 'line' },

@@ -105,7 +105,7 @@ function About() {
           Parkinson&apos;s monitoring
         </p>
         <p className="text-4xl leading-[1.08] font-semibold tracking-tight text-balance xl:text-5xl tall:2xl:text-6xl">
-          See how each patient&apos;s days go between visits.
+          Parkinson&apos;s symptoms, tracked through the whole day.
         </p>
         <p className="max-w-lg text-base text-pretty text-white/75">
           Tremor and dyskinesia through the day from their watch, the doses they took, and what

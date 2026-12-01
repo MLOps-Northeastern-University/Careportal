@@ -34,6 +34,8 @@ export function toCarePlan(plan: BackendSchemas['CarePlan']): CarePlan {
     usesClinicDefaults: plan.uses_clinic_defaults,
     updatedAt: plan.updated_at === null ? null : new Date(plan.updated_at),
     updatedBy: plan.updated_by,
+    live: plan.live,
+    scoringPaceMinutes: plan.scoring_pace_minutes,
   };
 }
 
@@ -60,6 +62,17 @@ export async function replaceCarePlan(
         watch_wrist: update.watchWrist,
         alert_thresholds: toBackendThresholds(update.alertThresholds),
       },
+    }),
+  );
+  return toCarePlan(data);
+}
+
+/** PUT /v1/staff/patients/{id}/live: Live mode on (a chunk and a score a minute) or off. */
+export async function setLiveMode(patientId: string, on: boolean): Promise<CarePlan> {
+  const data = await unwrap(
+    backend.PUT('/v1/staff/patients/{patient_id}/live', {
+      params: patientPath(patientId),
+      body: { on },
     }),
   );
   return toCarePlan(data);

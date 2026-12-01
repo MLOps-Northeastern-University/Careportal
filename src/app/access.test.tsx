@@ -30,7 +30,7 @@ const CLINICIAN_PAGES = [
   `/patients/${MARIA}/messages`,
   'visit',
 ];
-const ADMIN_PAGES = ['/admin/staff', '/admin/audit', '/admin/models', '/admin/settings'];
+const ADMIN_PAGES = ['/admin/staff', '/admin/audit', '/admin/monitoring', '/admin/settings'];
 
 const NOT_FOR_ADMINS = 'Patient data is for clinicians';
 const NOT_FOR_CLINICIANS = 'This area is for admins';

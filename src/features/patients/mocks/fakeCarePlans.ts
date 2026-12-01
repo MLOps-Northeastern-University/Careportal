@@ -6,10 +6,18 @@ import { fakeClinic } from '@/mocks/fakeClinic';
  * The thresholds are the clinic's defaults until someone changes them.
  */
 
-type StoredPlan = Omit<BackendSchemas['CarePlan'], 'alert_thresholds' | 'uses_clinic_defaults'> & {
+type StoredPlan = Omit<
+  BackendSchemas['CarePlan'],
+  'alert_thresholds' | 'uses_clinic_defaults' | 'live' | 'scoring_pace_minutes'
+> & {
   /** Null while the patient follows the clinic's defaults. */
   alert_thresholds: BackendSchemas['AlertThresholds'] | null;
+  live?: boolean;
 };
+
+/** The Backend's default pace (SCORING_PACE_MINUTES), and Live mode's. */
+const DEFAULT_PACE_MINUTES = 60;
+const LIVE_PACE_MINUTES = 1;
 
 const NURSE = 'Nina Patel';
 
@@ -45,6 +53,8 @@ export const fakeCarePlans = {
       uses_clinic_defaults: own === null,
       updated_at: stored?.updated_at ?? null,
       updated_by: stored?.updated_by ?? null,
+      live: stored?.live ?? false,
+      scoring_pace_minutes: stored?.live ? LIVE_PACE_MINUTES : DEFAULT_PACE_MINUTES,
     };
   },
 
@@ -53,7 +63,20 @@ export const fakeCarePlans = {
     update: BackendSchemas['CarePlanUpdate'],
     by: string,
   ): BackendSchemas['CarePlan'] {
-    plans.set(patientId, { ...update, updated_at: new Date().toISOString(), updated_by: by });
+    const live = plans.get(patientId)?.live;
+    plans.set(patientId, { ...update, live, updated_at: new Date().toISOString(), updated_by: by });
+    return fakeCarePlans.get(patientId);
+  },
+
+  /** Live mode on or off, as PUT .../live does: nothing else in the plan changes. */
+  setLive(patientId: string, on: boolean): BackendSchemas['CarePlan'] {
+    const stored = plans.get(patientId) ?? {
+      watch_wrist: null,
+      alert_thresholds: null,
+      updated_at: null,
+      updated_by: null,
+    };
+    plans.set(patientId, { ...stored, live: on });
     return fakeCarePlans.get(patientId);
   },
 
