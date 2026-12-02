@@ -40,8 +40,9 @@ describe('PatientPage', () => {
 
     expect(await screen.findByRole('article', { name: 'Maria Alvarez' })).toBeInTheDocument();
     expect(screen.getByText("68 F · Parkinson's disease")).toBeInTheDocument();
-    expect(screen.getByText('Day 23 of 30')).toBeInTheDocument();
-    expect(screen.getByText('Day 23 of 30 · ends 29 Oct')).toBeInTheDocument();
+    // Once, in the header: the overview no longer repeats it while monitoring runs.
+    expect(screen.getAllByText('Day 23 of 30 · ends 29 Oct')).toHaveLength(1);
+    expect(screen.queryByText('Day 23 of 30')).not.toBeInTheDocument();
     expect(screen.getByText('+1 555 0101')).toBeInTheDocument();
     expect(document.title).toBe('Patient · MedNova');
   });

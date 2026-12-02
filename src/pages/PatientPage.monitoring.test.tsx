@@ -32,6 +32,75 @@ function region(name: string) {
 }
 
 describe('Monitoring on the patient page', () => {
+  it('hides and shows each axis of the raw movement', async () => {
+    const user = userEvent.setup();
+    await openPatient(MARIA);
+    const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
+    await panel.findByRole('img', { name: /^Raw wrist acceleration, X, Y, Z shown/ });
+
+    await user.click(panel.getByRole('button', { name: 'X' }));
+
+    expect(panel.getByRole('button', { name: 'X' })).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      await panel.findByRole('img', { name: /^Raw wrist acceleration, Y, Z shown/ }),
+    ).toBeInTheDocument();
+    await user.click(panel.getByRole('button', { name: 'Y' }));
+    await user.click(panel.getByRole('button', { name: 'Z' }));
+    expect(
+      panel.getByText('Every axis is hidden. Turn one on to see the movement.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows what each uploaded chunk carried', async () => {
+    const user = userEvent.setup();
+    await openPatient(MARIA);
+    const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
+    await panel.findByRole('img', { name: /^Raw wrist acceleration/ });
+
+    await user.click(panel.getByRole('button', { name: 'Show what was sent' }));
+
+    const table = panel.getByRole('table', { name: 'What was sent, chunk by chunk' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Chunk', 'Samples', 'Worn', 'Received', 'Upload delay', 'Movement', 'Peak']);
+    expect(panel.queryByText('Show as table')).not.toBeInTheDocument();
+    expect(within(table).getAllByText('60,000').length).toBeGreaterThan(0);
+    expect(within(table).getAllByText('20 s').length).toBeGreaterThan(0);
+    expect(panel.getByText(/chunks, .* samples, .* min recorded/)).toBeInTheDocument();
+  });
+
+  it('offers windows from 30 minutes to a week', async () => {
+    await openPatient(MARIA);
+    const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
+
+    const options = panel.getByRole('combobox', { name: 'Minutes of raw movement to show' });
+    expect(
+      within(options)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Last 30 min', 'Last 60 min', 'Last 2 hours', 'Last 24 hours', 'Last week']);
+  });
+
+  it('shows the raw movement the watch sent, and lets you pause it', async () => {
+    const user = userEvent.setup();
+    await openPatient(MARIA);
+
+    const panel = await screen.findByRole('region', { name: 'Raw movement' });
+    expect(
+      await within(panel).findByRole('img', { name: /^Raw wrist acceleration/ }),
+    ).toBeInTheDocument();
+    expect(panel).toHaveTextContent(/Newest chunk received/);
+    const live = within(panel).getByRole('button', { name: /^Live/ });
+    expect(live).toHaveAttribute('aria-pressed', 'true');
+    await user.click(live);
+    expect(within(panel).getByRole('button', { name: 'Paused' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
   it('shows the headline numbers, with the change in OFF time called out', async () => {
     await openPatient(MARIA);
 
