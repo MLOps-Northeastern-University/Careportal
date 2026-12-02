@@ -106,3 +106,30 @@ export interface DoseResponse {
   /** The same over the first week, to compare against. Null until a week has passed. */
   baselinePoints: DoseResponsePoint[] | null;
 }
+
+/** One stored watch chunk, without its samples. */
+export interface RawChunk {
+  clientId: string;
+  start: Date;
+  end: Date;
+  samples: number;
+  rateHz: number;
+  wornMinutes: number;
+  receivedAt: Date;
+}
+
+/**
+ * The newest raw wrist movement, in g. Each point is the average of the samples in its `intervalMs`
+ * (40 ms, 25 a second, up to an hour; longer for longer windows). A stretch with no chunk is null.
+ */
+export interface RawMovement {
+  wrist: string | null;
+  rateHz: number;
+  intervalMs: number;
+  start: Date;
+  x: (number | null)[];
+  y: (number | null)[];
+  z: (number | null)[];
+  /** The chunks used, newest last. */
+  chunks: RawChunk[];
+}

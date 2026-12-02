@@ -5,6 +5,7 @@ import { requireClinician } from '@/mocks/auth';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, validationFailed } from '@/mocks/validation';
 import { monitoringProfile } from './profiles';
+import { simulateRawMovement } from './raw';
 import {
   monitoringRange,
   simulateDay,
@@ -116,4 +117,27 @@ const getDoseResponse = http.get<{ patientId: string }>(
   },
 );
 
-export const monitoringHandlers = [getSummary, getDay, getTrend, getDoseResponse];
+const getRaw = http.get<{ patientId: string }>(
+  apiUrl('/v1/staff/patients/:patientId/monitoring/raw'),
+  async ({ params, request }) => {
+    await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
+    const found = findMonitoredPatient(params.patientId, new Date());
+    if (found instanceof Response) return found;
+    const raw = new URL(request.url).searchParams.get('minutes');
+    const minutes = raw === null ? 30 : /^\d+$/.test(raw) ? Number(raw) : NaN;
+    if (!(minutes >= 1 && minutes <= 7 * 24 * 60)) {
+      return validationFailed([
+        {
+          type: 'value_error',
+          loc: ['query', 'minutes'],
+          msg: 'Input should be between 1 and 10080',
+        },
+      ]);
+    }
+    return HttpResponse.json(simulateRawMovement(new Date(), minutes));
+  },
+);
+
+export const monitoringHandlers = [getSummary, getDay, getTrend, getDoseResponse, getRaw];

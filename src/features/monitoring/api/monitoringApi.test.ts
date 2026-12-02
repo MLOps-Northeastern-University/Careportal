@@ -7,6 +7,7 @@ import {
   getMonitoringDay,
   getMonitoringSummary,
   getMonitoringTrend,
+  getRawMovement,
 } from './monitoringApi';
 
 const MARIA = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01';
@@ -175,5 +176,34 @@ describe('getDoseResponse', () => {
       points.find((p) => p.minutes === minutes)?.tremor ?? Number.NaN;
     expect(at(response.points, 60)).toBeLessThan(response.offThreshold);
     expect(at(response.points, 210)).toBeGreaterThan(at(response.baselinePoints ?? [], 210));
+  });
+});
+
+describe('getRawMovement', () => {
+  it('returns the newest finished chunks, joined, in g', async () => {
+    const raw = await getRawMovement(MARIA, 30);
+
+    expect(raw.rateHz).toBe(25);
+    expect(raw.chunks.length).toBeGreaterThanOrEqual(2);
+    expect(raw.x).toHaveLength(raw.y.length);
+    expect(raw.x).toHaveLength(raw.z.length);
+    // 25 samples a second for every minute the chunks cover.
+    const covered = raw.chunks.reduce((sum, c) => sum + (c.end.getTime() - c.start.getTime()), 0);
+    expect(raw.x).toHaveLength((covered / 1000) * 25);
+    expect(raw.chunks.at(-1)!.receivedAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('covers a week in averaged points, no more than an hour holds', async () => {
+    const raw = await getRawMovement(MARIA, 7 * 24 * 60);
+
+    expect(raw.intervalMs).toBe(6720);
+    expect(raw.x.length).toBeLessThanOrEqual(90_000);
+    expect(raw.chunks.length).toBeGreaterThan(100);
+  });
+
+  it('asks for the minutes it wants and refuses nonsense', async () => {
+    await expect(getRawMovement(MARIA, 0)).rejects.toMatchObject({ status: 422 });
+    await expect(getRawMovement(MARIA, 10081)).rejects.toMatchObject({ status: 422 });
+    await expect(getRawMovement(UNKNOWN, 10)).rejects.toMatchObject({ status: 404 });
   });
 });
