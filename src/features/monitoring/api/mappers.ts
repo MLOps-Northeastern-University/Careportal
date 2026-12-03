@@ -1,10 +1,11 @@
-import type { BackendSchemas } from '@/api/schemas';
+import type { BackendSchemas, ProposedSchemas } from '@/api/schemas';
 import type {
   DoseResponse,
   DoseResponsePoint,
   MonitoringDay,
   MonitoringSummary,
   MonitoringTrend,
+  RawMovement,
 } from '../model/monitoring';
 
 /*
@@ -97,5 +98,26 @@ export function toDoseResponse(response: BackendSchemas['DoseResponse']): DoseRe
     offThreshold: response.off_threshold,
     points: response.points.map(toDoseResponsePoint),
     baselinePoints: response.baseline_points?.map(toDoseResponsePoint) ?? null,
+  };
+}
+
+export function toRawMovement(raw: ProposedSchemas['RawMovement']): RawMovement {
+  return {
+    wrist: raw.wrist,
+    rateHz: raw.rate_hz,
+    intervalMs: raw.interval_ms,
+    start: new Date(raw.start_ms),
+    x: raw.x,
+    y: raw.y,
+    z: raw.z,
+    chunks: raw.chunks.map((chunk) => ({
+      clientId: chunk.client_id,
+      start: toDate(chunk.start),
+      end: toDate(chunk.end),
+      samples: chunk.samples,
+      rateHz: chunk.rate_hz,
+      wornMinutes: chunk.worn_minutes,
+      receivedAt: toDate(chunk.received_at),
+    })),
   };
 }

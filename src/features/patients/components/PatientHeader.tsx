@@ -58,7 +58,7 @@ function StatusBadge({ patient, now }: { patient: PatientDetail; now: Date }) {
   }
   return (
     <Badge variant="outline">
-      Day {progress.day} of {progress.totalDays}
+      Day {progress.day} of {progress.totalDays} · ends {formatDate(progress.endsAt, now)}
     </Badge>
   );
 }

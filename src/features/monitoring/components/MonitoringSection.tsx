@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useMonitoringSummary } from '../api/queries';
 import { DoseResponsePanel } from './DoseResponsePanel';
 import { OffTimeTrendPanel } from './OffTimeTrendPanel';
+import { RawMovementPanel } from './RawMovementPanel';
 import { SymptomTimeline } from './SymptomTimeline';
 
 interface MonitoringSectionProps {
@@ -46,6 +47,7 @@ export function MonitoringSection({ patientId, now }: MonitoringSectionProps) {
   return (
     <div className="space-y-10">
       <SymptomTimeline patientId={patientId} summary={summary} now={now} />
+      <RawMovementPanel patientId={patientId} />
       <div className="grid gap-10 xl:grid-cols-2">
         <DoseResponsePanel patientId={patientId} />
         <OffTimeTrendPanel patientId={patientId} />
