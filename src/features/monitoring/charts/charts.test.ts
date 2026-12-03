@@ -402,7 +402,8 @@ describe('the zoomed timeline', () => {
 
   it('labels the band as the range within each step, and keeps the view it was given', () => {
     const chart = timelineChart(windowed, now, theme, { ...today, view: { start: 360, end: 420 } });
-    expect(chart.legend.map((item) => item.label)).toContain('Tremor range within each minute');
+    const names = (chart.option.series as { name: string }[]).map((s) => s.name);
+    expect(names).toContain('Tremor range');
     expect(chart.option.dataZoom).toEqual([
       expect.objectContaining({ type: 'inside', startValue: 360, endValue: 420 }),
     ]);
@@ -489,9 +490,14 @@ describe('several days on one axis', () => {
     expect(both.label).toBe(
       'Symptom timeline, Yesterday to Today: over the OFF line for 0.7 h of 1 h recorded. 2 of 3 doses due so far taken.',
     );
-    expect(both.legend.map((l) => l.label)).toContain('Night, 11 pm to 6 am');
+    const offSeries = (
+      both.option.series as { name: string; markArea: { data: unknown[] } }[]
+    ).find((s) => s.name === 'OFF likelihood');
+    expect(offSeries?.markArea.data).toHaveLength(1); // the night between the two days
     // Over days: no range band, and no labels by the doses.
-    expect(both.legend.map((l) => l.label)).not.toContain('Model uncertainty');
+    expect((both.option.series as { name: string }[]).map((s) => s.name)).not.toContain(
+      'Tremor range',
+    );
     const series = both.option.series as { name: string; data: { label: { show?: boolean } }[] }[];
     expect(series.find((s) => s.name === 'Doses')?.data[0]?.label.show).toBe(false);
     const one = timelineChart(range, now, theme, { ...names, view: { start: 360, end: 1380 } });

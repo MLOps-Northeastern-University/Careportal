@@ -560,7 +560,6 @@ export function timelineChart(
   const offCutoff = range.days[0]?.offCutoff ?? 0.5;
   const doses = placeDoses(range, now);
   const checkIns = placeCheckIns(range);
-  const hasTremor = points.some((p) => p.tremor !== null);
   const hasDyskinesia = points.some((p) => p.dyskinesia !== null);
   const sleep = asleepStretches(points);
   const night = nights(range.dayCount);
@@ -887,10 +886,20 @@ export function timelineChart(
         min: 0,
         max: 1,
         interval: 0.5,
-        name: 'Chance of being OFF, or dyskinetic',
+        name:
+          '{off|━━} {title|Chance of being OFF}' +
+          (hasDyskinesia ? '      {dys|━━} {title|Chance of dyskinesia}' : ''),
         nameLocation: 'end',
         nameGap: 8,
-        nameTextStyle: { ...axisText, align: 'left', fontWeight: 'bold', color: theme.ink },
+        nameTextStyle: {
+          ...axisText,
+          align: 'left',
+          rich: {
+            title: { color: theme.ink, fontWeight: 'bold', fontSize: 12 },
+            off: { color: offColor, fontWeight: 'bold', fontSize: 12 },
+            dys: { color: theme.dyskinesia, fontWeight: 'bold', fontSize: 12 },
+          },
+        },
         axisLabel: { ...axisText, formatter: (value: number) => formatPercent(value) },
         splitLine: { lineStyle: { color: theme.gridLine } },
       },
@@ -981,8 +990,13 @@ export function timelineChart(
             {
               yAxis: offCutoff,
               lineStyle: { color: theme.inkMuted, type: 'dashed', width: 1 },
-              // Named in the legend: a label on the line would collide with the data.
-              label: noLabel,
+              // Labelled at its right end, small, so it doesn't cover the lines.
+              label: {
+                formatter: 'OFF line',
+                position: 'insideEndTop' as const,
+                color: theme.inkMuted,
+                fontSize: 10,
+              },
             },
             ...midnights,
             ...nowLine.map((l) => ({ ...l, label: noLabel })),
@@ -1041,32 +1055,10 @@ export function timelineChart(
 
   // The keys name only what's in view.
   const visible = (minute: number) => minute >= shown.start && minute <= shown.end;
+  // The panels name their own lines (in their titles) and the OFF line is labelled on the chart:
+  // the key is only for the marks that need one.
   const legend: LegendItem[] = [
-    ...(hasTremor ? [{ label: 'Tremor', color: tremorColor, mark: 'line' as const }] : []),
-    ...(showBand
-      ? [
-          {
-            label: `Tremor range within each ${stepName(step)}`,
-            color: tremorColor,
-            mark: 'band' as const,
-          },
-        ]
-      : []),
-    { label: 'Chance of being OFF', color: offColor, mark: 'line' },
-    { label: `OFF line (${formatPercent(offCutoff)})`, color: theme.inkMuted, mark: 'dashed' },
-    ...(hasDyskinesia
-      ? [{ label: 'Chance of dyskinesia', color: theme.dyskinesia, mark: 'line' as const }]
-      : []),
     ...(sleep.length ? [{ label: 'Asleep', color: theme.inkMuted, mark: 'band' as const }] : []),
-    ...(night.length
-      ? [
-          {
-            label: 'Night, 11 pm to 6 am',
-            color: withAlpha(theme.inkMuted, 0.6),
-            mark: 'band' as const,
-          },
-        ]
-      : []),
     ...(!multiDay && checkIns.some((c) => c.tremor !== null && visible(c.minute))
       ? [{ label: 'Tremor they reported', color: theme.ink, mark: 'ring' as const }]
       : []),

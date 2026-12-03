@@ -317,12 +317,10 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
       )}
       {chart && range ? (
         <>
-          <div className="space-y-1">
-            <ChartLegend items={chart.legend} />
-            <div className="flex flex-wrap gap-x-6 gap-y-1">
-              <ChartLegend title="Doses" items={chart.doseLegend} />
-              <ChartLegend title="Check-ins: the patient felt" items={chart.checkInLegend} />
-            </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-1">
+            <ChartLegend title="Doses" items={chart.doseLegend} />
+            <ChartLegend title="Check-ins" items={chart.checkInLegend} />
+            {chart.legend.length > 0 && <ChartLegend items={chart.legend} />}
           </div>
           <Chart
             option={chart.option}
