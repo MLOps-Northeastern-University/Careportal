@@ -157,7 +157,9 @@ export interface paths {
         put?: never;
         /**
          * Acknowledge Alert
-         * @description Mark an alert as seen. It stays open until its source closes it (an incident that ends).
+         * @description Mark an alert as seen. An incident or a drift alert stays open until its source closes it (the
+         *     incident ends, drift goes back under the line); a CI alert has nothing that would close it, so seeing
+         *     it closes it.
          */
         post: operations["acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post"];
         delete?: never;
@@ -1248,6 +1250,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}/monitoring/raw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Raw
+         * @description The raw wrist samples of the chunks that ended in the last `minutes` minutes (up to a
+         *     week), in g, joined in time order. Each point is the average of the samples in its
+         *     `interval_ms`: 40 ms (25 a second) up to an hour, longer after that, so the answer stays
+         *     the size of an hour's. A stretch with no chunk is null.
+         */
+        get: operations["monitoring_raw_v1_staff_patients__patient_id__monitoring_raw_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/patients/{patient_id}/monitoring/summary": {
         parameters: {
             query?: never;
@@ -1820,11 +1845,17 @@ export interface components {
         CheckIn: {
             /** Answered At */
             answered_at: string | null;
+            /** Asleep */
+            asleep?: boolean | null;
+            /** Kinesia */
+            kinesia?: number | null;
             /**
              * Requested At
              * Format: date-time
              */
             requested_at: string;
+            /** Tremor */
+            tremor?: number | null;
         };
         /** ClinicSettings */
         ClinicSettings: {
@@ -2450,6 +2481,11 @@ export interface components {
             doses: components["schemas"]["DoseEvent"][];
             /** Interval Minutes */
             interval_minutes: number;
+            /**
+             * Off Cutoff
+             * @default 0.5
+             */
+            off_cutoff: number;
             /** Off Threshold */
             off_threshold: number;
             /** Symptoms */
@@ -2865,6 +2901,56 @@ export interface components {
         PushTokenRequest: {
             /** Push Token */
             push_token: string;
+        };
+        /** RawChunk */
+        RawChunk: {
+            /** Client Id */
+            client_id: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Rate Hz */
+            rate_hz: number;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Samples */
+            samples: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Worn Minutes */
+            worn_minutes: number;
+        };
+        /** RawMovement */
+        RawMovement: {
+            /** Chunks */
+            chunks: components["schemas"]["RawChunk"][];
+            /** Interval Ms */
+            interval_ms: number;
+            /** Rate Hz */
+            rate_hz: number;
+            /** Start Ms */
+            start_ms: number;
+            /**
+             * Units
+             * @default g
+             */
+            units: string;
+            /** Wrist */
+            wrist: string | null;
+            /** X */
+            x: (number | null)[];
+            /** Y */
+            y: (number | null)[];
+            /** Z */
+            z: (number | null)[];
         };
         /**
          * ReadingUpload
@@ -3410,6 +3496,12 @@ export interface components {
         SymptomInterval: {
             /** Dyskinesia */
             dyskinesia: number;
+            /** P Asleep */
+            p_asleep?: number | null;
+            /** P Dyskinetic */
+            p_dyskinetic?: number | null;
+            /** P Off */
+            p_off?: number | null;
             /**
              * Provisional
              * @default false
@@ -3426,6 +3518,8 @@ export interface components {
             tremor_high: number;
             /** Tremor Low */
             tremor_low: number;
+            /** Tremor Score */
+            tremor_score?: number | null;
         };
         /** SystemAlertOut */
         SystemAlertOut: {
@@ -3766,6 +3860,12 @@ export interface components {
         WindowScores: {
             /** Offsets */
             offsets: number[];
+            /** P Asleep */
+            p_asleep?: (number | null)[] | null;
+            /** P Dyskinetic */
+            p_dyskinetic?: (number | null)[] | null;
+            /** P Off */
+            p_off?: (number | null)[] | null;
             /**
              * Start
              * Format: date-time
@@ -3773,6 +3873,8 @@ export interface components {
             start: string;
             /** Tremor */
             tremor: number[];
+            /** Tremor Score */
+            tremor_score?: (number | null)[] | null;
             /** Window Seconds */
             window_seconds: number;
         };
@@ -7106,6 +7208,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoseResponse"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_raw_v1_staff_patients__patient_id__monitoring_raw_get: {
+        parameters: {
+            query?: {
+                minutes?: number;
+            };
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RawMovement"];
                 };
             };
             /** @description Not signed in to Firebase */

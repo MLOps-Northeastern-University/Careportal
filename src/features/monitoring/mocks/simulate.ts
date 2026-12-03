@@ -183,6 +183,12 @@ export function simulateDay(
   const symptoms: BackendSchemas['SymptomInterval'][] = [];
   const windowOffsets: number[] = [];
   const windowTremor: number[] = [];
+  const windowOff: number[] = [];
+  const windowDyskinesia: number[] = [];
+  const windowAsleep: number[] = [];
+  const windowTremorScore: number[] = [];
+  // Each interval's OFF likelihood and tremor, for the check-ins' answers.
+  const stateAt = new Map<number, { off: number; dyskinesia: number; tremor: number }>();
   let noise = 0;
   for (let minute = WAKING_START; minute < WAKING_END; minute += INTERVAL_MINUTES) {
     noise = 0.75 * noise + 0.25 * random.normal();
@@ -215,18 +221,32 @@ export function simulateDay(
       1,
     );
 
+    // The OFF likelihood follows the same wearing-off curve (the older 0–4 field is it times 4);
+    // tremor, on the diary's 0–2, rises with it for a tremor-dominant patient.
+    const off = clamp(tremor / 4, 0, 1);
+    const tremorScore = clamp(off * 2 * profile.offTremor * 0.3 + 0.15 * random.normal(), 0, 2);
+    stateAt.set(minute, { off, dyskinesia, tremor: tremorScore });
     symptoms.push({
       start: start.toISOString(),
       tremor: round2(tremor),
       tremor_low: round2(clamp(tremor - halfWidth, 0, 4)),
       tremor_high: round2(clamp(tremor + halfWidth, 0, 4)),
       dyskinesia: round2(dyskinesia),
+      p_off: round2(off),
+      p_dyskinetic: round2(dyskinesia),
+      p_asleep: 0,
+      tremor_score: round2(tremorScore),
       provisional: false,
     });
     // The interval's 10-second windows, scattered around it within its range.
     for (let second = 0; second < INTERVAL_MINUTES * 60; second += WINDOW_SECONDS) {
+      const windowTremorValue = round2(clamp(tremor + random.normal() * halfWidth * 0.6, 0, 4));
       windowOffsets.push(minute * 60 + second);
-      windowTremor.push(round2(clamp(tremor + random.normal() * halfWidth * 0.6, 0, 4)));
+      windowTremor.push(windowTremorValue);
+      windowOff.push(round2(windowTremorValue / 4));
+      windowDyskinesia.push(round2(clamp(dyskinesia + random.normal() * 0.03, 0, 1)));
+      windowAsleep.push(0);
+      windowTremorScore.push(round2(clamp(tremorScore + random.normal() * 0.2, 0, 2)));
     }
   }
 
@@ -236,9 +256,22 @@ export function simulateDay(
     if (requestedAt > until) continue;
     const answeredAt = new Date(requestedAt.getTime() + (2 + random.next() * 10) * MINUTE_MS);
     const answered = random.next() < 0.85 && answeredAt <= until;
+    // The answer follows the state at the time, as a patient's roughly does.
+    const minute = Math.floor(time / INTERVAL_MINUTES) * INTERVAL_MINUTES;
+    const state = stateAt.get(minute);
+    const kinesia = !state
+      ? 0
+      : state.off >= 0.5
+        ? -Math.min(3, 1 + Math.round((state.off - 0.5) * 4))
+        : state.dyskinesia >= 0.3
+          ? 1
+          : 0;
     checkIns.push({
       requested_at: requestedAt.toISOString(),
       answered_at: answered ? answeredAt.toISOString() : null,
+      kinesia: answered ? kinesia : null,
+      tremor: answered ? Math.round(state?.tremor ?? 0) : null,
+      asleep: answered ? false : null,
     });
   }
 
@@ -247,6 +280,7 @@ export function simulateDay(
     timezone: fakeTimeZone(),
     interval_minutes: INTERVAL_MINUTES,
     off_threshold: OFF_THRESHOLD,
+    off_cutoff: OFF_THRESHOLD / 4,
     symptoms,
     doses,
     check_ins: checkIns,
@@ -257,6 +291,10 @@ export function simulateDay(
           window_seconds: WINDOW_SECONDS,
           offsets: windowOffsets,
           tremor: windowTremor,
+          p_off: windowOff,
+          p_dyskinetic: windowDyskinesia,
+          p_asleep: windowAsleep,
+          tremor_score: windowTremorScore,
         }
       : null,
   };

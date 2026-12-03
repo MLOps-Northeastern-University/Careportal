@@ -166,15 +166,19 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
             caption={`Symptoms by hour, ${dayLabel}`}
             columns={[
               'Hour',
-              'Tremor estimate (average)',
+              'OFF likelihood (average)',
+              'Tremor estimate, 0 to 2 (average)',
               'Dyskinesia likelihood (highest)',
               'Doses',
+              'Check-ins',
             ]}
             rows={hours.map((hour) => [
               hour.hour,
-              hour.tremor === null ? 'Watch not worn' : hour.tremor.toFixed(1),
+              hour.off === null ? 'Watch not worn' : formatPercent(hour.off),
+              hour.tremor === null ? '' : hour.tremor.toFixed(1),
               hour.dyskinesia === null ? '' : formatPercent(hour.dyskinesia),
               hour.doses.join('; '),
+              hour.checkIns.join('; '),
             ])}
           />
         </>

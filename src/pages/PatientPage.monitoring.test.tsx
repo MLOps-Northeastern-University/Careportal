@@ -178,7 +178,9 @@ describe('Monitoring on the patient page', () => {
     });
 
     const rows = within(table).getAllByRole('row');
-    expect(rows[0]).toHaveTextContent('HourTremor estimate (average)');
+    expect(rows[0]).toHaveTextContent(
+      'HourOFF likelihood (average)Tremor estimate, 0 to 2 (average)',
+    );
     expect(within(table).getByText(/Levodopa\/Carbidopa \(7 am\): taken/)).toBeInTheDocument();
     expect(within(table).getByText(/Levodopa\/Carbidopa \(7 pm\): to come/)).toBeInTheDocument();
   });

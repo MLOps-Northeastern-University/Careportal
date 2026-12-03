@@ -2,9 +2,10 @@
  * The portal's own monitoring types. Screens use these, never the Backend's
  * shapes, so a change there is absorbed in ../api/mappers.ts.
  *
- * Scales: the tremor estimate is the MDS-UPDRS 0–4 scale; likelihoods and
- * shares are 0–1 fractions; durations are hours. Days are "YYYY-MM-DD" in the
- * patient's own time zone.
+ * Scales: likelihoods (OFF, dyskinetic, asleep) and shares are 0–1 fractions; the
+ * tremor estimate is the diary's 0–2 (none, slight, severe); durations are hours.
+ * Days are "YYYY-MM-DD" in the patient's own time zone. The dose response still
+ * uses the older 0–4 scale (the OFF likelihood times 4).
  */
 
 export type Wrist = 'left' | 'right';
@@ -28,22 +29,33 @@ export interface MonitoringSummary {
 /** The model's estimate for one interval while the watch was worn. */
 export interface SymptomInterval {
   start: Date;
-  tremor: number;
-  tremorLow: number;
-  tremorHigh: number;
-  dyskinesia: number;
+  /** The chance of being OFF (and awake), 0–1. */
+  off: number;
+  /** The model's spread around it, 0–1. */
+  offLow: number;
+  offHigh: number;
+  /** The chance of dyskinesia (and awake), 0–1; null when the model doesn't give it. */
+  dyskinesia: number | null;
+  /** The chance of being asleep, 0–1; null when the model doesn't give it. */
+  asleep: number | null;
+  /** The expected diary tremor, 0 (none) to 2 (severe); null when the model doesn't give it. */
+  tremor: number | null;
   /** The hour so far: scored again as the hour goes on, until it ends. */
   provisional: boolean;
 }
 
 /**
- * The model's judgement of every worn 10-second window through the day, on the tremor
- * scale: what the timeline shows when zoomed in. Offsets are seconds from the day's start.
+ * The model's judgement of every worn 10-second window through the day, each output on the
+ * intervals' scale: what the timeline shows when zoomed in. Offsets are seconds from the day's
+ * start. A null is a window whose model doesn't give that output.
  */
 export interface WindowScores {
   windowSeconds: number;
   offsets: number[];
-  tremor: number[];
+  off: number[];
+  dyskinesia: (number | null)[];
+  asleep: (number | null)[];
+  tremor: (number | null)[];
 }
 
 export interface DoseEvent {
@@ -57,6 +69,12 @@ export interface DoseEvent {
 export interface CheckIn {
   requestedAt: Date;
   answeredAt: Date | null;
+  /** What the patient answered: kinesia -3 (severe akinesia) to 3 (severe dyskinesia). */
+  kinesia: number | null;
+  /** Tremor 0 (none) to 2 (severe). */
+  tremor: number | null;
+  /** They said they were asleep. */
+  asleep: boolean | null;
 }
 
 /** Everything the watch and app recorded through one day. */
@@ -64,7 +82,8 @@ export interface MonitoringDay {
   day: string;
   timezone: string;
   intervalMinutes: number;
-  offThreshold: number;
+  /** The OFF line, on the OFF likelihood (0–1). */
+  offCutoff: number;
   symptoms: SymptomInterval[];
   doses: DoseEvent[];
   checkIns: CheckIn[];

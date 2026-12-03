@@ -4,8 +4,11 @@ import type { DoseResponse, MonitoringDay, MonitoringTrend } from '../model/moni
 import { describeOnWindow, doseResponseChart, formatFromDose, onWindow } from './doseResponse';
 import { offTimeTrendChart } from './offTimeTrend';
 import {
+  asleepStretches,
   axisTimes,
+  kinesiaAnswer,
   offHours,
+  placeCheckIns,
   placeDoses,
   stepFor,
   stepName,
@@ -22,30 +25,36 @@ const day: MonitoringDay = {
   day: '2026-10-21',
   timezone: 'UTC',
   intervalMinutes: 10,
-  offThreshold: 2,
+  offCutoff: 0.5,
   symptoms: [
     {
       start: at('06:00'),
-      tremor: 3.2,
-      tremorLow: 2.9,
-      tremorHigh: 3.5,
+      off: 0.8,
+      offLow: 0.72,
+      offHigh: 0.88,
       dyskinesia: 0,
+      asleep: 0,
+      tremor: 1.4,
       provisional: false,
     },
     {
       start: at('06:10'),
-      tremor: 3.0,
-      tremorLow: 2.7,
-      tremorHigh: 3.3,
+      off: 0.75,
+      offLow: 0.68,
+      offHigh: 0.82,
       dyskinesia: 0,
+      asleep: 0,
+      tremor: 1.2,
       provisional: false,
     },
     {
       start: at('08:00'),
-      tremor: 0.6,
-      tremorLow: 0.4,
-      tremorHigh: 0.9,
+      off: 0.15,
+      offLow: 0.1,
+      offHigh: 0.22,
       dyskinesia: 0.6,
+      asleep: 0,
+      tremor: null,
       provisional: false,
     },
   ],
@@ -54,7 +63,10 @@ const day: MonitoringDay = {
     { medicineName: 'Levodopa/Carbidopa', scheduledFor: '11:00', takenAt: null },
     { medicineName: 'Levodopa/Carbidopa', scheduledFor: '15:00', takenAt: null },
   ],
-  checkIns: [{ requestedAt: at('08:05'), answeredAt: at('08:09') }],
+  checkIns: [
+    { requestedAt: at('08:05'), answeredAt: at('08:09'), kinesia: -1, tremor: 1, asleep: false },
+    { requestedAt: at('10:00'), answeredAt: null, kinesia: null, tremor: null, asleep: null },
+  ],
   complete: false,
   windows: null,
 };
@@ -86,33 +98,63 @@ describe('timelineChart', () => {
   it('sums up the day for screen readers', () => {
     expect(offHours(day)).toBeCloseTo(20 / 60);
     expect(timelineChart(day, 'Today', now, theme).label).toBe(
-      'Symptom timeline, Today: above the OFF threshold for 0.3 h of 0.5 h recorded. 1 of 2 doses due so far taken.',
+      'Symptom timeline, Today: over the OFF line for 0.3 h of 0.5 h recorded. 1 of 2 doses due so far taken.',
     );
   });
 
   it('breaks the line where the watch was off, instead of joining across the gap', () => {
     const { option } = timelineChart(day, 'Today', now, theme);
-    const tremor = (option.series as { name: string; data: unknown[] }[]).find(
-      (s) => s.name === 'Tremor estimate',
-    );
-    expect(tremor?.data).toEqual([
-      [365, 3.2],
-      [375, 3.0],
-      [385, null],
-      [485, 0.6],
+    const series = option.series as { name: string; data: unknown[] }[];
+    expect(series.find((s) => s.name === 'OFF likelihood')?.data).toEqual([
+      [365, 0.8],
+      [375, 0.75],
+      [380, null], // the end of the last worn interval
+      [485, 0.15],
+    ]);
+    // Tremor on its own panel and scale (0–2), missing where the model gave none.
+    expect(series.find((s) => s.name === 'Tremor estimate')?.data).toEqual([
+      [365, 1.4],
+      [375, 1.2],
+      [380, null],
+      [485, null],
     ]);
   });
 
-  it('marks each dose, the OFF threshold and now', () => {
+  it("places each check-in at the patient's own answers, filled once answered", () => {
+    const placed = placeCheckIns(day);
+    expect(placed.map((c) => [c.minute, c.answered, c.state, c.tremor])).toEqual([
+      [8 * 60 + 9, true, 1, 1], // slight akinesia: at the top, as OFF; slight tremor
+      [10 * 60, false, 0.5, null], // asked, not answered: a ring in the middle
+    ]);
+    expect(kinesiaAnswer(-1, false)).toBe('Slight akinesia (OFF)');
+    expect(kinesiaAnswer(0, false)).toBe('Good (ON)');
+    expect(kinesiaAnswer(2, false)).toBe('Discomforting dyskinesia');
+    expect(kinesiaAnswer(null, true)).toBe('Asleep');
+  });
+
+  it('shades sleep, and names it only when there is some', () => {
+    const asleep: MonitoringDay = {
+      ...day,
+      symptoms: day.symptoms.map((s, i) => ({ ...s, asleep: i < 2 ? 0.9 : 0 })),
+    };
+    const points = timelineChart(asleep, 'Today', now, theme).legend.map((l) => l.label);
+    expect(points).toContain('Asleep');
+    expect(timelineChart(day, 'Today', now, theme).legend.map((l) => l.label)).not.toContain(
+      'Asleep',
+    );
+  });
+
+  it('marks each dose, the OFF line and now', () => {
     const { option } = timelineChart(day, 'Today', now, theme);
     const series = option.series as { name: string; markLine?: { data: unknown[] } }[];
-    const marks = series.find((s) => s.name === 'Tremor estimate')?.markLine?.data as {
+    const marks = series.find((s) => s.name === 'OFF likelihood')?.markLine?.data as {
       xAxis?: number;
       yAxis?: number;
       label: { formatter?: string; show?: boolean };
       lineStyle: { color: string; type: string };
     }[];
 
+    expect(marks[0]?.yAxis).toBe(0.5);
     expect(marks.map((m) => m.label.formatter ?? 'threshold')).toEqual([
       'threshold',
       '7 am',
@@ -134,13 +176,23 @@ describe('timelineChart', () => {
 describe('timelineHours', () => {
   it('averages each hour for the table, saying when the watch was off', () => {
     const hours = timelineHours(day, now);
-    expect(hours[0]).toEqual({ hour: '6 am', tremor: 3.1, dyskinesia: 0, doses: [] });
+    expect(hours[0]).toEqual({
+      hour: '6 am',
+      off: 0.78,
+      tremor: 1.3,
+      dyskinesia: 0,
+      doses: [],
+      checkIns: [],
+    });
     expect(hours[1]).toEqual({
       hour: '7 am',
+      off: null,
       tremor: null,
       dyskinesia: null,
       doses: ['Levodopa/Carbidopa (7 am): taken 7:08 am'],
+      checkIns: [],
     });
+    expect(hours[2]?.checkIns).toEqual(['Slight akinesia (OFF), slight tremor']);
     expect(hours[5]?.doses).toEqual(['Levodopa/Carbidopa (11 am): missed']);
     expect(hours).toHaveLength(17);
   });
@@ -235,7 +287,10 @@ describe('the zoomed timeline', () => {
     windows: {
       windowSeconds: 10,
       offsets: [0, 10, 20, 30, 40, 50].map((s) => 6 * 3600 + s),
-      tremor: [1, 2, 3, 4, 3, 2],
+      off: [0.25, 0.5, 0.75, 1, 0.75, 0.5],
+      dyskinesia: [0, 0, 0, 0, 0, 0],
+      asleep: [0, 0, 0, 0, 0, 0],
+      tremor: [0.5, 1, null, 2, 1.5, 1],
     },
   };
 
@@ -248,24 +303,30 @@ describe('the zoomed timeline', () => {
   });
 
   it("averages each step's windows, with the lowest and highest as its range", () => {
-    const [first] = zoomPoints(windowed, { start: 360, end: 420 }) ?? [];
-    expect(first).toMatchObject({ minute: 360.5, width: 1, low: 1, high: 4, windows: 6 });
-    expect(first?.mean).toBeCloseTo(2.5);
-    const single = zoomPoints(windowed, { start: 360, end: 362 }) ?? [];
-    expect(single.slice(0, 2).map((p) => [p.mean, p.windows])).toEqual([
-      [1, 1],
-      [2, 1],
+    const [first] = zoomPoints(windowed, { start: 360, end: 420 });
+    expect(first).toMatchObject({ minute: 360.5, width: 1, offLow: 0.25, offHigh: 1, windows: 6 });
+    expect(first?.off).toBeCloseTo(0.625);
+    expect(first?.tremor).toBeCloseTo(1.2); // the windows that have one: (0.5+1+2+1.5+1) / 5
+    const single = zoomPoints(windowed, { start: 360, end: 362 });
+    expect(single.slice(0, 3).map((p) => [p.off, p.tremor, p.windows])).toEqual([
+      [0.25, 0.5, 1],
+      [0.5, 1, 1],
+      [0.75, null, 1],
     ]);
   });
 
-  it('keeps an hour scored only as a whole, and has nothing without windows', () => {
-    const points = zoomPoints(windowed, WHOLE_DAY) ?? [];
+  it('keeps an hour scored only as a whole, and uses the intervals without windows', () => {
+    const points = zoomPoints(windowed, WHOLE_DAY);
     // 6:00's windows, then 8:00's interval: 6:00 and 6:10's intervals are in a windowed hour.
     expect(points.map((p) => [p.minute, p.windows])).toEqual([
       [365, 6],
       [485, 0],
     ]);
-    expect(zoomPoints(day, WHOLE_DAY)).toBeNull();
+    expect(zoomPoints(day, WHOLE_DAY).map((p) => [p.minute, p.off])).toEqual([
+      [365, 0.8],
+      [375, 0.75],
+      [485, 0.15],
+    ]);
   });
 
   it('labels the band as the range within each step, and keeps the view it was given', () => {
@@ -277,6 +338,17 @@ describe('the zoomed timeline', () => {
     expect(timelineChart(day, 'Today', now, theme).legend.map((i) => i.label)).toContain(
       'Model uncertainty',
     );
+  });
+
+  it('joins neighbouring sleep into one shaded stretch', () => {
+    const points = zoomPoints(
+      { ...day, symptoms: day.symptoms.map((s) => ({ ...s, asleep: 0.9 })) },
+      WHOLE_DAY,
+    );
+    expect(asleepStretches(points)).toEqual([
+      [360, 380],
+      [480, 490],
+    ]);
   });
 
   it('puts the time labels on round times, wherever the zoom starts', () => {

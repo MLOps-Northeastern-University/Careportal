@@ -30,11 +30,11 @@ afterEach(() => {
 });
 
 /** The tremor estimate at a time of day (UTC in tests), from the interval that covers it. */
-function tremorAt(day: MonitoringDay, time: string) {
+function offAt(day: MonitoringDay, time: string) {
   const at = new Date(`${day.day}T${time}:00Z`).getTime();
   return day.symptoms.find(
     (s) => s.start.getTime() <= at && at < s.start.getTime() + day.intervalMinutes * 60_000,
-  )?.tremor;
+  )?.off;
 }
 
 describe('getMonitoringSummary', () => {
@@ -77,8 +77,8 @@ describe('getMonitoringDay', () => {
   it('shows a patient OFF before the first dose and ON after it', async () => {
     const day = await getMonitoringDay(MARIA, YESTERDAY);
 
-    expect(tremorAt(day, '06:30')).toBeGreaterThan(day.offThreshold);
-    expect(tremorAt(day, '08:30')).toBeLessThan(day.offThreshold);
+    expect(offAt(day, '06:30')).toBeGreaterThan(day.offCutoff);
+    expect(offAt(day, '08:30')).toBeLessThan(day.offCutoff);
     expect(day.complete).toBe(true);
   });
 
@@ -99,18 +99,29 @@ describe('getMonitoringDay', () => {
     expect(day.complete).toBe(false);
   });
 
-  it('keeps the estimate inside its uncertainty band, on the 0–4 scale', async () => {
+  it('keeps each output on its own scale, the OFF likelihood inside its band', async () => {
     const day = await getMonitoringDay(DANIEL, YESTERDAY);
 
     for (const s of day.symptoms) {
-      expect(s.tremorLow).toBeLessThanOrEqual(s.tremor);
-      expect(s.tremor).toBeLessThanOrEqual(s.tremorHigh);
-      expect(s.tremorLow).toBeGreaterThanOrEqual(0);
-      expect(s.tremorHigh).toBeLessThanOrEqual(4);
-      expect(s.dyskinesia).toBeGreaterThanOrEqual(0);
-      expect(s.dyskinesia).toBeLessThanOrEqual(1);
+      expect(s.offLow).toBeLessThanOrEqual(s.off);
+      expect(s.off).toBeLessThanOrEqual(s.offHigh);
+      expect(s.offLow).toBeGreaterThanOrEqual(0);
+      expect(s.offHigh).toBeLessThanOrEqual(1);
+      expect(s.dyskinesia ?? 0).toBeGreaterThanOrEqual(0);
+      expect(s.dyskinesia ?? 0).toBeLessThanOrEqual(1);
+      expect(s.tremor ?? 0).toBeLessThanOrEqual(2);
     }
-    expect(Math.max(...day.symptoms.map((s) => s.dyskinesia))).toBeGreaterThan(0.5);
+    expect(Math.max(...day.symptoms.map((s) => s.dyskinesia ?? 0))).toBeGreaterThan(0.5);
+  });
+
+  it("carries each answered check-in's answers", async () => {
+    const day = await getMonitoringDay(MARIA, YESTERDAY);
+    const answered = day.checkIns.filter((c) => c.answeredAt !== null);
+    expect(answered.length).toBeGreaterThan(0);
+    for (const c of answered) {
+      expect(c.kinesia).not.toBeNull();
+      expect([0, 1, 2]).toContain(c.tremor);
+    }
   });
 
   it('leaves gaps while the watch is off', async () => {

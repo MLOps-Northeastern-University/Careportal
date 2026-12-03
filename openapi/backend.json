@@ -860,10 +860,43 @@
             ],
             "title": "Answered At"
           },
+          "asleep": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asleep"
+          },
+          "kinesia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kinesia"
+          },
           "requested_at": {
             "format": "date-time",
             "title": "Requested At",
             "type": "string"
+          },
+          "tremor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tremor"
           }
         },
         "required": [
@@ -2466,6 +2499,11 @@
             "title": "Interval Minutes",
             "type": "integer"
           },
+          "off_cutoff": {
+            "default": 0.5,
+            "title": "Off Cutoff",
+            "type": "number"
+          },
           "off_threshold": {
             "title": "Off Threshold",
             "type": "number"
@@ -3671,6 +3709,145 @@
           "push_token"
         ],
         "title": "PushTokenRequest",
+        "type": "object"
+      },
+      "RawChunk": {
+        "properties": {
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "rate_hz": {
+            "title": "Rate Hz",
+            "type": "integer"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "worn_minutes": {
+            "title": "Worn Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_id",
+          "start",
+          "end",
+          "samples",
+          "rate_hz",
+          "worn_minutes",
+          "received_at"
+        ],
+        "title": "RawChunk",
+        "type": "object"
+      },
+      "RawMovement": {
+        "properties": {
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/RawChunk"
+            },
+            "title": "Chunks",
+            "type": "array"
+          },
+          "interval_ms": {
+            "title": "Interval Ms",
+            "type": "integer"
+          },
+          "rate_hz": {
+            "title": "Rate Hz",
+            "type": "number"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "units": {
+            "default": "g",
+            "title": "Units",
+            "type": "string"
+          },
+          "wrist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrist"
+          },
+          "x": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "X",
+            "type": "array"
+          },
+          "y": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Y",
+            "type": "array"
+          },
+          "z": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Z",
+            "type": "array"
+          }
+        },
+        "required": [
+          "wrist",
+          "rate_hz",
+          "interval_ms",
+          "start_ms",
+          "x",
+          "y",
+          "z",
+          "chunks"
+        ],
+        "title": "RawMovement",
         "type": "object"
       },
       "ReadingUpload": {
@@ -4966,6 +5143,39 @@
             "title": "Dyskinesia",
             "type": "number"
           },
+          "p_asleep": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Asleep"
+          },
+          "p_dyskinetic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Dyskinetic"
+          },
+          "p_off": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Off"
+          },
           "provisional": {
             "default": false,
             "title": "Provisional",
@@ -4987,6 +5197,17 @@
           "tremor_low": {
             "title": "Tremor Low",
             "type": "number"
+          },
+          "tremor_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tremor Score"
           }
         },
         "required": [
@@ -6138,6 +6359,69 @@
             "title": "Offsets",
             "type": "array"
           },
+          "p_asleep": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Asleep"
+          },
+          "p_dyskinetic": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Dyskinetic"
+          },
+          "p_off": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Off"
+          },
           "start": {
             "format": "date-time",
             "title": "Start",
@@ -6149,6 +6433,27 @@
             },
             "title": "Tremor",
             "type": "array"
+          },
+          "tremor_score": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tremor Score"
           },
           "window_seconds": {
             "title": "Window Seconds",
@@ -6739,7 +7044,7 @@
     },
     "/v1/admin/monitoring/alerts/{alert_id}/acknowledge": {
       "post": {
-        "description": "Mark an alert as seen. It stays open until its source closes it (an incident that ends).",
+        "description": "Mark an alert as seen. An incident or a drift alert stays open until its source closes it (the\nincident ends, drift goes back under the line); a CI alert has nothing that would close it, so seeing\nit closes it.",
         "operationId": "acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post",
         "parameters": [
           {
@@ -10212,6 +10517,76 @@
           }
         ],
         "summary": "Monitoring Dose Response",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/raw": {
+      "get": {
+        "description": "The raw wrist samples of the chunks that ended in the last `minutes` minutes (up to a\nweek), in g, joined in time order. Each point is the average of the samples in its\n`interval_ms`: 40 ms (25 a second) up to an hour, longer after that, so the answer stays\nthe size of an hour's. A stretch with no chunk is null.",
+        "operationId": "monitoring_raw_v1_staff_patients__patient_id__monitoring_raw_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minutes",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 10080,
+              "minimum": 1,
+              "title": "Minutes",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RawMovement"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Raw",
         "tags": [
           "Care portal"
         ]
