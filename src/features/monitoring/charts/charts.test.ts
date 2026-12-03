@@ -513,3 +513,29 @@ describe('several days on one axis', () => {
     expect(axisTimes({ start: 360, end: 2 * 1440 + 1380 })).not.toContain(1440);
   });
 });
+
+describe('doses close together', () => {
+  it('says both times by the first, and sets the other just after it', () => {
+    const close: MonitoringDay = {
+      ...day,
+      doses: [
+        {
+          medicineName: 'Levodopa/Carbidopa',
+          scheduledFor: '07:00',
+          takenAt: at('08:02'),
+          skipped: false,
+        },
+        { medicineName: 'Rasagiline', scheduledFor: '08:00', takenAt: at('08:05'), skipped: false },
+      ],
+    };
+    const series = timelineChart(close, now, theme, today).option.series as {
+      name: string;
+      data: { label: { show?: boolean; formatter?: string }; symbolOffset: number[] }[];
+    }[];
+    const doses = series.find((s) => s.name === 'Doses')?.data ?? [];
+    expect(doses.map((d) => [d.label.formatter ?? null, d.symbolOffset[0]])).toEqual([
+      ['7 am late, 8 am', 0],
+      [null, 18],
+    ]);
+  });
+});

@@ -677,7 +677,27 @@ export function timelineChart(
   const sleepAreas = sleep.map((stretch) => area(stretch, 0.14));
 
   const doseSize = multiDay ? 11 : 15;
+  // Doses taken close together (within a 40th of the view) would print over each other: the
+  // first of them says all their times ("7 am late, 8 am"), and the others sit just after it.
+  const together = new Map<PlacedDose, { label: string | null; offset: number }>();
+  let cluster: PlacedDose[] = [];
+  const closeCluster = () => {
+    cluster.forEach((placed, i) =>
+      together.set(placed, {
+        label: i === 0 ? cluster.map((d) => d.label).join(', ') : null,
+        offset: i * (doseSize + 3),
+      }),
+    );
+    cluster = [];
+  };
+  for (const placed of [...doses].sort((a, b) => a.minute - b.minute)) {
+    const previous = cluster[cluster.length - 1];
+    if (previous && placed.minute - previous.minute > span / 40) closeCluster();
+    cluster.push(placed);
+  }
+  closeCluster();
   const doseItem = (placed: PlacedDose) => {
+    const { label: shared, offset } = together.get(placed) ?? { label: placed.label, offset: 0 };
     const style =
       placed.state === 'taken'
         ? { symbol: PILL, itemStyle: { color: theme.dose } }
@@ -709,16 +729,18 @@ export function timelineChart(
       value: [placed.minute, LANES[1]],
       ...style,
       symbolSize: placed.state === 'skipped' ? doseSize * 0.7 : doseSize,
-      label: multiDay
-        ? noLabel
-        : {
-            show: true,
-            position: 'right' as const,
-            formatter: placed.label,
-            color: theme.ink,
-            fontFamily: theme.fontFamily,
-            fontSize: 11,
-          },
+      symbolOffset: [offset, 0],
+      label:
+        multiDay || shared === null
+          ? noLabel
+          : {
+              show: true,
+              position: 'right' as const,
+              formatter: shared,
+              color: theme.ink,
+              fontFamily: theme.fontFamily,
+              fontSize: 11,
+            },
     };
   };
 
@@ -754,14 +776,14 @@ export function timelineChart(
     animation: false,
     textStyle: { fontFamily: theme.fontFamily },
     grid: [
-      { top: 50, left: 64, right: 12, height: 40 },
-      { top: 288, left: 64, right: 12, height: 64 },
-      { top: 112, left: 64, right: 12, height: 140 },
+      { top: 50, left: 76, right: 12, height: 40 },
+      { top: 288, left: 76, right: 12, height: 64 },
+      { top: 112, left: 76, right: 12, height: 140 },
     ],
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
     tooltip: {
       trigger: 'axis',
-      axisPointer: { type: 'line', lineStyle: { color: theme.axisLine } },
+      axisPointer: { type: 'line', axis: 'x', lineStyle: { color: theme.axisLine } },
       backgroundColor: theme.surface,
       borderColor: theme.gridLine,
       textStyle: { color: theme.ink, fontFamily: theme.fontFamily, fontSize: 12 },
