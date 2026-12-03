@@ -67,6 +67,7 @@ export function toMonitoringDay(day: BackendSchemas['MonitoringDay']): Monitorin
       medicineName: dose.medicine_name,
       scheduledFor: dose.scheduled_for,
       takenAt: toDateOrNull(dose.taken_at),
+      skipped: dose.skipped ?? false,
     })),
     checkIns: day.check_ins.map((checkIn) => ({
       requestedAt: toDate(checkIn.requested_at),

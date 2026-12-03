@@ -1998,6 +1998,11 @@ export interface components {
             medicine_name: string;
             /** Scheduled For */
             scheduled_for: string | null;
+            /**
+             * Skipped
+             * @default false
+             */
+            skipped: boolean;
             /** Taken At */
             taken_at: string | null;
         };

@@ -243,7 +243,10 @@ function clockMinutes(time: string): number {
   return hours * 60 + minutes;
 }
 
-export type DoseState = 'taken' | 'missed' | 'upcoming';
+export type DoseState = 'taken' | 'late' | 'skipped' | 'missed' | 'upcoming';
+
+/** A dose taken more than this long after it was due is late. */
+export const LATE_AFTER_MINUTES = 30;
 
 export interface PlacedDose {
   dose: DoseEvent;
@@ -252,11 +255,13 @@ export interface PlacedDose {
   minute: number;
   /** "7 am", or "Extra dose" for one outside the schedule. */
   time: string;
-  /** What the timeline shows by the dose: "7 am", "7 am missed". */
+  /** What the timeline shows by the dose: "7 am", "7 am late", "7 am skipped" (the table says how late). */
   label: string;
+  /** Minutes after it was due that it was taken (negative: early); null if not taken or extra. */
+  minutesLate: number | null;
 }
 
-/** Each dose with whether it was taken, missed, or is still to come today. */
+/** Each dose with whether it was taken on time or late, skipped, missed, or is still to come today. */
 export function placeDoses(day: MonitoringDay, now: Date): PlacedDose[] {
   const nowMinute = day.complete ? Number.POSITIVE_INFINITY : minutesIntoDay(now, day.timezone);
   return day.doses.map((dose) => {
@@ -264,7 +269,26 @@ export function placeDoses(day: MonitoringDay, now: Date): PlacedDose[] {
     const time = dose.scheduledFor === null ? 'Extra dose' : formatTimeOfDay(due ?? 0);
     if (dose.takenAt) {
       const minute = minutesIntoDay(dose.takenAt, day.timezone);
-      return { dose, state: 'taken', minute, time, label: time };
+      const minutesLate = due === null ? null : Math.round(minute - due);
+      const late = minutesLate !== null && minutesLate > LATE_AFTER_MINUTES;
+      return {
+        dose,
+        state: late ? 'late' : 'taken',
+        minute,
+        time,
+        label: late ? `${time} late` : time,
+        minutesLate,
+      };
+    }
+    if (dose.skipped) {
+      return {
+        dose,
+        state: 'skipped',
+        minute: due ?? 0,
+        time,
+        label: `${time} skipped`,
+        minutesLate: null,
+      };
     }
     // An hour's grace, as for adherence: a dose isn't missed until then.
     const missed = due !== null && due + 60 <= nowMinute;
@@ -274,8 +298,16 @@ export function placeDoses(day: MonitoringDay, now: Date): PlacedDose[] {
       minute: due ?? 0,
       time,
       label: missed ? `${time} missed` : time,
+      minutesLate: null,
     };
   });
+}
+
+/** "45 min", "1 h 20 min" */
+function formatLateness(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
 }
 
 /** Hours at or over the OFF line, from the intervals the watch recorded. */
@@ -340,7 +372,7 @@ export function timelineChart(
   const doses = placeDoses(day, now);
   const checkIns = placeCheckIns(day);
   const recordedHours = (day.symptoms.length * day.intervalMinutes) / 60;
-  const taken = doses.filter((d) => d.state === 'taken').length;
+  const taken = doses.filter((d) => d.state === 'taken' || d.state === 'late').length;
   const due = doses.filter((d) => d.state !== 'upcoming').length;
   const hasTremor = points.some((p) => p.tremor !== null);
   const hasDyskinesia = points.some((p) => p.dyskinesia !== null);
@@ -357,17 +389,43 @@ export function timelineChart(
   const axisText = { color: theme.inkMuted, fontFamily: theme.fontFamily, fontSize: 12 };
   const markLineBase = { silent: true, symbol: ['none', 'none'], animation: false };
 
+  // Taken: solid amber (a late one dotted); skipped: dashed grey; missed: dashed red; to come: faint.
+  const doseColor: Record<DoseState, string> = {
+    taken: theme.dose,
+    late: theme.dose,
+    skipped: theme.inkMuted,
+    missed: theme.missed,
+    upcoming: theme.dose,
+  };
+  // A label close to the one before it (within a twentieth of the view) goes a line higher, so
+  // two doses taken near each other don't print over each other.
+  const near = (view.end - view.start) / 20;
+  const raised = new Set<PlacedDose>();
+  [...doses]
+    .sort((a, b) => a.minute - b.minute)
+    .reduce<PlacedDose | null>((previous, placed) => {
+      if (previous && placed.minute - previous.minute < near && !raised.has(previous)) {
+        raised.add(placed);
+      }
+      return placed;
+    }, null);
   const doseLines = doses.map((placed) => ({
     xAxis: placed.minute,
     lineStyle: {
-      color: placed.state === 'missed' ? theme.missed : theme.dose,
-      type: placed.state === 'taken' ? ('solid' as const) : ('dashed' as const),
+      color: doseColor[placed.state],
+      type:
+        placed.state === 'taken'
+          ? ('solid' as const)
+          : placed.state === 'late'
+            ? ('dotted' as const)
+            : ('dashed' as const),
       width: 2,
       opacity: placed.state === 'upcoming' ? 0.6 : 1,
     },
     label: {
       formatter: placed.label,
       position: 'end' as const,
+      distance: raised.has(placed) ? 16 : 5,
       color: theme.ink,
       fontFamily: theme.fontFamily,
       fontSize: 11,
@@ -406,7 +464,7 @@ export function timelineChart(
     animation: false,
     textStyle: { fontFamily: theme.fontFamily },
     grid: [
-      { top: 28, left: 44, right: 12, height: 170 },
+      { top: 40, left: 44, right: 12, height: 160 },
       { top: 226, left: 44, right: 12, height: 64 },
     ],
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
@@ -622,6 +680,18 @@ export function timelineChart(
       : []),
     ...(sleep.length ? [{ label: 'Asleep', color: theme.inkMuted, mark: 'band' as const }] : []),
     { label: 'Dose taken', color: theme.dose, mark: 'line' },
+    ...(doses.some((d) => d.state === 'late')
+      ? [
+          {
+            label: `Taken over ${LATE_AFTER_MINUTES} min late`,
+            color: theme.dose,
+            mark: 'dashed' as const,
+          },
+        ]
+      : []),
+    ...(doses.some((d) => d.state === 'skipped')
+      ? [{ label: 'Dose skipped', color: theme.inkMuted, mark: 'dashed' as const }]
+      : []),
     ...(doses.some((d) => d.state === 'missed')
       ? [{ label: 'Dose missed', color: theme.missed, mark: 'dashed' as const }]
       : []),
@@ -672,12 +742,19 @@ export function timelineHours(day: MonitoringDay, now: Date): TimelineHour[] {
       doses: doses
         .filter((d) => d.minute >= start && d.minute < start + 60)
         .map((d) => {
+          const takenAt = d.dose.takenAt
+            ? formatTimeOfDay(minutesIntoDay(d.dose.takenAt, day.timezone))
+            : '';
           const when =
-            d.state === 'taken' && d.dose.takenAt
-              ? `taken ${formatTimeOfDay(minutesIntoDay(d.dose.takenAt, day.timezone))}`
-              : d.state === 'missed'
-                ? 'missed'
-                : 'to come';
+            d.state === 'taken'
+              ? `taken ${takenAt}`
+              : d.state === 'late'
+                ? `taken ${takenAt}, ${formatLateness(d.minutesLate ?? 0)} late`
+                : d.state === 'skipped'
+                  ? 'skipped'
+                  : d.state === 'missed'
+                    ? 'missed'
+                    : 'to come';
           return `${d.dose.medicineName} (${d.time}): ${when}`;
         }),
       checkIns: checkIns

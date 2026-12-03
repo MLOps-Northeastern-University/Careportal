@@ -161,13 +161,18 @@ export function simulateDay(
     for (const time of medicine.times) {
       const scheduled = minutesFromTime(time);
       const missed = random.next() < profile.missedDoseShare;
-      const takenMinute = scheduled + Math.round(clamp(6 + random.normal() * 8, -10, 45));
+      // Some of the doses not taken were skipped on purpose (the patient pressed Skip).
+      const skipped = missed && random.next() < 0.4;
+      // Mostly within half an hour; now and then much later.
+      const late = random.next() < 0.12 ? 35 + random.next() * 50 : 0;
+      const takenMinute = scheduled + Math.round(clamp(6 + random.normal() * 8, -10, 25) + late);
       const takenAt = at(day, takenMinute);
       const taken = !missed && takenAt <= until;
       doses.push({
         medicine_name: medicine.name,
         scheduled_for: time,
         taken_at: taken ? takenAt.toISOString() : null,
+        skipped: skipped && at(day, scheduled) <= until,
       });
       if (taken && medicine === levodopa) levodopaTaken.push(takenMinute);
     }

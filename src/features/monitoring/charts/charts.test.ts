@@ -59,9 +59,14 @@ const day: MonitoringDay = {
     },
   ],
   doses: [
-    { medicineName: 'Levodopa/Carbidopa', scheduledFor: '07:00', takenAt: at('07:08') },
-    { medicineName: 'Levodopa/Carbidopa', scheduledFor: '11:00', takenAt: null },
-    { medicineName: 'Levodopa/Carbidopa', scheduledFor: '15:00', takenAt: null },
+    {
+      medicineName: 'Levodopa/Carbidopa',
+      scheduledFor: '07:00',
+      takenAt: at('07:08'),
+      skipped: false,
+    },
+    { medicineName: 'Levodopa/Carbidopa', scheduledFor: '11:00', takenAt: null, skipped: false },
+    { medicineName: 'Levodopa/Carbidopa', scheduledFor: '15:00', takenAt: null, skipped: false },
   ],
   checkIns: [
     { requestedAt: at('08:05'), answeredAt: at('08:09'), kinesia: -1, tremor: 1, asleep: false },
@@ -86,6 +91,42 @@ describe('placeDoses', () => {
   it('gives a dose an hour before calling it missed', () => {
     const states = placeDoses(day, at('11:30')).map((d) => d.state);
     expect(states).toEqual(['taken', 'upcoming', 'upcoming']);
+  });
+
+  it('tells a late dose and a skipped one from one taken on time or missed', () => {
+    const doses = placeDoses(
+      {
+        ...day,
+        doses: [
+          {
+            medicineName: 'Rasagiline',
+            scheduledFor: '07:00',
+            takenAt: at('07:25'),
+            skipped: false,
+          },
+          {
+            medicineName: 'Rasagiline',
+            scheduledFor: '09:00',
+            takenAt: at('10:05'),
+            skipped: false,
+          },
+          { medicineName: 'Rasagiline', scheduledFor: '11:00', takenAt: null, skipped: true },
+        ],
+      },
+      now,
+    );
+    expect(doses.map(({ state, label, minutesLate }) => ({ state, label, minutesLate }))).toEqual([
+      { state: 'taken', label: '7 am', minutesLate: 25 },
+      { state: 'late', label: '9 am late', minutesLate: 65 },
+      { state: 'skipped', label: '11 am skipped', minutesLate: null },
+    ]);
+    const chart = timelineChart({ ...day, doses: doses.map((d) => d.dose) }, 'Today', now, theme);
+    expect(chart.legend.map((l) => l.label)).toEqual(
+      expect.arrayContaining(['Taken over 30 min late', 'Dose skipped']),
+    );
+    expect(timelineHours({ ...day, doses: doses.map((d) => d.dose) }, now)[4]?.doses).toEqual([
+      'Rasagiline (9 am): taken 10:05 am, 1 h 5 min late',
+    ]);
   });
 
   it('calls every untaken dose missed once the day is over', () => {

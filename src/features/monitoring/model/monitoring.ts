@@ -64,6 +64,8 @@ export interface DoseEvent {
   scheduledFor: string | null;
   /** Null when it wasn't logged (yet). */
   takenAt: Date | null;
+  /** The patient pressed Skip for it. */
+  skipped: boolean;
 }
 
 export interface CheckIn {
