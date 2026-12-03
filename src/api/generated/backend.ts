@@ -831,6 +831,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/check-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answered Check Ins
+         * @description The check-ins patients answered, newest first: every patient's (the portal's notifications),
+         *     or one patient's. `since` keeps only those answered after it.
+         */
+        get: operations["answered_check_ins_v1_staff_check_ins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/doctors": {
         parameters: {
             query?: never;
@@ -1587,6 +1608,47 @@ export interface components {
             off_hours_increase: number;
         };
         /**
+         * AnsweredCheckIn
+         * @description One check-in a patient answered: for the portal's notifications, and the patient's own list.
+         */
+        AnsweredCheckIn: {
+            /**
+             * Answered At
+             * Format: date-time
+             */
+            answered_at: string;
+            /** Answers */
+            answers: components["schemas"]["CheckInAnswer"][];
+            /** Asleep */
+            asleep?: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kinesia */
+            kinesia?: number | null;
+            /** Model P Dyskinetic */
+            model_p_dyskinetic?: number | null;
+            /** Model P Off */
+            model_p_off?: number | null;
+            /** Model Tremor Score */
+            model_tremor_score?: number | null;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string;
+            /** Period Start */
+            period_start: string | null;
+            /** Tremor */
+            tremor?: number | null;
+            /** Trigger */
+            trigger: string | null;
+        };
+        /**
          * AppointmentChange
          * @description Send only what changes. Changing to video needs a link; to in person, the link goes.
          */
@@ -1856,6 +1918,15 @@ export interface components {
             requested_at: string;
             /** Tremor */
             tremor?: number | null;
+        };
+        /** CheckInAnswer */
+        CheckInAnswer: {
+            /** Answer */
+            answer: string;
+            /** Id */
+            id: string;
+            /** Question */
+            question: string;
         };
         /** ClinicSettings */
         ClinicSettings: {
@@ -5805,6 +5876,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Availability"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answered_check_ins_v1_staff_check_ins_get: {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+                since?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnsweredCheckIn"][];
                 };
             };
             /** @description Not signed in to Firebase */

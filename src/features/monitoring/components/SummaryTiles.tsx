@@ -41,7 +41,7 @@ export function SummaryTiles({
       <dl
         className={cn(
           'grid grid-cols-2 gap-x-6 gap-y-5',
-          // Compact, the overview's own width decides (a container query): the assistant
+          // Compact, the overview's own width decides (a container query): the notifications
           // pane can make it narrow on a wide screen.
           compact ? '@xl:grid-cols-4' : 'lg:grid-cols-4',
         )}

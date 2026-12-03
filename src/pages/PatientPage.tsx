@@ -1,6 +1,6 @@
 import { MessageSquareIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useEffect, useId } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '@/api/errors';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
@@ -16,6 +16,12 @@ import {
   type PatientDetail,
 } from '@/features/patients';
 import { PatientAppointmentsSection } from '@/features/appointments';
+import {
+  CHECK_IN_PARAM,
+  checkInMoment,
+  CheckInsPanel,
+  usePatientCheckIns,
+} from '@/features/checkIns';
 import { MonitoringSection, MonitoringSnapshot, WatchBadges } from '@/features/monitoring';
 import {
   LastVisitSummary,
@@ -67,6 +73,12 @@ function PatientView({ patient }: { patient: PatientDetail }) {
   const { hash } = useLocation();
   // Patients who haven't enrolled have no watch yet, so there's nothing to ask for.
   const enrolled = patient.status !== 'pending';
+  // A check-in opened (?checkIn=, from the notifications): the timeline opens on its hour.
+  const [params] = useSearchParams();
+  const openCheckIn = params.get(CHECK_IN_PARAM);
+  const checkIns = usePatientCheckIns(patient.id, enrolled);
+  const opened = checkIns.data?.find((c) => c.id === openCheckIn);
+  const focusAt = opened ? checkInMoment(opened) : null;
 
   // Arriving at #visits or #notes (e.g. after recording a visit), go to that section.
   useEffect(() => {
@@ -111,7 +123,12 @@ function PatientView({ patient }: { patient: PatientDetail }) {
       <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {[
           ['overview', 'Overview'],
-          ...(enrolled ? [['monitoring', 'Monitoring']] : []),
+          ...(enrolled
+            ? [
+                ['monitoring', 'Monitoring'],
+                ['check-ins', 'Check-ins'],
+              ]
+            : []),
           ['appointments', 'Appointments'],
           ['visits', 'Visits'],
           ['notes', 'Notes'],
@@ -157,7 +174,12 @@ function PatientView({ patient }: { patient: PatientDetail }) {
       {enrolled && (
         <>
           <div id="monitoring" className="scroll-mt-6">
-            <MonitoringSection patientId={patient.id} now={now} />
+            <MonitoringSection
+              patientId={patient.id}
+              now={now}
+              focusAt={focusAt}
+              afterTimeline={<CheckInsPanel patientId={patient.id} now={now} />}
+            />
           </div>
           <Separator />
         </>

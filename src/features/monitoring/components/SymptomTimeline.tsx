@@ -54,6 +54,8 @@ interface SymptomTimelineProps {
   patientId: string;
   summary: Pick<MonitoringSummary, 'firstDay' | 'lastDay' | 'timezone'>;
   now: Date;
+  /** Open on 3 hours around this moment (a check-in's) when it changes; null leaves the view. */
+  focusAt?: Date | null;
 }
 
 /** How many days the timeline covers, up to the latest. */
@@ -84,7 +86,7 @@ function presetOf(view: TimelineView, bounds: TimelineView): Preset | null {
  * steps, down to each window; the strip underneath is the whole week. Live mode has the watch
  * send a minute at a time.
  */
-export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProps) {
+export function SymptomTimeline({ patientId, summary, now, focusAt = null }: SymptomTimelineProps) {
   const { firstDay, lastDay, timezone } = summary;
   // Oldest first, ending on the latest day with data.
   const dayKeys = useMemo(
@@ -127,6 +129,20 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
     (next: TimelineView) => setZoom({ key: rangeKey, view: next }),
     [rangeKey],
   );
+  // A check-in opened (from the notifications or the list): 3 hours around it, once per check-in
+  // (adjusted while rendering, as React suggests for state that follows a prop).
+  const focusMs = focusAt?.getTime() ?? null;
+  const [focused, setFocused] = useState<number | null>(null);
+  if (focusMs !== null && focusMs !== focused && firstKey) {
+    setFocused(focusMs);
+    const moment = new Date(focusMs);
+    const minute =
+      daysBetween(firstKey, dayIn(moment, timezone)) * DAY_MINUTES +
+      minutesIntoDay(moment, timezone);
+    if (minute >= bounds.start - DAY_MINUTES && minute <= bounds.end + DAY_MINUTES) {
+      setZoom({ key: rangeKey, view: viewAround(minute, THREE_HOURS, bounds) });
+    }
+  }
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(settle.current ?? undefined), []);
   const onZoom = useCallback(
