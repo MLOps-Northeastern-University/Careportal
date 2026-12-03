@@ -225,7 +225,7 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
           {hasWindows &&
             ` Zoom with the buttons, a double click, or scroll and pinch, down to single 10-second windows; showing each ${stepName(stepFor(view))}.`}
           {dayCount > 1 &&
-            ' The strip under the chart is all the days: click or drag on it to move.'}
+            ' The strip under the chart is all the days: drag the box to move, pull its edges or scroll on it to zoom.'}
           {live &&
             ' Live: the watch sends a minute at a time, and the chart updates every 15 seconds.'}
           {inOtherZone && ` Times are the patient's own (${timezone}).`}
@@ -335,7 +335,7 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
               dayCount={dayCount}
               dayNames={shortNames}
               view={view}
-              onMove={(minute) => setView(viewAround(minute, span, bounds))}
+              onChange={setView}
             />
           )}
           <ChartTable

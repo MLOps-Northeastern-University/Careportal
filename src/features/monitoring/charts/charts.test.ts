@@ -17,10 +17,12 @@ import {
   timelineHours,
   viewAround,
   WHOLE_DAY,
+  dragView,
   nights,
   panView,
   wholeRange,
   zoomPoints,
+  zoomAround,
   zoomView,
   type TimelineRange,
 } from './timeline';
@@ -543,5 +545,32 @@ describe('doses close together', () => {
       ['7 am late, 8 am', 0],
       [null, 18],
     ]);
+  });
+});
+
+describe('the week strip', () => {
+  const bounds = wholeRange(7);
+  const last = { start: 6 * 1440 + 360, end: 6 * 1440 + 1380 };
+
+  it('moves the box, or zooms by pulling an edge, inside the days', () => {
+    expect(dragView('move', last, -1440, bounds)).toEqual({
+      start: 5 * 1440 + 360,
+      end: 5 * 1440 + 1380,
+    });
+    expect(dragView('start', last, -1440, bounds)).toEqual({
+      start: 5 * 1440 + 360,
+      end: last.end,
+    });
+    expect(dragView('end', last, -2000, bounds)).toEqual({
+      start: last.start,
+      end: last.start + 2,
+    });
+    expect(dragView('move', last, 5000, bounds)).toEqual(last); // already at the end
+  });
+
+  it('zooms around the pointer with the wheel', () => {
+    const zoomed = zoomAround(last, last.start, 0.5, bounds);
+    expect(zoomed).toEqual({ start: last.start, end: last.start + 510 });
+    expect(zoomAround(last, last.start, 100, bounds)).toEqual(bounds);
   });
 });

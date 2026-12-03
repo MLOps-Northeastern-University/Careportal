@@ -105,6 +105,46 @@ export function panView(view: TimelineView, by: number, bounds: TimelineView): T
   return viewAround((view.start + view.end) / 2 + by, view.end - view.start, bounds);
 }
 
+/** What a drag on the week strip does: move the view, or pull one of its edges. */
+export type DragKind = 'move' | 'start' | 'end';
+
+/**
+ * Where a drag on the strip takes the view: moved whole, or one edge pulled (never narrower than
+ * the smallest view, never outside the days).
+ */
+export function dragView(
+  kind: DragKind,
+  from: TimelineView,
+  byMinutes: number,
+  bounds: TimelineView,
+): TimelineView {
+  if (kind === 'move') {
+    return viewAround((from.start + from.end) / 2 + byMinutes, from.end - from.start, bounds);
+  }
+  if (kind === 'start') {
+    const start = Math.min(
+      from.end - MIN_VIEW_MINUTES,
+      Math.max(bounds.start, from.start + byMinutes),
+    );
+    return { start, end: from.end };
+  }
+  const end = Math.max(from.start + MIN_VIEW_MINUTES, Math.min(bounds.end, from.end + byMinutes));
+  return { start: from.start, end };
+}
+
+/** The view zoomed by `factor` (under 1 is in) around a minute, which stays where it is. */
+export function zoomAround(
+  view: TimelineView,
+  minute: number,
+  factor: number,
+  bounds: TimelineView,
+): TimelineView {
+  const span = view.end - view.start;
+  const next = Math.min(bounds.end - bounds.start, Math.max(MIN_VIEW_MINUTES, span * factor));
+  const start = minute - ((minute - view.start) * next) / span;
+  return viewAround(start + next / 2, next, bounds);
+}
+
 export function isWholeDay(view: TimelineView): boolean {
   return view.end - view.start >= TIMELINE_END - TIMELINE_START - 1;
 }
