@@ -144,19 +144,26 @@ describe('Monitoring on the patient page', () => {
 
     const chart = await screen.findByRole('img', { name: /^Symptom timeline, Today:/ });
     expect(chart.getAttribute('aria-label')).toMatch(/2 of 2 doses due so far taken\.$/);
-    expect(region('Symptom timeline').getByRole('radio', { name: 'Today' })).toBeChecked();
+    expect(region('Symptom timeline').getByRole('radio', { name: 'Day' })).toBeChecked();
   });
 
-  it('switches to another day', async () => {
+  it('goes back a day, and out to the whole week', async () => {
     const user = userEvent.setup();
     await openPatient(MARIA);
     await screen.findByRole('img', { name: /^Symptom timeline, Today:/ });
 
-    await user.click(region('Symptom timeline').getByRole('radio', { name: 'Yesterday' }));
-
+    await user.click(region('Symptom timeline').getByRole('button', { name: 'Earlier' }));
     expect(
       await screen.findByRole('img', { name: /^Symptom timeline, Yesterday:.*4 of 4 doses/ }),
     ).toBeInTheDocument();
+
+    await user.click(region('Symptom timeline').getByRole('radio', { name: 'Week' }));
+    expect(
+      await screen.findByRole('img', {
+        name: /^Symptom timeline, [A-Z][a-z]{2} [0-9]+ [A-Z][a-z]+ to Today:/,
+      }),
+    ).toBeInTheDocument();
+    expect(region('Symptom timeline').getByRole('button', { name: 'Later' })).toBeDisabled();
   });
 
   it('turns Live mode on and off from the timeline, and says so', async () => {
@@ -200,9 +207,7 @@ describe('Monitoring on the patient page', () => {
     });
 
     const rows = within(table).getAllByRole('row');
-    expect(rows[0]).toHaveTextContent(
-      'HourOFF likelihood (average)Tremor estimate, 0 to 2 (average)',
-    );
+    expect(rows[0]).toHaveTextContent('HourTremor, 0 to 2 (average)Chance of being OFF (average)');
     expect(within(table).getByText(/Levodopa\/Carbidopa \(7 am\): taken/)).toBeInTheDocument();
     expect(within(table).getByText(/Levodopa\/Carbidopa \(7 pm\): to come/)).toBeInTheDocument();
   });
@@ -246,7 +251,9 @@ describe('Monitoring on the patient page', () => {
   it('shows the last days of a finished period, without a sync time', async () => {
     const patient = await openPatient(WALTER);
 
-    expect(await screen.findByRole('radio', { name: '1 Sept' })).toBeChecked();
+    expect(
+      await screen.findByRole('img', { name: /^Symptom timeline, [A-Z][a-z]{2} 1 Sept:/ }),
+    ).toBeInTheDocument();
     expect(patient.getByText('Watch on left wrist')).toBeInTheDocument();
     expect(patient.queryByText(/^Synced/)).not.toBeInTheDocument();
   });

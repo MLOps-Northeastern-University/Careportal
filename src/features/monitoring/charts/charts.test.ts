@@ -17,8 +17,12 @@ import {
   timelineHours,
   viewAround,
   WHOLE_DAY,
+  nights,
+  panView,
+  wholeRange,
   zoomPoints,
   zoomView,
+  type TimelineRange,
 } from './timeline';
 
 const theme = CHART_THEMES.light;
@@ -79,6 +83,7 @@ const day: MonitoringDay = {
   windows: null,
 };
 const now = at('13:00');
+const today = { dayName: () => 'Today' };
 
 describe('placeDoses', () => {
   it('puts a taken dose at when it was taken, and a missed one at when it was due', () => {
@@ -123,10 +128,8 @@ describe('placeDoses', () => {
       { state: 'late', label: '9 am late', minutesLate: 65 },
       { state: 'skipped', label: '11 am skipped', minutesLate: null },
     ]);
-    const chart = timelineChart({ ...day, doses: doses.map((d) => d.dose) }, 'Today', now, theme);
-    expect(chart.legend.map((l) => l.label)).toEqual(
-      expect.arrayContaining(['Taken over 30 min late', 'Dose skipped']),
-    );
+    const chart = timelineChart({ ...day, doses: doses.map((d) => d.dose) }, now, theme, today);
+    expect(chart.doseLegend.map((l) => l.label)).toEqual(['Taken', 'Over 30 min late', 'Skipped']);
     expect(timelineHours({ ...day, doses: doses.map((d) => d.dose) }, now)[4]?.doses).toEqual([
       'Rasagiline (9 am): taken 10:05 am, 1 h 5 min late',
     ]);
@@ -141,13 +144,13 @@ describe('placeDoses', () => {
 describe('timelineChart', () => {
   it('sums up the day for screen readers', () => {
     expect(offHours(day)).toBeCloseTo(20 / 60);
-    expect(timelineChart(day, 'Today', now, theme).label).toBe(
+    expect(timelineChart(day, now, theme, { dayName: () => 'Today' }).label).toBe(
       'Symptom timeline, Today: over the OFF line for 0.3 h of 0.5 h recorded. 1 of 2 doses due so far taken.',
     );
   });
 
   it('breaks the line where the watch was off, instead of joining across the gap', () => {
-    const { option } = timelineChart(day, 'Today', now, theme);
+    const { option } = timelineChart(day, now, theme, { dayName: () => 'Today' });
     const series = option.series as { name: string; data: unknown[] }[];
     expect(series.find((s) => s.name === 'OFF likelihood')?.data).toEqual([
       [365, 0.8],
@@ -166,9 +169,9 @@ describe('timelineChart', () => {
 
   it("places each check-in at the patient's own answers, filled once answered", () => {
     const placed = placeCheckIns(day);
-    expect(placed.map((c) => [c.minute, c.answered, c.state, c.tremor])).toEqual([
-      [8 * 60 + 9, true, 1, 1], // slight akinesia: at the top, as OFF; slight tremor
-      [10 * 60, false, 0.5, null], // asked, not answered: a ring in the middle
+    expect(placed.map((c) => [c.minute, c.answered, c.answer, c.tremor])).toEqual([
+      [8 * 60 + 9, true, 'off', 1], // slight akinesia: OFF; slight tremor
+      [10 * 60, false, 'unanswered', null],
     ]);
     expect(kinesiaAnswer(-1, false)).toBe('Slight akinesia (OFF)');
     expect(kinesiaAnswer(0, false)).toBe('Good (ON)');
@@ -181,39 +184,61 @@ describe('timelineChart', () => {
       ...day,
       symptoms: day.symptoms.map((s, i) => ({ ...s, asleep: i < 2 ? 0.9 : 0 })),
     };
-    const points = timelineChart(asleep, 'Today', now, theme).legend.map((l) => l.label);
-    expect(points).toContain('Asleep');
-    expect(timelineChart(day, 'Today', now, theme).legend.map((l) => l.label)).not.toContain(
-      'Asleep',
+    const points = timelineChart(asleep, now, theme, { dayName: () => 'Today' }).legend.map(
+      (l) => l.label,
     );
+    expect(points).toContain('Asleep');
+    expect(
+      timelineChart(day, now, theme, { dayName: () => 'Today' }).legend.map((l) => l.label),
+    ).not.toContain('Asleep');
   });
 
-  it('marks each dose, the OFF line and now', () => {
-    const { option } = timelineChart(day, 'Today', now, theme);
-    const series = option.series as { name: string; markLine?: { data: unknown[] } }[];
-    const marks = series.find((s) => s.name === 'OFF likelihood')?.markLine?.data as {
-      xAxis?: number;
-      yAxis?: number;
-      label: { formatter?: string; show?: boolean };
-      lineStyle: { color: string; type: string };
+  it('puts each dose in its lane, labelled, with a line for the one taken; the OFF line and now', () => {
+    const { option } = timelineChart(day, now, theme, today);
+    const series = option.series as {
+      name: string;
+      data: { value: [number, string]; label: { formatter?: string }; itemStyle: object }[];
+      markLine?: { data: unknown[] };
     }[];
-
-    expect(marks[0]?.yAxis).toBe(0.5);
-    expect(marks.map((m) => m.label.formatter ?? 'threshold')).toEqual([
-      'threshold',
-      '7 am',
-      '11 am missed',
-      '3 pm',
-      'Now',
+    const doses = series.find((s) => s.name === 'Doses')?.data ?? [];
+    expect(doses.map((d) => [d.value, d.label.formatter])).toEqual([
+      [[7 * 60 + 8, 'Doses'], '7 am'],
+      [[11 * 60, 'Doses'], '11 am missed'],
+      [[15 * 60, 'Doses'], '3 pm'],
     ]);
-    expect(marks[2]?.lineStyle).toMatchObject({ color: theme.missed, type: 'dashed' });
-    expect(marks.at(-1)?.xAxis).toBe(13 * 60);
+    expect(doses[1]?.itemStyle).toMatchObject({ borderColor: theme.missed });
+    const offMarks = series.find((s) => s.name === 'OFF likelihood')?.markLine?.data as {
+      yAxis?: number;
+    }[];
+    expect(offMarks[0]?.yAxis).toBe(0.5);
+    // On the main panel, tremor: a line for the dose taken, and now.
+    const marks = series.find((s) => s.name === 'Tremor estimate')?.markLine?.data as {
+      xAxis?: number;
+      label: { formatter?: string };
+    }[];
+    expect(marks.map((m) => m.xAxis)).toEqual([7 * 60 + 8, 13 * 60]);
+    expect(marks.at(-1)?.label.formatter).toBe('Now');
+  });
+
+  it('colours each check-in by what the patient said, in its own lane', () => {
+    const { option, checkInLegend } = timelineChart(day, now, theme, today);
+    const series = option.series as { name: string; data: { itemStyle: { color: string } }[] }[];
+    const dots = series.find((s) => s.name === 'Check-ins')?.data ?? [];
+    expect(dots.map((d) => d.itemStyle.color)).toEqual([theme.palette[4], theme.surface]);
+    expect(checkInLegend.map((l) => l.label)).toEqual([
+      'OFF',
+      'Dyskinesia',
+      'Fine (ON)',
+      'Not answered',
+    ]);
   });
 
   it('adds a legend entry only for the kinds of dose the day has', () => {
-    const complete = timelineChart({ ...day, complete: true }, 'Yesterday', now, theme);
-    expect(complete.legend.map((l) => l.label)).toContain('Dose missed');
-    expect(complete.legend.map((l) => l.label)).not.toContain('Dose to come');
+    const complete = timelineChart({ ...day, complete: true }, now, theme, {
+      dayName: () => 'Yesterday',
+    });
+    expect(complete.doseLegend.map((l) => l.label)).toContain('Missed');
+    expect(complete.doseLegend.map((l) => l.label)).not.toContain('To come');
   });
 });
 
@@ -221,6 +246,7 @@ describe('timelineHours', () => {
   it('averages each hour for the table, saying when the watch was off', () => {
     const hours = timelineHours(day, now);
     expect(hours[0]).toEqual({
+      day: '2026-10-21',
       hour: '6 am',
       off: 0.78,
       tremor: 1.3,
@@ -229,6 +255,7 @@ describe('timelineHours', () => {
       checkIns: [],
     });
     expect(hours[1]).toEqual({
+      day: '2026-10-21',
       hour: '7 am',
       off: null,
       tremor: null,
@@ -374,16 +401,14 @@ describe('the zoomed timeline', () => {
   });
 
   it('labels the band as the range within each step, and keeps the view it was given', () => {
-    const chart = timelineChart(windowed, 'Today', now, theme, { start: 360, end: 420 });
-    expect(chart.legend.map((item) => item.label)).toContain('Range within each minute');
-    // The scroll-and-pinch zoom and the slider under the chart show the same view.
+    const chart = timelineChart(windowed, now, theme, { ...today, view: { start: 360, end: 420 } });
+    expect(chart.legend.map((item) => item.label)).toContain('Tremor range within each minute');
     expect(chart.option.dataZoom).toEqual([
       expect.objectContaining({ type: 'inside', startValue: 360, endValue: 420 }),
-      expect.objectContaining({ type: 'slider', startValue: 360, endValue: 420 }),
     ]);
-    expect(timelineChart(day, 'Today', now, theme).legend.map((i) => i.label)).toContain(
-      'Model uncertainty',
-    );
+    expect(
+      timelineChart(day, now, theme, { dayName: () => 'Today' }).legend.map((i) => i.label),
+    ).not.toContain('Model uncertainty');
   });
 
   it('joins neighbouring sleep into one shaded stretch', () => {
@@ -418,5 +443,73 @@ describe('zooming', () => {
     expect(viewAround(720, 60)).toEqual({ start: 690, end: 750 });
     expect(viewAround(1375, 180)).toEqual({ start: 1200, end: 1380 }); // near 11 pm: kept inside
     expect(viewAround(700, 0.5).end - viewAround(700, 0.5).start).toBe(2);
+  });
+});
+
+describe('several days on one axis', () => {
+  const yesterday: MonitoringDay = {
+    ...day,
+    day: '2026-10-20',
+    complete: true,
+    symptoms: day.symptoms.map((s) => ({ ...s, start: new Date(s.start.getTime() - 86_400_000) })),
+    doses: [
+      {
+        medicineName: 'Levodopa/Carbidopa',
+        scheduledFor: '07:00',
+        takenAt: new Date('2026-10-20T07:05:00Z'),
+        skipped: false,
+      },
+    ],
+    checkIns: [],
+  };
+  const range: TimelineRange = { firstDay: '2026-10-20', dayCount: 2, days: [day, yesterday] };
+
+  it("places each day's hours a day apart, from the first day's midnight", () => {
+    const points = zoomPoints(range, wholeRange(2));
+    expect(points.map((p) => p.minute)).toEqual([
+      365,
+      375,
+      485,
+      1440 + 365,
+      1440 + 375,
+      1440 + 485,
+    ]);
+    expect(placeDoses(range, now).map((d) => [d.day, d.minute])).toEqual([
+      ['2026-10-21', 1440 + 7 * 60 + 8],
+      ['2026-10-21', 1440 + 11 * 60],
+      ['2026-10-21', 1440 + 15 * 60],
+      ['2026-10-20', 7 * 60 + 5],
+    ]);
+    expect(nights(2)).toEqual([[23 * 60, 1440 + 6 * 60]]);
+  });
+
+  it('names and sums up the days in view, with the day lines and nights', () => {
+    const names = { dayName: (d: string) => (d === '2026-10-21' ? 'Today' : 'Yesterday') };
+    const both = timelineChart(range, now, theme, names);
+    expect(both.label).toBe(
+      'Symptom timeline, Yesterday to Today: over the OFF line for 0.7 h of 1 h recorded. 2 of 3 doses due so far taken.',
+    );
+    expect(both.legend.map((l) => l.label)).toContain('Night, 11 pm to 6 am');
+    // Over days: no range band, and no labels by the doses.
+    expect(both.legend.map((l) => l.label)).not.toContain('Model uncertainty');
+    const series = both.option.series as { name: string; data: { label: { show?: boolean } }[] }[];
+    expect(series.find((s) => s.name === 'Doses')?.data[0]?.label.show).toBe(false);
+    const one = timelineChart(range, now, theme, { ...names, view: { start: 360, end: 1380 } });
+    expect(one.label).toMatch(/^Symptom timeline, Yesterday: .* 1 of 1 doses/);
+    expect(timelineHours(range, now).map((h) => h.day)).toEqual([
+      ...Array<string>(17).fill('2026-10-20'),
+      ...Array<string>(17).fill('2026-10-21'),
+    ]);
+  });
+
+  it('steps through the days and keeps inside them', () => {
+    const bounds = wholeRange(7);
+    expect(bounds).toEqual({ start: 360, end: 6 * 1440 + 1380 });
+    expect(stepFor(bounds)).toBe(60);
+    expect(stepFor({ start: 360, end: 2 * 1440 + 1380 })).toBe(30);
+    expect(panView({ start: 360, end: 1380 }, 1440, bounds)).toEqual({ start: 1800, end: 2820 });
+    expect(panView({ start: 360, end: 1380 }, -1440, bounds)).toEqual({ start: 360, end: 1380 });
+    expect(zoomView(bounds, 2, bounds)).toEqual(bounds);
+    expect(axisTimes({ start: 360, end: 2 * 1440 + 1380 })).not.toContain(1440);
   });
 });
