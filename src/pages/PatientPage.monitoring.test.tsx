@@ -27,14 +27,36 @@ async function openPatient(patientId: string) {
   return within(await screen.findByRole('article'));
 }
 
+/** The raw movement is collapsed at first: open it, as a clinician would. */
+async function openRawMovement(patientId: string) {
+  await openPatient(patientId);
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Show raw movement' }));
+}
+
 function region(name: string) {
   return within(screen.getByRole('region', { name }));
 }
 
 describe('Monitoring on the patient page', () => {
-  it('hides and shows each axis of the raw movement', async () => {
+  it('keeps the raw movement collapsed until asked for, and remembers it', async () => {
     const user = userEvent.setup();
     await openPatient(MARIA);
+    const toggle = await screen.findByRole('button', { name: 'Show raw movement' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Raw movement' })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(await screen.findByRole('region', { name: 'Raw movement' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide raw movement' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(window.localStorage.getItem('mednova.rawMovement')).toBe('shown');
+  });
+
+  it('hides and shows each axis of the raw movement', async () => {
+    const user = userEvent.setup();
+    await openRawMovement(MARIA);
     const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
     await panel.findByRole('img', { name: /^Raw wrist acceleration, X, Y, Z shown/ });
 
@@ -53,7 +75,7 @@ describe('Monitoring on the patient page', () => {
 
   it('shows what each uploaded chunk carried', async () => {
     const user = userEvent.setup();
-    await openPatient(MARIA);
+    await openRawMovement(MARIA);
     const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
     await panel.findByRole('img', { name: /^Raw wrist acceleration/ });
 
@@ -72,7 +94,7 @@ describe('Monitoring on the patient page', () => {
   });
 
   it('offers windows from 30 minutes to a week', async () => {
-    await openPatient(MARIA);
+    await openRawMovement(MARIA);
     const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
 
     const options = panel.getByRole('combobox', { name: 'Minutes of raw movement to show' });
@@ -85,7 +107,7 @@ describe('Monitoring on the patient page', () => {
 
   it('shows the raw movement the watch sent, and lets you pause it', async () => {
     const user = userEvent.setup();
-    await openPatient(MARIA);
+    await openRawMovement(MARIA);
 
     const panel = await screen.findByRole('region', { name: 'Raw movement' });
     expect(
