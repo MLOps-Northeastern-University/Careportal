@@ -1,4 +1,4 @@
-import { PlusIcon, Trash2Icon } from 'lucide-react';
+import { PlusIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,11 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
+  NativeSelect,
+  NativeSelectOptGroup,
+  NativeSelectOption,
+} from '@/components/ui/native-select';
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -22,11 +27,21 @@ import {
 } from '@/components/ui/sheet';
 import { showErrorsAndFocus } from '@/lib/forms';
 import { useReplacePrescription } from '../api/queries';
+import { formatDoseTime } from '../model/doseTimes';
 import type { Medicine } from '../model/medicine';
 import {
+  findMedicine,
+  MEDICINE_GROUPS,
+  PARKINSONS_MEDICINES,
+  TIMES_PER_DAY,
+} from '../model/parkinsonsMedicines';
+import {
   checkPrescription,
+  draftName,
   draftsFromPrescription,
   emptyMedicineDraft,
+  nextDoseTime,
+  OTHER,
   PRESCRIPTION_LIMITS,
   type MedicineDraft,
   type MedicineDraftErrors,
@@ -48,7 +63,9 @@ export function PrescriptionEditor({ open, onOpenChange, ...props }: Prescriptio
         className="w-full sm:max-w-lg"
         // Start in the first field rather than on the first button, which removes a medicine.
         onOpenAutoFocus={(event) => {
-          const firstInput = (event.currentTarget as HTMLElement).querySelector('input');
+          const firstInput = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+            'select, input',
+          );
           if (firstInput) {
             event.preventDefault();
             firstInput.focus();
@@ -158,12 +175,43 @@ interface MedicineFieldsProps {
   onRemove: () => void;
 }
 
+const QUICK_TIMES: { perDay: 1 | 2 | 3 | 4; label: string }[] = [
+  { perDay: 1, label: 'Once' },
+  { perDay: 2, label: 'Twice' },
+  { perDay: 3, label: '3 times' },
+  { perDay: 4, label: '4 times' },
+];
+
 function MedicineFields({ draft, number, errors, onChange, onRemove }: MedicineFieldsProps) {
   const id = `medicine-${draft.key}`;
-  const label = draft.name.trim() || `medicine ${number}`;
+  const label = draftName(draft) || `medicine ${number}`;
+  const listed = draft.medicine === OTHER ? undefined : findMedicine(draft.medicine);
+
+  const chooseMedicine = (value: string) => {
+    const next = value === OTHER ? undefined : findMedicine(value);
+    onChange({
+      medicine: value,
+      // A strength of the medicine before stays only if this one has it too.
+      strength:
+        next && next.strengths.includes(draft.strength)
+          ? draft.strength
+          : next?.strengths.length === 1
+            ? (next.strengths[0] ?? '')
+            : value === OTHER
+              ? OTHER
+              : '',
+      // Its usual times, if none are set yet.
+      times: draft.times.length === 0 && next ? [...TIMES_PER_DAY[next.perDay]] : draft.times,
+    });
+  };
+
+  const setTime = (index: number, value: string) =>
+    onChange({ times: draft.times.map((t, i) => (i === index ? value : t)) });
+  const removeTime = (index: number) =>
+    onChange({ times: draft.times.filter((_, i) => i !== index) });
 
   return (
-    <FieldSet className="rounded-lg border p-4">
+    <FieldSet className="rounded-lg border p-4" aria-label={`Medicine ${number}`}>
       <div className="flex items-center justify-between gap-2">
         <FieldLegend variant="label">Medicine {number}</FieldLegend>
         <Button type="button" variant="ghost" size="icon-sm" onClick={onRemove}>
@@ -173,44 +221,151 @@ function MedicineFields({ draft, number, errors, onChange, onRemove }: MedicineF
       </div>
       <FieldGroup className="gap-4">
         <Field data-invalid={Boolean(errors.name)}>
-          <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
-          <Input
+          <FieldLabel htmlFor={`${id}-name`}>Medicine</FieldLabel>
+          <NativeSelect
             id={`${id}-name`}
-            value={draft.name}
-            autoComplete="off"
-            maxLength={PRESCRIPTION_LIMITS.nameLength}
-            aria-invalid={Boolean(errors.name)}
-            onChange={(event) => onChange({ name: event.target.value })}
-          />
+            className="w-full"
+            value={draft.medicine}
+            aria-invalid={Boolean(errors.name) && draft.medicine !== OTHER}
+            onChange={(event) => chooseMedicine(event.target.value)}
+          >
+            <NativeSelectOption value="" disabled>
+              Choose a medicine
+            </NativeSelectOption>
+            {MEDICINE_GROUPS.map((group) => (
+              <NativeSelectOptGroup key={group} label={group}>
+                {PARKINSONS_MEDICINES.filter((m) => m.group === group).map((m) => (
+                  <NativeSelectOption key={m.name} value={m.name}>
+                    {m.label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelectOptGroup>
+            ))}
+            <NativeSelectOption value={OTHER}>Other (type the name)</NativeSelectOption>
+          </NativeSelect>
+          {draft.medicine === OTHER && (
+            <>
+              <Input
+                id={`${id}-other-name`}
+                aria-label="Medicine name"
+                value={draft.otherName}
+                autoComplete="off"
+                maxLength={PRESCRIPTION_LIMITS.nameLength}
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={`${id}-other-hint`}
+                onChange={(event) => onChange({ otherName: event.target.value })}
+              />
+              <FieldDescription id={`${id}-other-hint`}>
+                Reminders work for any medicine, but the model only counts the listed ones.
+              </FieldDescription>
+            </>
+          )}
           <FieldError>{errors.name}</FieldError>
         </Field>
+
         <Field data-invalid={Boolean(errors.dose)}>
-          <FieldLabel htmlFor={`${id}-dose`}>Dose</FieldLabel>
-          <Input
-            id={`${id}-dose`}
-            value={draft.dose}
-            autoComplete="off"
-            maxLength={PRESCRIPTION_LIMITS.doseLength}
-            aria-invalid={Boolean(errors.dose)}
-            onChange={(event) => onChange({ dose: event.target.value })}
-          />
+          <FieldLabel htmlFor={`${id}-dose`}>Strength</FieldLabel>
+          {listed ? (
+            <NativeSelect
+              id={`${id}-dose`}
+              className="w-full"
+              value={draft.strength}
+              aria-invalid={Boolean(errors.dose) && draft.strength !== OTHER}
+              onChange={(event) =>
+                onChange({
+                  strength: event.target.value,
+                  otherDose: event.target.value === OTHER ? draft.otherDose : '',
+                })
+              }
+            >
+              <NativeSelectOption value="" disabled>
+                Choose a strength
+              </NativeSelectOption>
+              {listed.strengths.map((s) => (
+                <NativeSelectOption key={s} value={s}>
+                  {s}
+                </NativeSelectOption>
+              ))}
+              <NativeSelectOption value={OTHER}>Other (type the dose)</NativeSelectOption>
+            </NativeSelect>
+          ) : null}
+          {(!listed || draft.strength === OTHER) && (
+            <Input
+              id={listed ? `${id}-other-dose` : `${id}-dose`}
+              aria-label={listed ? 'Dose' : undefined}
+              value={draft.otherDose}
+              placeholder="For example 100/25 mg"
+              autoComplete="off"
+              disabled={draft.medicine === ''}
+              maxLength={PRESCRIPTION_LIMITS.doseLength}
+              aria-invalid={Boolean(errors.dose)}
+              onChange={(event) => onChange({ strength: OTHER, otherDose: event.target.value })}
+            />
+          )}
           <FieldError>{errors.dose}</FieldError>
         </Field>
-        <Field data-invalid={Boolean(errors.times)}>
-          <FieldLabel htmlFor={`${id}-times`}>Times</FieldLabel>
-          <Input
-            id={`${id}-times`}
-            value={draft.times}
-            autoComplete="off"
-            aria-invalid={Boolean(errors.times)}
-            aria-describedby={`${id}-times-hint`}
-            onChange={(event) => onChange({ times: event.target.value })}
-          />
-          <FieldDescription id={`${id}-times-hint`}>
-            Separate times with commas, for example 7 am, 11 am, 3 pm.
-          </FieldDescription>
+
+        <FieldSet data-invalid={Boolean(errors.times)}>
+          <FieldLegend variant="label">Times</FieldLegend>
+          <ul className="flex flex-wrap gap-2" aria-label="Times of day">
+            {draft.times.map((time, index) => (
+              <li key={index} className="flex items-center gap-0.5 rounded-lg border px-1 py-0.5">
+                <Input
+                  type="time"
+                  step={300}
+                  className="h-7 w-[6.5rem] border-0 px-1 shadow-none"
+                  aria-label={`Dose time ${index + 1}`}
+                  aria-invalid={Boolean(errors.times) && time === ''}
+                  value={time}
+                  onChange={(event) => setTime(index, event.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => removeTime(index)}
+                >
+                  <XIcon aria-hidden="true" />
+                  <span className="sr-only">
+                    Remove {time ? formatDoseTime(time) : `time ${index + 1}`}
+                  </span>
+                </Button>
+              </li>
+            ))}
+            <li>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-invalid={Boolean(errors.times) && draft.times.length === 0}
+                disabled={draft.times.length >= PRESCRIPTION_LIMITS.timesPerMedicine}
+                onClick={() => onChange({ times: [...draft.times, nextDoseTime(draft.times)] })}
+              >
+                <PlusIcon aria-hidden="true" data-icon="inline-start" />
+                Add time
+              </Button>
+            </li>
+          </ul>
+          <div className="flex flex-wrap items-center gap-1.5 text-sm">
+            <span className="text-muted-foreground" id={`${id}-quick`}>
+              A day:
+            </span>
+            <div role="group" aria-labelledby={`${id}-quick`} className="flex flex-wrap gap-1.5">
+              {QUICK_TIMES.map((q) => (
+                <Button
+                  key={q.perDay}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onChange({ times: [...TIMES_PER_DAY[q.perDay]] })}
+                >
+                  {q.label}
+                </Button>
+              ))}
+            </div>
+          </div>
           <FieldError>{errors.times}</FieldError>
-        </Field>
+        </FieldSet>
       </FieldGroup>
     </FieldSet>
   );
