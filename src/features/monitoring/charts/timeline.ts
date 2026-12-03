@@ -30,6 +30,23 @@ export const WHOLE_DAY: TimelineView = { start: TIMELINE_START, end: TIMELINE_EN
 /** The narrowest view: a couple of minutes, about a dozen 10-second windows. */
 export const MIN_VIEW_MINUTES = 2;
 
+/** A view of span minutes around a minute, kept inside the waking day. */
+export function viewAround(center: number, span: number): TimelineView {
+  const whole = TIMELINE_END - TIMELINE_START;
+  const width = Math.min(whole, Math.max(MIN_VIEW_MINUTES, span));
+  const start = Math.min(TIMELINE_END - width, Math.max(TIMELINE_START, center - width / 2));
+  return { start, end: start + width };
+}
+
+/** The view zoomed in (factor < 1) or out (factor > 1), around its middle. */
+export function zoomView(view: TimelineView, factor: number): TimelineView {
+  return viewAround((view.start + view.end) / 2, (view.end - view.start) * factor);
+}
+
+export function isWholeDay(view: TimelineView): boolean {
+  return view.end - view.start >= TIMELINE_END - TIMELINE_START - 1;
+}
+
 /** Asleep from this likelihood: shaded on the timeline. */
 export const ASLEEP_FROM = 0.5;
 
@@ -505,7 +522,8 @@ export function timelineChart(
         );
       },
     },
-    // Scroll or pinch to zoom, drag to pan; the view comes back in, as the zoom event, to regroup.
+    // Scroll or pinch to zoom, drag to pan, or move the slider under the chart; the view comes
+    // back in, as the zoom event, to regroup.
     dataZoom: [
       {
         type: 'inside',
@@ -514,6 +532,27 @@ export function timelineChart(
         startValue: view.start,
         endValue: view.end,
         minValueSpan: MIN_VIEW_MINUTES,
+      },
+      {
+        type: 'slider',
+        xAxisIndex: [0, 1],
+        filterMode: 'none',
+        startValue: view.start,
+        endValue: view.end,
+        minValueSpan: MIN_VIEW_MINUTES,
+        top: 318,
+        left: 44,
+        right: 12,
+        height: 16,
+        showDetail: false,
+        brushSelect: false,
+        showDataShadow: false,
+        borderColor: theme.gridLine,
+        backgroundColor: 'transparent',
+        fillerColor: withAlpha(theme.tremor, 0.18),
+        handleStyle: { color: theme.surface, borderColor: theme.tremor },
+        moveHandleSize: 0,
+        textStyle: { color: theme.inkMuted },
       },
     ],
     xAxis: [0, 1].map((gridIndex) => ({

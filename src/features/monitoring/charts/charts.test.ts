@@ -6,6 +6,7 @@ import { offTimeTrendChart } from './offTimeTrend';
 import {
   asleepStretches,
   axisTimes,
+  isWholeDay,
   kinesiaAnswer,
   offHours,
   placeCheckIns,
@@ -14,8 +15,10 @@ import {
   stepName,
   timelineChart,
   timelineHours,
+  viewAround,
   WHOLE_DAY,
   zoomPoints,
+  zoomView,
 } from './timeline';
 
 const theme = CHART_THEMES.light;
@@ -373,8 +376,10 @@ describe('the zoomed timeline', () => {
   it('labels the band as the range within each step, and keeps the view it was given', () => {
     const chart = timelineChart(windowed, 'Today', now, theme, { start: 360, end: 420 });
     expect(chart.legend.map((item) => item.label)).toContain('Range within each minute');
+    // The scroll-and-pinch zoom and the slider under the chart show the same view.
     expect(chart.option.dataZoom).toEqual([
-      expect.objectContaining({ startValue: 360, endValue: 420 }),
+      expect.objectContaining({ type: 'inside', startValue: 360, endValue: 420 }),
+      expect.objectContaining({ type: 'slider', startValue: 360, endValue: 420 }),
     ]);
     expect(timelineChart(day, 'Today', now, theme).legend.map((i) => i.label)).toContain(
       'Model uncertainty',
@@ -397,5 +402,21 @@ describe('the zoomed timeline', () => {
     expect(axisTimes({ start: 482, end: 600 })).toEqual([
       490, 500, 510, 520, 530, 540, 550, 560, 570, 580, 590, 600,
     ]);
+  });
+});
+
+describe('zooming', () => {
+  it('zooms around the middle of the view, inside the waking day', () => {
+    expect(zoomView({ start: 600, end: 720 }, 0.5)).toEqual({ start: 630, end: 690 });
+    expect(zoomView({ start: 600, end: 720 }, 2)).toEqual({ start: 540, end: 780 });
+    // Out past the day's edges: moved back inside, and never wider than the day.
+    expect(zoomView({ start: 360, end: 480 }, 2)).toEqual({ start: 360, end: 600 });
+    expect(isWholeDay(zoomView(WHOLE_DAY, 4))).toBe(true);
+  });
+
+  it('centres a preset on a minute, but never narrower than the smallest view', () => {
+    expect(viewAround(720, 60)).toEqual({ start: 690, end: 750 });
+    expect(viewAround(1375, 180)).toEqual({ start: 1200, end: 1380 }); // near 11 pm: kept inside
+    expect(viewAround(700, 0.5).end - viewAround(700, 0.5).start).toBe(2);
   });
 });

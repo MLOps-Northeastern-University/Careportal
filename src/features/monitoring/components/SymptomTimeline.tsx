@@ -1,4 +1,4 @@
-import { RadioIcon } from 'lucide-react';
+import { RadioIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chart } from '@/components/charts/Chart';
 import { ChartLegend } from '@/components/charts/ChartLegend';
@@ -12,16 +12,20 @@ import { formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useMonitoringDay } from '../api/queries';
 import {
+  isWholeDay,
+  MIN_VIEW_MINUTES,
   stepFor,
   stepName,
   TIMELINE_END,
   TIMELINE_START,
   timelineChart,
   timelineHours,
+  viewAround,
   WHOLE_DAY,
+  zoomView,
   type TimelineView,
 } from '../charts/timeline';
-import { browserTimeZone, recentDays } from '../model/days';
+import { browserTimeZone, minutesIntoDay, recentDays } from '../model/days';
 import type { MonitoringSummary } from '../model/monitoring';
 import { ChartPanel, PanelState } from './ChartPanel';
 
@@ -33,6 +37,12 @@ interface SymptomTimelineProps {
 
 /** After a scroll or pinch stops for this long, the line is regrouped for the new view. */
 const ZOOM_SETTLE_MS = 150;
+
+/** The views the presets jump to, in minutes; the whole day is its own. */
+const PRESETS = [
+  { span: 60, label: '1 h' },
+  { span: 180, label: '3 h' },
+] as const;
 
 /**
  * One day of watch estimates, doses and check-ins, with the last few days to pick from.
@@ -82,7 +92,20 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
     },
     [setView],
   );
-  const zoomedIn = view.end - view.start < TIMELINE_END - TIMELINE_START - 1;
+  const span = view.end - view.start;
+  // Where a preset centres: now on today, else the middle of the view.
+  const nowMinute = minutesIntoDay(now, timezone);
+  const presetCenter =
+    isToday && isWholeDay(view) && nowMinute > TIMELINE_START
+      ? nowMinute
+      : (view.start + view.end) / 2;
+  const preset = isWholeDay(view)
+    ? 'day'
+    : (PRESETS.find((p) => Math.abs(p.span - span) < 1)?.label ?? '');
+  const onDoubleClick = useCallback(
+    (minute: number) => setView(viewAround(minute, Math.max(MIN_VIEW_MINUTES, span / 3))),
+    [setView, span],
+  );
 
   const theme = useChartTheme();
   const chart = useMemo(
@@ -101,7 +124,7 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
         <>
           Watch estimates through the day, with doses and check-ins.
           {hasWindows &&
-            ` Scroll or pinch on the chart to zoom in, down to single 10-second windows; showing each ${stepName(stepFor(view))}.`}
+            ` Zoom with the buttons, the slider, a double click, or scroll and pinch, down to single 10-second windows; showing each ${stepName(stepFor(view))}.`}
           {live &&
             ' Live: the watch sends a minute at a time, and the chart updates every 15 seconds.'}
           {inOtherZone && ` Times are the patient's own (${timezone}).`}
@@ -109,11 +132,45 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
       }
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          {zoomedIn && (
-            <Button variant="outline" size="sm" onClick={() => setView(WHOLE_DAY)}>
-              Whole day
+          <div role="group" aria-label="Zoom" className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="Zoom out"
+              disabled={isWholeDay(view)}
+              onClick={() => setView(zoomView(view, 2))}
+            >
+              <ZoomOutIcon />
             </Button>
-          )}
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="Zoom in"
+              disabled={span <= MIN_VIEW_MINUTES + 0.01}
+              onClick={() => setView(zoomView(view, 0.5))}
+            >
+              <ZoomInIcon />
+            </Button>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              aria-label="Time shown"
+              value={preset}
+              onValueChange={(value) => {
+                if (value === 'day') setView(WHOLE_DAY);
+                const chosen = PRESETS.find((p) => p.label === value);
+                if (chosen) setView(viewAround(presetCenter, chosen.span));
+              }}
+            >
+              {PRESETS.map((p) => (
+                <ToggleGroupItem key={p.label} value={p.label}>
+                  {p.label}
+                </ToggleGroupItem>
+              ))}
+              <ToggleGroupItem value="day">Day</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
           {carePlan.data && (
             <Toggle
               variant="outline"
@@ -160,7 +217,13 @@ export function SymptomTimeline({ patientId, summary, now }: SymptomTimelineProp
           <ChartLegend items={chart.legend} />
           {/* While another day loads, the last one stays, faded, so the page doesn't jump. */}
           <div className={cn('transition-opacity', isPlaceholderData && 'opacity-50')}>
-            <Chart option={chart.option} label={chart.label} className="h-80" onZoom={onZoom} />
+            <Chart
+              option={chart.option}
+              label={chart.label}
+              className="h-[21.5rem]"
+              onZoom={onZoom}
+              onDoubleClick={onDoubleClick}
+            />
           </div>
           <ChartTable
             caption={`Symptoms by hour, ${dayLabel}`}

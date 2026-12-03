@@ -185,7 +185,7 @@ describe('Monitoring on the patient page', () => {
     await openPatient(MARIA);
     await screen.findByRole('img', { name: /^Symptom timeline, Today:/ });
     expect(
-      region('Symptom timeline').getByText(/zoom in, down to single 10-second windows/),
+      region('Symptom timeline').getByText(/down to single 10-second windows/),
     ).toBeInTheDocument();
   });
 
