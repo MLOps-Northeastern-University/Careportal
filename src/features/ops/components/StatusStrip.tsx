@@ -2,7 +2,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/states/ErrorState';
 import { formatTimeAgo } from '@/lib/format';
 import { useOpsStatus } from '../api/queries';
-import { driftSummary } from '../model/ops';
+import { driftSummary, worstDriftOutput } from '../model/ops';
 import { StatusDot } from './shared';
 
 /** The five lights at the top of the page: engine, scoring, drift, alerts and the model in use. */
@@ -40,6 +40,7 @@ export function StatusStrip({ now }: { now: Date }) {
   const scored = scoring.lastScoredAt;
   const stale = !scored || now.getTime() - scored.getTime() > 2 * 3_600_000;
   const d = driftSummary(drift);
+  const worst = worstDriftOutput(drift);
 
   const tiles = [
     {
@@ -60,9 +61,9 @@ export function StatusStrip({ now }: { now: Date }) {
       tone: d.tone,
       text: d.text,
       sub: drift.checked
-        ? drift.latestPsi === null
+        ? worst?.latestPsi == null
           ? 'Waiting for a night with enough hours'
-          : `psi_p_off ${drift.latestPsi.toFixed(3)} · retrain over ${drift.limit} for ${drift.nightsNeeded} nights`
+          : `${worst.metric} ${worst.latestPsi.toFixed(3)} · retrain over ${drift.limit} for ${drift.nightsNeeded} nights`
         : 'This release has no prediction reference',
     },
     {

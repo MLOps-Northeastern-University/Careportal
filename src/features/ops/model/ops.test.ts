@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  balancedAccuracy,
+  classMatrixOf,
   confusionOf,
   driftSummary,
   lastWeekTotal,
@@ -7,6 +9,8 @@ import {
   patientsPerNight,
   seriesOf,
   weekChange,
+  worstDriftOutput,
+  type DriftOutput,
   type DriftStatus,
   type MetricRow,
 } from './ops';
@@ -76,6 +80,69 @@ describe('reading the nightly rows', () => {
     ];
     expect(patientsPerNight(rows).map((v) => v.value)).toEqual([9, null]);
   });
+
+  it('sums the 3-by-3 tables of the last 7 nights, and scores each answer the same', () => {
+    const matrix = [
+      [3, 1, 0],
+      [2, 6, 0],
+      [0, 1, 1],
+    ];
+    const rows = nights(9).map((n) =>
+      row(n, 'state_balanced_accuracy', 0.6, {
+        details: { classes: ['off', 'on', 'dyskinetic'], matrix, patients: 6 },
+      }),
+    );
+    rows.push(
+      row('2026-11-09', 'state_balanced_accuracy', 0.5, {
+        slice: 'dbs=yes',
+        details: {
+          classes: ['off', 'on', 'dyskinetic'],
+          matrix: [
+            [100, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+          ],
+        },
+      }),
+    );
+    const table = classMatrixOf(rows, 'state_balanced_accuracy')!;
+    expect(table.classes).toEqual(['off', 'on', 'dyskinetic']);
+    expect(table.matrix).toEqual([
+      [21, 7, 0],
+      [14, 42, 0],
+      [0, 7, 7],
+    ]);
+    expect(table.total).toBe(98);
+    // (3/4 + 6/8 + 1/2) / 3
+    expect(table.balancedAccuracy).toBeCloseTo(2 / 3);
+    expect(classMatrixOf(rows, 'tremor_balanced_accuracy')).toBeNull();
+    expect(
+      classMatrixOf(
+        [
+          row('2026-11-01', 'tremor_balanced_accuracy', 0.5, {
+            details: { classes: ['none'], matrix: [[1, 2]] },
+          }),
+        ],
+        'tremor_balanced_accuracy',
+      ),
+    ).toBeNull();
+  });
+
+  it('leaves out answers nobody gave from the balanced accuracy', () => {
+    expect(
+      balancedAccuracy([
+        [4, 0, 0],
+        [0, 0, 0],
+        [1, 0, 1],
+      ]),
+    ).toBeCloseTo(0.75);
+    expect(
+      balancedAccuracy([
+        [0, 0],
+        [0, 0],
+      ]),
+    ).toBeNull();
+  });
 });
 
 describe('the drift light', () => {
@@ -86,17 +153,57 @@ describe('the drift light', () => {
     nightsOver: 0,
     nightsNeeded: 3,
     limit: 0.25,
+    outputs: [],
     ...over,
+  });
+  const output = (o: string, latestPsi: number | null, nightsOver = 0): DriftOutput => ({
+    output: o,
+    metric: `psi_${o}`,
+    checked: true,
+    latestNight: '2026-11-30',
+    latestPsi,
+    nightsOver,
   });
 
   it('says how close the rule is, and when it can’t be checked at all', () => {
     expect(driftSummary(drift({}))).toEqual({ tone: 'ok', text: 'Steady' });
     expect(driftSummary(drift({ nightsOver: 2, latestPsi: 0.3 }))).toEqual({
       tone: 'warn',
-      text: '2 of 3 nights',
+      text: 'P(OFF): 2 of 3 nights',
     });
-    expect(driftSummary(drift({ nightsOver: 3, latestPsi: 0.3 })).text).toBe('Retrain requested');
+    expect(driftSummary(drift({ nightsOver: 3, latestPsi: 0.3 }))).toEqual({
+      tone: 'bad',
+      text: 'P(OFF): retrain requested',
+    });
     expect(driftSummary(drift({ latestPsi: null })).text).toBe('No data yet');
     expect(driftSummary(drift({ checked: false }))).toEqual({ tone: 'off', text: 'Not checked' });
+  });
+
+  it('follows whichever output is closest to the rule', () => {
+    const outputs = [
+      output('p_off', 0.31, 1),
+      output('p_dyskinetic', 0.05),
+      output('p_any_tremor', 0.27, 2),
+    ];
+    expect(worstDriftOutput(drift({ outputs }))?.output).toBe('p_any_tremor');
+    expect(driftSummary(drift({ outputs }))).toEqual({
+      tone: 'warn',
+      text: 'P(any tremor): 2 of 3 nights',
+    });
+    // No night over: the highest PSI is the closest.
+    const quiet = [
+      output('p_off', 0.08),
+      output('p_dyskinetic', 0.12),
+      output('p_any_tremor', null),
+    ];
+    expect(worstDriftOutput(drift({ outputs: quiet }))?.output).toBe('p_dyskinetic');
+    expect(driftSummary(drift({ outputs: quiet })).text).toBe('Steady');
+    // An output the release can't check doesn't count.
+    const unchecked = [
+      output('p_off', 0.08),
+      { ...output('p_any_tremor', 0.4, 3), checked: false },
+    ];
+    expect(worstDriftOutput(drift({ outputs: unchecked }))?.output).toBe('p_off');
+    expect(worstDriftOutput(drift({ outputs: [output('p_off', null)] }))).toBeNull();
   });
 });

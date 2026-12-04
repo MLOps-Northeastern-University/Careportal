@@ -19,9 +19,11 @@ describe('Monitoring', () => {
     await openMonitoring();
     const status = await screen.findByRole('list', { name: 'Service status' });
     expect(within(status).getByText('Serving v1')).toBeInTheDocument();
-    expect(within(status).getByText('2 of 3 nights')).toBeInTheDocument();
+    expect(within(status).getByText('P(OFF): 2 of 3 nights')).toBeInTheDocument();
     expect(within(status).getByText('2 open')).toBeInTheDocument();
     expect(await screen.findByText('Agreement with check-ins')).toBeInTheDocument();
+    expect(await screen.findByText('Dyskinesia recall, last 7 nights')).toBeInTheDocument();
+    expect(screen.getByText('Tremor recall, last 7 nights')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
     expect(
       await screen.findByText(
@@ -56,6 +58,66 @@ describe('Monitoring', () => {
     expect(within(matrix).getAllByText('agree')).toHaveLength(2);
   });
 
+  it('shows dyskinesia, tremor and balanced accuracy, by DBS too', async () => {
+    const { user } = await openMonitoring('/admin/monitoring?tab=model');
+    for (const name of [
+      'Dyskinesia recall',
+      'Tremor recall',
+      'State balanced accuracy',
+      'Tremor balanced accuracy',
+    ])
+      expect(await screen.findByRole('radio', { name })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Tremor balanced accuracy' }));
+    await user.click(screen.getByRole('radio', { name: 'By DBS' }));
+    expect((await screen.findAllByText('No DBS')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('radio', { name: 'By DBS' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('shows the OFF, ON or dyskinetic and the tremor tables, agreement on the diagonal', async () => {
+    await openMonitoring('/admin/monitoring?tab=model');
+    expect(await screen.findByText('OFF, ON or dyskinetic, last 7 nights')).toBeInTheDocument();
+    const state = await screen.findByRole('table', { name: /likeliest state/ });
+    expect(within(state).getAllByText('agree')).toHaveLength(3);
+    expect(within(state).getAllByText('disagree')).toHaveLength(6);
+    expect(
+      within(state).getByRole('columnheader', { name: 'Model: Dyskinetic' }),
+    ).toBeInTheDocument();
+    expect(within(state).getByRole('rowheader', { name: 'Check-in: OFF' })).toBeInTheDocument();
+    const tremor = screen.getByRole('table', { name: /likeliest tremor level/ });
+    expect(within(tremor).getByRole('columnheader', { name: 'Model: Severe' })).toBeInTheDocument();
+    expect(within(tremor).getAllByText('agree')).toHaveLength(3);
+    expect(screen.getAllByText(/^Balanced accuracy \d+%$/)).toHaveLength(2);
+  });
+
+  it('says plainly when there is nothing for the 3-way tables', async () => {
+    server.use(
+      http.get(apiUrl('/v1/admin/monitoring/metrics'), () =>
+        HttpResponse.json({
+          model_id: 'parkinsons-risk-v1',
+          nights: 30,
+          rows: [
+            {
+              night: '2026-11-30',
+              model_id: 'parkinsons-risk-v1',
+              name: 'accuracy',
+              slice: 'all',
+              value: 0.7,
+              count: 40,
+              details: null,
+            },
+          ],
+        }),
+      ),
+    );
+    await openMonitoring('/admin/monitoring?tab=model');
+    expect(
+      await screen.findByText('No check-ins with a movement answer in the last 7 nights.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('No check-ins with a tremor answer in the last 7 nights.'),
+    ).toBeInTheDocument();
+  });
+
   it('acknowledges an open alert, which stays open and is audited', async () => {
     const before = fakeAudit.all().length;
     const { user } = await openMonitoring('/admin/monitoring?tab=alerts');
@@ -86,6 +148,10 @@ describe('Monitoring', () => {
   it('shows the retraining rule against the last nights, and the drift reports', async () => {
     await openMonitoring('/admin/monitoring?tab=drift');
     const nights = await screen.findByRole('list', { name: 'The last nights' });
+    expect(screen.getByText('P(OFF), the closest to the rule')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Any of P\(OFF\), P\(dyskinesia\) or P\(any tremor\)/),
+    ).toBeInTheDocument();
     expect(within(nights).getAllByText('over')).toHaveLength(2);
     expect(within(nights).getAllByText('under')).toHaveLength(1);
     expect(screen.getByText('Input drift')).toBeInTheDocument();

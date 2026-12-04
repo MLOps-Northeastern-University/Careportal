@@ -1554,6 +1554,60 @@
         "title": "DosesSaved",
         "type": "object"
       },
+      "DriftOutput": {
+        "description": "One output's drift: P(OFF), P(dyskinetic) or P(any tremor) (app/scoring/drift.py, OUTPUTS).",
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "latest_night": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Night"
+          },
+          "latest_psi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Psi"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "nights_over": {
+            "title": "Nights Over",
+            "type": "integer"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          }
+        },
+        "required": [
+          "output",
+          "metric",
+          "checked",
+          "latest_night",
+          "latest_psi",
+          "nights_over"
+        ],
+        "title": "DriftOutput",
+        "type": "object"
+      },
       "DriftReport": {
         "properties": {
           "location": {
@@ -1641,6 +1695,14 @@
           "nights_over": {
             "title": "Nights Over",
             "type": "integer"
+          },
+          "outputs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DriftOutput"
+            },
+            "title": "Outputs",
+            "type": "array"
           }
         },
         "required": [
@@ -9888,7 +9950,7 @@
     },
     "/v1/staff/patients/{patient_id}/archive": {
       "post": {
-        "description": "Archive a patient: out of the patient list, the notifications, the inbox and the appointment\nqueue, with every record kept. Not while monitoring is active: end it first. A code the patient\nhasn't used stops working. POST .../restore undoes it.",
+        "description": "Archive a patient: out of the patient list, the notifications, the inbox and the appointment\nqueue, with every record kept. Not while monitoring is active: end it first. The nightly job also\narchives patients ARCHIVE_AFTER_DAYS (1) after their monitoring ends. A code the patient\nhasn't used stops working. POST .../restore undoes it.",
         "operationId": "archive_patient_v1_staff_patients__patient_id__archive_post",
         "parameters": [
           {

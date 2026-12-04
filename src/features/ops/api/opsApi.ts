@@ -44,6 +44,14 @@ export async function getStatus(signal?: AbortSignal): Promise<OpsStatus> {
       nightsOver: s.drift.nights_over,
       nightsNeeded: s.drift.nights_needed,
       limit: s.drift.limit,
+      outputs: (s.drift.outputs ?? []).map((o) => ({
+        output: o.output,
+        metric: o.metric,
+        checked: o.checked,
+        latestNight: o.latest_night,
+        latestPsi: o.latest_psi,
+        nightsOver: o.nights_over,
+      })),
     },
     alerts: { open: s.alerts.open, acknowledged: s.alerts.acknowledged },
   };

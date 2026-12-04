@@ -16,14 +16,28 @@ export interface EngineStatus {
   lastError: string | null;
 }
 
+/** One output's drift: P(OFF), P(dyskinetic) or P(any tremor). */
+export interface DriftOutput {
+  /** "p_off", "p_dyskinetic" or "p_any_tremor". */
+  output: string;
+  /** The nightly row it reads, e.g. "psi_p_off". */
+  metric: string;
+  checked: boolean;
+  latestNight: string | null;
+  latestPsi: number | null;
+  nightsOver: number;
+}
+
 export interface DriftStatus {
   /** False when the release has no prediction reference, so drift isn't checked at all. */
   checked: boolean;
+  /** The top-level numbers are P(OFF)'s; outputs has all three (P(OFF) first). */
   latestNight: string | null;
   latestPsi: number | null;
   nightsOver: number;
   nightsNeeded: number;
   limit: number;
+  outputs: DriftOutput[];
 }
 
 export interface OpsStatus {
@@ -131,7 +145,16 @@ export const SOURCE_LABELS: Record<AlertSource, string> = {
 };
 
 /** The agreement metrics the Model tab can show, from the nightly job (app/model_metrics.py). */
-export const AGREEMENT_METRICS = ['accuracy', 'off_recall', 'off_precision', 'brier'] as const;
+export const AGREEMENT_METRICS = [
+  'accuracy',
+  'off_recall',
+  'off_precision',
+  'brier',
+  'dyskinetic_recall',
+  'tremor_recall',
+  'state_balanced_accuracy',
+  'tremor_balanced_accuracy',
+] as const;
 export type AgreementMetric = (typeof AGREEMENT_METRICS)[number];
 
 export const AGREEMENT_LABELS: Record<AgreementMetric, string> = {
@@ -139,12 +162,40 @@ export const AGREEMENT_LABELS: Record<AgreementMetric, string> = {
   off_recall: 'OFF recall',
   off_precision: 'OFF precision',
   brier: 'Brier score',
+  dyskinetic_recall: 'Dyskinesia recall',
+  tremor_recall: 'Tremor recall',
+  state_balanced_accuracy: 'State balanced accuracy',
+  tremor_balanced_accuracy: 'Tremor balanced accuracy',
+};
+
+/** The model outputs the drift check follows (metric psi_<output>), in the Backend's order. */
+export const DRIFT_OUTPUTS = [
+  ['p_off', 'psi_p_off', 'P(OFF)'],
+  ['p_dyskinetic', 'psi_p_dyskinetic', 'P(dyskinesia)'],
+  ['p_any_tremor', 'psi_p_any_tremor', 'P(any tremor)'],
+] as const;
+
+export const DRIFT_METRICS: readonly string[] = DRIFT_OUTPUTS.map(([, metric]) => metric);
+
+/** "p_any_tremor" (or "psi_p_any_tremor") → "P(any tremor)"; an unknown one keeps its name. */
+export function driftOutputLabel(output: string): string {
+  return DRIFT_OUTPUTS.find(([o, m]) => o === output || m === output)?.[2] ?? output;
+}
+
+/** The answers of a 3-way check-in question, as the nightly matrices name them. */
+export const CLASS_LABELS: Record<string, string> = {
+  off: 'OFF',
+  on: 'ON',
+  dyskinetic: 'Dyskinetic',
+  none: 'None',
+  slight: 'Slight',
+  severe: 'Severe',
 };
 
 /** Lower is better only for the Brier score. */
 export const LOWER_IS_BETTER: ReadonlySet<string> = new Set(['brier']);
 
-export type SliceGroup = 'all' | 'sex' | 'age';
+export type SliceGroup = 'all' | 'sex' | 'age' | 'dbs';
 
 /** The groups the nightly job writes (Backend app/model_metrics.py AGE_GROUPS), in order. */
 export const SLICES: Record<SliceGroup, readonly (readonly [slice: string, label: string])[]> = {
@@ -158,6 +209,18 @@ export const SLICES: Record<SliceGroup, readonly (readonly [slice: string, label
     ['age_group=55-64', '55 to 64'],
     ['age_group=65+', '65 and over'],
   ],
+  dbs: [
+    ['dbs=yes', 'DBS'],
+    ['dbs=no', 'No DBS'],
+  ],
+};
+
+/** How a chart's label names each way of grouping the patients. */
+export const SLICE_GROUP_NAMES: Record<SliceGroup, string> = {
+  all: 'all patients',
+  sex: 'sex',
+  age: 'age group',
+  dbs: 'DBS',
 };
 
 /** The 7 wrist features the drift check follows (shift_<feature>). */
@@ -268,6 +331,68 @@ export function confusionOf(
   return { ...sum, cutoff };
 }
 
+/** Check-in answers (rows) against the model's likeliest answer (columns), summed over nights. */
+export interface ClassMatrix {
+  classes: string[];
+  matrix: number[][];
+  /** Hours in the table. */
+  total: number;
+  balancedAccuracy: number | null;
+}
+
+/**
+ * Each answer counts the same: the mean, over the check-in answers given at all, of the share
+ * the model got right. Null when the table is empty.
+ */
+export function balancedAccuracy(matrix: readonly (readonly number[])[]): number | null {
+  const shares = matrix
+    .map((row, i) => {
+      const told = row.reduce((a, b) => a + b, 0);
+      return told > 0 ? (row[i] ?? 0) / told : null;
+    })
+    .filter((v): v is number => v !== null);
+  return shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
+}
+
+function isSquare(m: unknown, size: number): m is number[][] {
+  return (
+    Array.isArray(m) &&
+    m.length === size &&
+    m.every((r) => Array.isArray(r) && r.length === size && r.every((n) => typeof n === 'number'))
+  );
+}
+
+/**
+ * The OFF / ON / dyskinetic (state_balanced_accuracy) or tremor (tremor_balanced_accuracy) table
+ * over the last nights, summed from the rows' details ({classes, matrix}, slice "all"). Null
+ * when no night has one.
+ */
+export function classMatrixOf(
+  rows: readonly MetricRow[],
+  name: 'state_balanced_accuracy' | 'tremor_balanced_accuracy',
+  nights = 7,
+): ClassMatrix | null {
+  const shown = rows
+    .filter((r) => r.name === name && r.slice === 'all' && r.details)
+    .filter((r) => {
+      const classes = r.details!.classes;
+      return Array.isArray(classes) && isSquare(r.details!.matrix, classes.length);
+    })
+    .sort((a, b) => a.night.localeCompare(b.night))
+    .slice(-nights);
+  const first = shown[0];
+  if (!first) return null;
+  const classes = (first.details!.classes as unknown[]).map(String);
+  const matrix = classes.map(() => classes.map(() => 0));
+  for (const row of shown) {
+    const m = row.details!.matrix as number[][];
+    if (m.length !== classes.length) continue;
+    m.forEach((r, i) => r.forEach((n, j) => (matrix[i]![j]! += n)));
+  }
+  const total = matrix.flat().reduce((a, b) => a + b, 0);
+  return { classes, matrix, total, balancedAccuracy: balancedAccuracy(matrix) };
+}
+
 /** Patients behind a night's scored hours (the predictions row's details.patients). */
 export function patientsPerNight(
   rows: readonly MetricRow[],
@@ -282,15 +407,52 @@ export function patientsPerNight(
   });
 }
 
-/** The status strip's word for the drift check. */
+/**
+ * The output closest to the retrain rule: the most nights in a row over the limit, then the
+ * highest latest PSI. Without outputs (an older Backend), P(OFF) from the top-level fields.
+ * Null when no checked output has a night yet.
+ */
+export function worstDriftOutput(drift: DriftStatus): DriftOutput | null {
+  const outputs: DriftOutput[] = drift.outputs.length
+    ? drift.outputs
+    : [
+        {
+          output: 'p_off',
+          metric: 'psi_p_off',
+          checked: drift.checked,
+          latestNight: drift.latestNight,
+          latestPsi: drift.latestPsi,
+          nightsOver: drift.nightsOver,
+        },
+      ];
+  let worst: DriftOutput | null = null;
+  for (const o of outputs) {
+    if (!o.checked || o.latestPsi === null) continue;
+    if (
+      !worst ||
+      o.nightsOver > worst.nightsOver ||
+      (o.nightsOver === worst.nightsOver && o.latestPsi > (worst.latestPsi ?? 0))
+    )
+      worst = o;
+  }
+  return worst;
+}
+
+/** The status strip's word for the drift check, about the output closest to the rule. */
 export function driftSummary(drift: DriftStatus): {
   tone: 'ok' | 'warn' | 'bad' | 'off';
   text: string;
 } {
   if (!drift.checked) return { tone: 'off', text: 'Not checked' };
-  if (drift.latestPsi === null) return { tone: 'ok', text: 'No data yet' };
-  if (drift.nightsOver >= drift.nightsNeeded) return { tone: 'bad', text: 'Retrain requested' };
-  if (drift.nightsOver > 0)
-    return { tone: 'warn', text: `${drift.nightsOver} of ${drift.nightsNeeded} nights` };
+  const worst = worstDriftOutput(drift);
+  if (!worst) return { tone: 'ok', text: 'No data yet' };
+  const label = driftOutputLabel(worst.output);
+  if (worst.nightsOver >= drift.nightsNeeded)
+    return { tone: 'bad', text: `${label}: retrain requested` };
+  if (worst.nightsOver > 0)
+    return {
+      tone: 'warn',
+      text: `${label}: ${worst.nightsOver} of ${drift.nightsNeeded} nights`,
+    };
   return { tone: 'ok', text: 'Steady' };
 }

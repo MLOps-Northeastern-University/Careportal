@@ -1041,7 +1041,8 @@ export interface paths {
         /**
          * Archive Patient
          * @description Archive a patient: out of the patient list, the notifications, the inbox and the appointment
-         *     queue, with every record kept. Not while monitoring is active: end it first. A code the patient
+         *     queue, with every record kept. Not while monitoring is active: end it first. The nightly job also
+         *     archives patients ARCHIVE_AFTER_DAYS (1) after their monitoring ends. A code the patient
          *     hasn't used stops working. POST .../restore undoes it.
          */
         post: operations["archive_patient_v1_staff_patients__patient_id__archive_post"];
@@ -2190,6 +2191,24 @@ export interface components {
             /** Saved */
             saved: number;
         };
+        /**
+         * DriftOutput
+         * @description One output's drift: P(OFF), P(dyskinetic) or P(any tremor) (app/scoring/drift.py, OUTPUTS).
+         */
+        DriftOutput: {
+            /** Checked */
+            checked: boolean;
+            /** Latest Night */
+            latest_night: string | null;
+            /** Latest Psi */
+            latest_psi: number | null;
+            /** Metric */
+            metric: string;
+            /** Nights Over */
+            nights_over: number;
+            /** Output */
+            output: string;
+        };
         /** DriftReport */
         DriftReport: {
             /** Location */
@@ -2218,6 +2237,11 @@ export interface components {
             nights_needed: number;
             /** Nights Over */
             nights_over: number;
+            /**
+             * Outputs
+             * @default []
+             */
+            outputs: components["schemas"]["DriftOutput"][];
         };
         /** DueVisit */
         DueVisit: {

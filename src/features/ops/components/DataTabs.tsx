@@ -12,7 +12,16 @@ import {
   scoringChart,
   wearChart,
 } from '../charts/opsCharts';
-import { nightsIn, patientsPerNight, seriesOf, weekChange } from '../model/ops';
+import {
+  DRIFT_METRICS,
+  DRIFT_OUTPUTS,
+  driftOutputLabel,
+  nightsIn,
+  patientsPerNight,
+  seriesOf,
+  weekChange,
+  worstDriftOutput,
+} from '../model/ops';
 import { ChartCard, KpiTile } from './shared';
 
 export function DriftTab({ nights }: { nights: number }) {
@@ -27,7 +36,9 @@ export function DriftTab({ nights }: { nights: number }) {
     () => rows && { psi: psiChart(rows, limit, theme), features: featureShiftChart(rows, theme) },
     [rows, limit, theme],
   );
-  const last = rows ? seriesOf(rows, 'psi_p_off').slice(-(drift?.nightsNeeded ?? 3)) : [];
+  // The badges follow the output closest to the rule (P(OFF) until the status says otherwise).
+  const closest = (drift && worstDriftOutput(drift)?.metric) ?? 'psi_p_off';
+  const last = rows ? seriesOf(rows, closest).slice(-(drift?.nightsNeeded ?? 3)) : [];
   const hasPsi = last.some((v) => v.value !== null);
   const hasShift = rows?.some((r) => r.name.startsWith('shift_') && r.value !== null);
 
@@ -40,37 +51,43 @@ export function DriftTab({ nights }: { nights: number }) {
         <div className="min-w-0 flex-1 basis-80">
           <p className="font-semibold text-warning">Retraining rule</p>
           <p className="mt-1 text-muted-foreground">
-            psi_p_off over {limit} for {drift?.nightsNeeded ?? 3} nights in a row, each with 5+
-            patients, writes a drift report. MLModel's Drift workflow opens a GitHub issue; the
-            retrain starts 24 h later unless someone closes it.
+            Any of P(OFF), P(dyskinesia) or P(any tremor) over {limit} for{' '}
+            {drift?.nightsNeeded ?? 3} nights in a row, each with 5+ patients, writes a drift
+            report. MLModel's Drift workflow opens a GitHub issue; the retrain starts 24 h later
+            unless someone closes it.
           </p>
         </div>
         {drift?.checked === false ? (
           <p className="font-medium">Not checked for this release (no prediction reference).</p>
         ) : hasPsi ? (
-          <ol aria-label="The last nights" className="flex gap-1.5">
-            {last.map((v) => {
-              const over = v.value !== null && v.value > limit;
-              return (
-                <li
-                  key={v.night}
-                  className={cn(
-                    'grid h-10 w-14 place-items-center rounded-lg text-xs font-semibold',
-                    v.value === null
-                      ? 'bg-muted text-muted-foreground'
-                      : over
-                        ? 'bg-destructive text-background'
-                        : 'bg-primary text-primary-foreground',
-                  )}
-                >
-                  <span>{nightLabel(v.night)}</span>
-                  <span className="font-normal">
-                    {v.value === null ? 'no data' : over ? 'over' : 'under'}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
+              {driftOutputLabel(closest)}, the closest to the rule
+            </p>
+            <ol aria-label="The last nights" className="flex gap-1.5">
+              {last.map((v) => {
+                const over = v.value !== null && v.value > limit;
+                return (
+                  <li
+                    key={v.night}
+                    className={cn(
+                      'grid h-10 w-14 place-items-center rounded-lg text-xs font-semibold',
+                      v.value === null
+                        ? 'bg-muted text-muted-foreground'
+                        : over
+                          ? 'bg-destructive text-background'
+                          : 'bg-primary text-primary-foreground',
+                    )}
+                  >
+                    <span>{nightLabel(v.night)}</span>
+                    <span className="font-normal">
+                      {v.value === null ? 'no data' : over ? 'over' : 'under'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         ) : (
           <p className="font-medium">No night with enough hours yet.</p>
         )}
@@ -78,23 +95,29 @@ export function DriftTab({ nights }: { nights: number }) {
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard
           title="Prediction drift"
-          description={`psi_p_off per night, with the watch (0.1) and retrain (${limit}) lines.`}
+          description={`P(OFF), P(dyskinesia) and P(any tremor) per night, with the watch (0.1) and retrain (${limit}) lines.`}
           chart={charts?.psi ?? null}
           query={metrics}
           what="prediction drift"
           empty={
-            rows && !rows.some((r) => r.name === 'psi_p_off' && r.value !== null)
-              ? 'No psi_p_off yet.'
+            rows && !rows.some((r) => DRIFT_METRICS.includes(r.name) && r.value !== null)
+              ? 'No prediction drift numbers yet.'
               : null
           }
           table={
             rows
               ? {
-                  caption: 'psi_p_off by night',
-                  columns: ['Night', 'psi_p_off', 'Hours'],
-                  rows: [...seriesOf(rows, 'psi_p_off')]
+                  caption: 'Prediction drift (PSI) by night',
+                  columns: ['Night', ...DRIFT_OUTPUTS.map(([, , label]) => label)],
+                  rows: [...nightsIn(rows)]
                     .reverse()
-                    .map((v) => [nightLabel(v.night), v.value?.toFixed(3) ?? '—', v.count]),
+                    .map((night) => [
+                      nightLabel(night),
+                      ...DRIFT_OUTPUTS.map(
+                        ([, metric]) =>
+                          seriesOf(rows, metric, 'all', [night])[0]?.value?.toFixed(3) ?? '—',
+                      ),
+                    ]),
                 }
               : undefined
           }

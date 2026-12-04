@@ -28,15 +28,28 @@ const status = http.get(apiUrl(`${base}/status`), async ({ request }) => {
   await fakeLatency();
   const admin = requireAdmin(request);
   if (admin instanceof Response) return admin;
-  const drift = rows
-    .filter((r) => r.name === 'psi_p_off')
-    .sort((a, b) => a.night.localeCompare(b.night));
-  const latest = drift.at(-1);
-  let over = 0;
-  for (const r of [...drift].reverse().slice(0, 3)) {
-    if (r.value === null || r.value <= 0.25) break;
-    over += 1;
-  }
+  // As the Backend: each output's latest night, and its nights in a row over the limit.
+  const outputs = (['p_off', 'p_dyskinetic', 'p_any_tremor'] as const).map((output) => {
+    const metric = `psi_${output}`;
+    const nights = rows
+      .filter((r) => r.name === metric)
+      .sort((a, b) => a.night.localeCompare(b.night));
+    const latest = nights.at(-1);
+    let over = 0;
+    for (const r of [...nights].reverse().slice(0, 3)) {
+      if (r.value === null || r.value <= 0.25) break;
+      over += 1;
+    }
+    return {
+      output,
+      metric,
+      checked: true,
+      latest_night: latest?.night ?? null,
+      latest_psi: latest?.value ?? null,
+      nights_over: over,
+    };
+  });
+  const pOff = outputs[0]!;
   const open = alerts.filter((a) => a.state === 'open');
   const scoring = buildScoring(24);
   return HttpResponse.json({
@@ -48,11 +61,12 @@ const status = http.get(apiUrl(`${base}/status`), async ({ request }) => {
     },
     drift: {
       checked: true,
-      latest_night: latest?.night ?? null,
-      latest_psi: latest?.value ?? null,
-      nights_over: over,
+      latest_night: pOff.latest_night,
+      latest_psi: pOff.latest_psi,
+      nights_over: pOff.nights_over,
       nights_needed: 3,
       limit: 0.25,
+      outputs,
     },
     alerts: { open: open.length, acknowledged: open.filter((a) => a.acknowledged_at).length },
   } satisfies BackendSchemas['MonitoringStatus']);
