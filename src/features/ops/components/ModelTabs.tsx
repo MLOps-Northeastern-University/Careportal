@@ -13,7 +13,9 @@ import {
 import {
   AGREEMENT_LABELS,
   AGREEMENT_METRICS,
+  classMatrixOf,
   confusionOf,
+  DRIFT_METRICS,
   lastWeekTotal,
   LOWER_IS_BETTER,
   nightsIn,
@@ -26,6 +28,7 @@ import {
 } from '../model/ops';
 import { ChartCard, KpiTile } from './shared';
 import { OpenAlertsList } from './AlertsTab';
+import { ClassMatrixCard } from './ClassMatrixCard';
 
 const NO_NIGHTS =
   'No nights with numbers yet. The nightly job (2 am UTC) compares the scored hours with the patients’ check-ins once there are both.';
@@ -66,24 +69,26 @@ export function OverviewTab({ nights }: { nights: number }) {
     [rows, theme, limit],
   );
   const empty = rows && nightsIn(rows).length === 0 ? NO_NIGHTS : null;
-  const hasPsi = rows?.some((r) => r.name === 'psi_p_off' && r.value !== null);
+  const hasPsi = rows?.some((r) => DRIFT_METRICS.includes(r.name) && r.value !== null);
 
   return (
     <div className="space-y-4">
       {rows && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {(['accuracy', 'off_recall', 'brier'] as const).map((name) => {
-            const k = kpi(rows, name);
-            return (
-              <KpiTile
-                key={name}
-                label={`${AGREEMENT_LABELS[name]}${LOWER_IS_BETTER.has(name) ? ' (lower is better)' : ''}, last 7 nights`}
-                value={k.value}
-                note={k.note}
-                tone={k.tone}
-              />
-            );
-          })}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {(['accuracy', 'off_recall', 'dyskinetic_recall', 'tremor_recall', 'brier'] as const).map(
+            (name) => {
+              const k = kpi(rows, name);
+              return (
+                <KpiTile
+                  key={name}
+                  label={`${AGREEMENT_LABELS[name]}${LOWER_IS_BETTER.has(name) ? ' (lower is better)' : ''}, last 7 nights`}
+                  value={k.value}
+                  note={k.note}
+                  tone={k.tone}
+                />
+              );
+            },
+          )}
           <KpiTile
             label="Check-in pairs, last 7 nights"
             value={lastWeekTotal(seriesOf(rows, 'checkin_pairs'))}
@@ -110,7 +115,7 @@ export function OverviewTab({ nights }: { nights: number }) {
         />
         <ChartCard
           title="Prediction drift"
-          description="P(OFF) each night against the training data (PSI). Over the retrain line three nights in a row asks for a retrain."
+          description="P(OFF), P(dyskinesia) and P(any tremor) each night against the training data (PSI). Any of them over the retrain line three nights in a row asks for a retrain."
           chart={charts?.psi ?? null}
           query={metrics}
           what="prediction drift"
@@ -147,6 +152,8 @@ export function ModelTab({ nights }: { nights: number }) {
   );
   const empty = rows && nightsIn(rows).length === 0 ? NO_NIGHTS : null;
   const confusion = rows ? confusionOf(rows) : null;
+  const state = rows ? classMatrixOf(rows, 'state_balanced_accuracy') : null;
+  const tremor = rows ? classMatrixOf(rows, 'tremor_balanced_accuracy') : null;
   const tableNights = rows ? [...nightsIn(rows)].reverse() : [];
 
   return (
@@ -161,6 +168,7 @@ export function ModelTab({ nights }: { nights: number }) {
               variant="outline"
               size="sm"
               aria-label="Measure"
+              className="flex-wrap"
               value={metric}
               onValueChange={(v) => v && setMetric(v as AgreementMetric)}
             >
@@ -181,6 +189,7 @@ export function ModelTab({ nights }: { nights: number }) {
               <ToggleGroupItem value="all">All</ToggleGroupItem>
               <ToggleGroupItem value="sex">By sex</ToggleGroupItem>
               <ToggleGroupItem value="age">By age</ToggleGroupItem>
+              <ToggleGroupItem value="dbs">By DBS</ToggleGroupItem>
             </ToggleGroup>
           </div>
         }
@@ -274,6 +283,20 @@ export function ModelTab({ nights }: { nights: number }) {
             </p>
           )}
         </div>
+        <ClassMatrixCard
+          title="OFF, ON or dyskinetic, last 7 nights"
+          description="Hours with a movement answer in the check-in, against the model's likeliest state."
+          caption="The model's likeliest state against the check-ins' movement answers"
+          data={state}
+          empty="No check-ins with a movement answer in the last 7 nights."
+        />
+        <ClassMatrixCard
+          title="Tremor, last 7 nights"
+          description="Hours with a tremor answer in the check-in, against the model's likeliest tremor level."
+          caption="The model's likeliest tremor level against the check-ins' tremor answers"
+          data={tremor}
+          empty="No check-ins with a tremor answer in the last 7 nights."
+        />
         <div className="rounded-xl border bg-card p-4 text-sm sm:p-5">
           <h2 className="text-lg font-semibold tracking-tight">Reading these numbers</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">
@@ -284,6 +307,12 @@ export function ModelTab({ nights }: { nights: number }) {
             <li>
               OFF recall: of the hours a patient said OFF, the share the model called OFF. OFF
               precision: of the model's OFF calls, the share the patient agreed with.
+            </li>
+            <li>
+              Dyskinesia and tremor recall: of the hours a patient said dyskinetic, or said they had
+              any tremor, the share the model said so too. Balanced accuracy compares the model's
+              likeliest answer with the check-in's, with each answer counting the same, so a model
+              that always says the common answer scores no better than chance.
             </li>
             <li>
               The Brier score looks at how sure the model was, not just which side of the cut-off.

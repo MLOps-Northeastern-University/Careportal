@@ -87,7 +87,7 @@ describe('Visits', () => {
     expect(await latest.findByText('Rest tremor: clinician and watch')).toBeInTheDocument();
     await waitFor(() =>
       expect(history.getAllByRole('listitem')[0]).toHaveTextContent(
-        /Clinician 3 \(Moderate\) · watch \d\.\d/,
+        /Clinician 3 \(Moderate, severe on the diary's scale\) · watch \d\.\d of 2/,
       ),
     );
     expect(latest.getByText('The watch agrees with the clinician.')).toBeInTheDocument();

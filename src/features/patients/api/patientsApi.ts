@@ -26,6 +26,8 @@ export interface PatientListQuery {
   /** The Backend allows 1 to 100. */
   limit?: number;
   offset?: number;
+  /** Only archived patients. Otherwise only the others. */
+  archived?: boolean;
 }
 
 /** The largest page the Backend allows. Enough for a clinic's whole patient list. */
@@ -45,6 +47,7 @@ export async function listPatients(
           search: search || undefined,
           limit: query.limit ?? MAX_PAGE_SIZE,
           offset: query.offset,
+          archived: query.archived || undefined,
         },
       },
       signal,
@@ -112,4 +115,38 @@ export async function replacePrescription(
     }),
   );
   return data.map(toMedicine);
+}
+
+const patientPath = (patientId: string) => ({ path: { patient_id: patientId } });
+
+/**
+ * POST /v1/staff/patients/{id}/archive. Out of the lists and notifications, every record
+ * kept. 409 while monitoring is active, or if they're archived already.
+ */
+export async function archivePatient(patientId: string): Promise<PatientDetail> {
+  const data = await unwrap(
+    backend.POST('/v1/staff/patients/{patient_id}/archive', { params: patientPath(patientId) }),
+  );
+  return toPatientDetail(data);
+}
+
+/** POST /v1/staff/patients/{id}/restore. Back in the lists. 409 if they aren't archived. */
+export async function restorePatient(patientId: string): Promise<PatientDetail> {
+  const data = await unwrap(
+    backend.POST('/v1/staff/patients/{patient_id}/restore', { params: patientPath(patientId) }),
+  );
+  return toPatientDetail(data);
+}
+
+/**
+ * POST /v1/staff/patients/{id}/delete: every record, for good. Admins only (403), an
+ * archived patient only (409), and the name typed must be theirs (422).
+ */
+export async function deletePatient(patientId: string, confirmName: string): Promise<void> {
+  await unwrap(
+    backend.POST('/v1/staff/patients/{patient_id}/delete', {
+      params: patientPath(patientId),
+      body: { confirm_name: confirmName.trim() },
+    }),
+  );
 }

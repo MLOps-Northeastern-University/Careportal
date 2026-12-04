@@ -9,6 +9,8 @@ export interface MonitoringProgress {
   startedAt: Date;
   endsAt: Date;
   over: boolean;
+  /** Ended before its planned last day (by staff, or by the patient in the app). */
+  stoppedEarly: boolean;
 }
 
 /**
@@ -22,11 +24,16 @@ export function monitoringProgress(
   const { enrolledAt, monitoringDays } = patient;
   if (!enrolledAt) return null;
 
-  const endsAt =
-    patient.monitoringEndsAt ?? new Date(enrolledAt.getTime() + monitoringDays * DAY_MS);
+  const plannedEnd = new Date(enrolledAt.getTime() + monitoringDays * DAY_MS);
+  const endsAt = patient.monitoringEndsAt ?? plannedEnd;
   const over = patient.status === 'ended' || now >= endsAt;
-  const daysIn = Math.floor((now.getTime() - enrolledAt.getTime()) / DAY_MS) + 1;
-  const day = over ? monitoringDays : Math.min(Math.max(daysIn, 1), monitoringDays);
+  // The Backend sends when it really ended, which is before the planned end if it was stopped.
+  const stoppedEarly =
+    patient.status === 'ended' && endsAt.getTime() < plannedEnd.getTime() - 60_000;
+  const until = stoppedEarly ? endsAt : now;
+  const daysIn = Math.floor((until.getTime() - enrolledAt.getTime()) / DAY_MS) + 1;
+  const day =
+    over && !stoppedEarly ? monitoringDays : Math.min(Math.max(daysIn, 1), monitoringDays);
 
-  return { day, totalDays: monitoringDays, startedAt: enrolledAt, endsAt, over };
+  return { day, totalDays: monitoringDays, startedAt: enrolledAt, endsAt, over, stoppedEarly };
 }

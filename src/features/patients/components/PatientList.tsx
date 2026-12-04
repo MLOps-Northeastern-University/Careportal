@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePatientList } from '../api/queries';
-import { filterCounts, visiblePatients, type PatientFilterId } from '../model/list';
+import { filterCounts, showsArchived, visiblePatients, type PatientFilterId } from '../model/list';
 import { PatientFilters } from './PatientFilters';
 import { PatientListItem } from './PatientListItem';
 
@@ -30,14 +30,25 @@ export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
   const [filter, setFilter] = useState<PatientFilterId>('all');
   const debouncedSearch = useDebouncedValue(search, SEARCH_DELAY_MS);
 
-  const { data, error, isPending, isError, isFetching, refetch } = usePatientList({
-    search: debouncedSearch,
-  });
+  // Archived patients come from a list of their own, fetched once that chip is chosen.
+  const archived = showsArchived(filter);
+  const mainList = usePatientList({ search: debouncedSearch });
+  const archivedList = usePatientList(
+    { search: debouncedSearch, archived: true },
+    { enabled: archived },
+  );
+  const { data, error, isPending, isError, isFetching, refetch } = archived
+    ? archivedList
+    : mainList;
   const patients = useMemo(
     () => (data ? visiblePatients(data.patients, filter) : []),
     [data, filter],
   );
-  const counts = useMemo(() => (data ? filterCounts(data.patients) : undefined), [data]);
+  const mainPatients = mainList.data?.patients;
+  const counts = useMemo(
+    () => (mainPatients ? filterCounts(mainPatients) : undefined),
+    [mainPatients],
+  );
 
   const isFiltered = search.trim() !== '' || filter !== 'all';
   const clearFilters = () => {
@@ -116,7 +127,13 @@ export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
 
             {patients.length === 0 ? (
               <div className="p-3">
-                {isFiltered ? (
+                {archived && search.trim() === '' ? (
+                  <EmptyState
+                    nothingYet
+                    title="No archived patients"
+                    description="Patients you archive are listed here, and can be restored."
+                  />
+                ) : isFiltered ? (
                   <EmptyState
                     title="No patients match"
                     description="Try a different name or filter."
@@ -140,7 +157,10 @@ export function PatientList({ selectedId, onHide, pinned }: PatientListProps) {
                 )}
               </div>
             ) : (
-              <ul aria-label="Patients, most urgent first" className="divide-y">
+              <ul
+                aria-label={archived ? 'Archived patients' : 'Patients, most urgent first'}
+                className="divide-y"
+              >
                 {patients.map((patient) => (
                   <PatientListItem
                     key={patient.id}

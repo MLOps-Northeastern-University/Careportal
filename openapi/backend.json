@@ -122,6 +122,137 @@
         "title": "AlertThresholds",
         "type": "object"
       },
+      "AnsweredCheckIn": {
+        "description": "One check-in a patient answered: for the portal's notifications, and the patient's own list.",
+        "properties": {
+          "answered_at": {
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/CheckInAnswer"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "asleep": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asleep"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kinesia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kinesia"
+          },
+          "model_p_dyskinetic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model P Dyskinetic"
+          },
+          "model_p_off": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model P Off"
+          },
+          "model_tremor_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Tremor Score"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "tremor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tremor"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "patient_name",
+          "answered_at",
+          "period_start",
+          "trigger",
+          "answers"
+        ],
+        "title": "AnsweredCheckIn",
+        "type": "object"
+      },
       "AppointmentChange": {
         "additionalProperties": false,
         "description": "Send only what changes. Changing to video needs a link; to in person, the link goes.",
@@ -357,6 +488,9 @@
               "patient.viewed",
               "patient.registered",
               "patient.updated",
+              "patient.archived",
+              "patient.restored",
+              "patient.deleted",
               "prescription.replaced",
               "care_plan.replaced",
               "monitoring.ended",
@@ -860,10 +994,43 @@
             ],
             "title": "Answered At"
           },
+          "asleep": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asleep"
+          },
+          "kinesia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kinesia"
+          },
           "requested_at": {
             "format": "date-time",
             "title": "Requested At",
             "type": "string"
+          },
+          "tremor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tremor"
           }
         },
         "required": [
@@ -871,6 +1038,29 @@
           "answered_at"
         ],
         "title": "CheckIn",
+        "type": "object"
+      },
+      "CheckInAnswer": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "answer"
+        ],
+        "title": "CheckInAnswer",
         "type": "object"
       },
       "ClinicSettings": {
@@ -1103,6 +1293,22 @@
         "title": "CreatePatientResponse",
         "type": "object"
       },
+      "DeletePatient": {
+        "description": "The patient's full name, typed by the doctor as they see it, to confirm. In the body, so it\nstays out of URLs and logs.",
+        "properties": {
+          "confirm_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Confirm Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm_name"
+        ],
+        "title": "DeletePatient",
+        "type": "object"
+      },
       "DoctorList": {
         "properties": {
           "doctors": {
@@ -1203,6 +1409,11 @@
               }
             ],
             "title": "Scheduled For"
+          },
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
           },
           "taken_at": {
             "anyOf": [
@@ -1343,6 +1554,60 @@
         "title": "DosesSaved",
         "type": "object"
       },
+      "DriftOutput": {
+        "description": "One output's drift: P(OFF), P(dyskinetic) or P(any tremor) (app/scoring/drift.py, OUTPUTS).",
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "latest_night": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Night"
+          },
+          "latest_psi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Psi"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "nights_over": {
+            "title": "Nights Over",
+            "type": "integer"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          }
+        },
+        "required": [
+          "output",
+          "metric",
+          "checked",
+          "latest_night",
+          "latest_psi",
+          "nights_over"
+        ],
+        "title": "DriftOutput",
+        "type": "object"
+      },
       "DriftReport": {
         "properties": {
           "location": {
@@ -1430,6 +1695,14 @@
           "nights_over": {
             "title": "Nights Over",
             "type": "integer"
+          },
+          "outputs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DriftOutput"
+            },
+            "title": "Outputs",
+            "type": "array"
           }
         },
         "required": [
@@ -2466,6 +2739,11 @@
             "title": "Interval Minutes",
             "type": "integer"
           },
+          "off_cutoff": {
+            "default": 0.5,
+            "title": "Off Cutoff",
+            "type": "number"
+          },
           "off_threshold": {
             "title": "Off Threshold",
             "type": "number"
@@ -2975,6 +3253,18 @@
             "title": "Age",
             "type": "integer"
           },
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
           "code_expired": {
             "title": "Code Expired",
             "type": "boolean"
@@ -3196,6 +3486,11 @@
       "PatientSearch": {
         "description": "POST /v1/staff/patients/search: the list's filters in the body, so names stay out of URLs and logs.",
         "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
           "flag_group": {
             "anyOf": [
               {
@@ -3269,6 +3564,18 @@
               }
             ],
             "title": "Age"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           },
           "code_expired": {
             "title": "Code Expired",
@@ -3671,6 +3978,145 @@
           "push_token"
         ],
         "title": "PushTokenRequest",
+        "type": "object"
+      },
+      "RawChunk": {
+        "properties": {
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "rate_hz": {
+            "title": "Rate Hz",
+            "type": "integer"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "worn_minutes": {
+            "title": "Worn Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_id",
+          "start",
+          "end",
+          "samples",
+          "rate_hz",
+          "worn_minutes",
+          "received_at"
+        ],
+        "title": "RawChunk",
+        "type": "object"
+      },
+      "RawMovement": {
+        "properties": {
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/RawChunk"
+            },
+            "title": "Chunks",
+            "type": "array"
+          },
+          "interval_ms": {
+            "title": "Interval Ms",
+            "type": "integer"
+          },
+          "rate_hz": {
+            "title": "Rate Hz",
+            "type": "number"
+          },
+          "start_ms": {
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "units": {
+            "default": "g",
+            "title": "Units",
+            "type": "string"
+          },
+          "wrist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrist"
+          },
+          "x": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "X",
+            "type": "array"
+          },
+          "y": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Y",
+            "type": "array"
+          },
+          "z": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Z",
+            "type": "array"
+          }
+        },
+        "required": [
+          "wrist",
+          "rate_hz",
+          "interval_ms",
+          "start_ms",
+          "x",
+          "y",
+          "z",
+          "chunks"
+        ],
+        "title": "RawMovement",
         "type": "object"
       },
       "ReadingUpload": {
@@ -4966,6 +5412,39 @@
             "title": "Dyskinesia",
             "type": "number"
           },
+          "p_asleep": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Asleep"
+          },
+          "p_dyskinetic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Dyskinetic"
+          },
+          "p_off": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Off"
+          },
           "provisional": {
             "default": false,
             "title": "Provisional",
@@ -4987,6 +5466,17 @@
           "tremor_low": {
             "title": "Tremor Low",
             "type": "number"
+          },
+          "tremor_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tremor Score"
           }
         },
         "required": [
@@ -6138,6 +6628,69 @@
             "title": "Offsets",
             "type": "array"
           },
+          "p_asleep": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Asleep"
+          },
+          "p_dyskinetic": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Dyskinetic"
+          },
+          "p_off": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Off"
+          },
           "start": {
             "format": "date-time",
             "title": "Start",
@@ -6149,6 +6702,27 @@
             },
             "title": "Tremor",
             "type": "array"
+          },
+          "tremor_score": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tremor Score"
           },
           "window_seconds": {
             "title": "Window Seconds",
@@ -6347,6 +6921,9 @@
                     "patient.viewed",
                     "patient.registered",
                     "patient.updated",
+                    "patient.archived",
+                    "patient.restored",
+                    "patient.deleted",
                     "prescription.replaced",
                     "care_plan.replaced",
                     "monitoring.ended",
@@ -6739,7 +7316,7 @@
     },
     "/v1/admin/monitoring/alerts/{alert_id}/acknowledge": {
       "post": {
-        "description": "Mark an alert as seen. It stays open until its source closes it (an incident that ends).",
+        "description": "Mark an alert as seen. An incident or a drift alert stays open until its source closes it (the\nincident ends, drift goes back under the line); a CI alert has nothing that would close it, so seeing\nit closes it.",
         "operationId": "acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post",
         "parameters": [
           {
@@ -8559,6 +9136,104 @@
         ]
       }
     },
+    "/v1/staff/check-ins": {
+      "get": {
+        "description": "The check-ins patients answered, newest first: every patient's (the portal's notifications),\nor one patient's. `since` keeps only those answered after it.",
+        "operationId": "answered_check_ins_v1_staff_check_ins_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnsweredCheckIn"
+                  },
+                  "title": "Response Answered Check Ins V1 Staff Check Ins Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Answered Check Ins",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
     "/v1/staff/doctors": {
       "get": {
         "description": "Who appointments can be with: every patient's doctor and everyone already booked with, and the signed-in\ndoctor. Until the Backend keeps a staff list, this is the best list there is.",
@@ -8633,7 +9308,7 @@
     },
     "/v1/staff/patients": {
       "get": {
-        "description": "The dashboard's patient list, most urgent first. A search here puts the name in the URL;\nPOST /v1/staff/patients/search keeps it out of logs.",
+        "description": "The dashboard's patient list, most urgent first. A search here puts the name in the URL;\nPOST /v1/staff/patients/search keeps it out of logs. Archived patients only with archived=true.",
         "operationId": "list_patients_v1_staff_patients_get",
         "parameters": [
           {
@@ -8698,6 +9373,18 @@
               ],
               "description": "Only patients who need review, or have a data issue",
               "title": "Flag Group"
+            }
+          },
+          {
+            "description": "Only archived patients (default: only the others)",
+            "in": "query",
+            "name": "archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only archived patients (default: only the others)",
+              "title": "Archived",
+              "type": "boolean"
             }
           },
           {
@@ -9261,6 +9948,67 @@
         ]
       }
     },
+    "/v1/staff/patients/{patient_id}/archive": {
+      "post": {
+        "description": "Archive a patient: out of the patient list, the notifications, the inbox and the appointment\nqueue, with every record kept. Not while monitoring is active: end it first. The nightly job also\narchives patients ARCHIVE_AFTER_DAYS (1) after their monitoring ends. A code the patient\nhasn't used stops working. POST .../restore undoes it.",
+        "operationId": "archive_patient_v1_staff_patients__patient_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Monitoring is active, or already archived"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Archive Patient",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
     "/v1/staff/patients/{patient_id}/assistant/questions": {
       "post": {
         "description": "Answer a question about one patient from that patient's MedNova data only. Changes nothing.",
@@ -9633,6 +10381,63 @@
           }
         ],
         "summary": "Request Check In",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/delete": {
+      "post": {
+        "description": "Delete an archived patient for good, doctors only: every record (monitoring data, the clinical\nrecord, the enrollment, the patient), the stored watch data and the engine's hours. It can't be\nundone. The doctor types the patient's full name to confirm. The audit log keeps one entry, IDs only.",
+        "operationId": "delete_patient_v1_staff_patients__patient_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletePatient"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Not archived yet"
+          },
+          "422": {
+            "description": "The name typed doesn't match"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Patient",
         "tags": [
           "Care portal"
         ]
@@ -10212,6 +11017,76 @@
           }
         ],
         "summary": "Monitoring Dose Response",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/raw": {
+      "get": {
+        "description": "The raw wrist samples of the chunks that ended in the last `minutes` minutes (up to a\nweek), in g, joined in time order. Each point is the average of the samples in its\n`interval_ms`: 40 ms (25 a second) up to an hour, longer after that, so the answer stays\nthe size of an hour's. A stretch with no chunk is null.",
+        "operationId": "monitoring_raw_v1_staff_patients__patient_id__monitoring_raw_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minutes",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 10080,
+              "minimum": 1,
+              "title": "Minutes",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RawMovement"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Monitoring Raw",
         "tags": [
           "Care portal"
         ]
@@ -10900,6 +11775,67 @@
         "summary": "Answer Request",
         "tags": [
           "Care portal: appointments"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/restore": {
+      "post": {
+        "description": "Bring an archived patient back into the lists. A patient who never enrolled needs a new code,\nas archiving cancelled theirs.",
+        "operationId": "restore_patient_v1_staff_patients__patient_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Not archived"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Restore Patient",
+        "tags": [
+          "Care portal"
         ]
       }
     },

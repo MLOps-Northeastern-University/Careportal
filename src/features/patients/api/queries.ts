@@ -1,13 +1,17 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
 import type { CarePlanUpdate, PatientUpdate } from '../model/carePlan';
 import type { NewPatient } from '../model/enrollment';
 import type { MedicineInput } from '../model/medicine';
 import type { PatientDetail } from '../model/patient';
 import {
+  archivePatient,
+  deletePatient,
   getPatient,
   listPatients,
   registerPatient,
   replacePrescription,
+  restorePatient,
   updatePatient,
   type PatientListQuery,
 } from './patientsApi';
@@ -26,11 +30,15 @@ export const patientKeys = {
 };
 
 /** The patient list. While a new search loads, the previous results stay on screen. */
-export function usePatientList(query: PatientListQuery) {
+export function usePatientList(
+  query: PatientListQuery,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: patientKeys.list(query),
     queryFn: ({ signal }) => listPatients(query, signal),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
@@ -137,5 +145,54 @@ export function useEndMonitoring(patientId: string) {
   return useMutation({
     mutationFn: (reason: string) => endMonitoring(patientId, reason),
     onSuccess: refresh,
+  });
+}
+
+/**
+ * Archiving or restoring a patient changes more than their own queries: the
+ * notifications, the inbox and the appointment queue leave them out or put them back.
+ * It's rare, so everything on screen refreshes rather than this feature knowing every key.
+ */
+function useAfterArchiving(patientId: string) {
+  const queryClient = useQueryClient();
+  return (patient: PatientDetail) => {
+    queryClient.setQueryData(patientKeys.detail(patientId), patient);
+    // Not waited for: the change shows at once, from the reply.
+    void queryClient.invalidateQueries();
+  };
+}
+
+/** Archive a patient. 409 while monitoring is active. */
+export function useArchivePatient(patientId: string) {
+  const afterArchiving = useAfterArchiving(patientId);
+  return useMutation({
+    mutationFn: () => archivePatient(patientId),
+    onSuccess: afterArchiving,
+  });
+}
+
+/** Bring an archived patient back into the lists. */
+export function useRestorePatient(patientId: string) {
+  const afterArchiving = useAfterArchiving(patientId);
+  return useMutation({
+    mutationFn: () => restorePatient(patientId),
+    onSuccess: afterArchiving,
+  });
+}
+
+/**
+ * Delete an archived patient for good (admins only), with their full name typed to
+ * confirm. On success, off to the patient list, and nothing about them stays cached.
+ */
+export function useDeletePatient(patientId: string) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: (confirmName: string) => deletePatient(patientId, confirmName),
+    onSuccess: async () => {
+      await navigate('/patients', { replace: true });
+      queryClient.removeQueries({ predicate: (query) => query.queryKey.includes(patientId) });
+      void queryClient.invalidateQueries();
+    },
   });
 }

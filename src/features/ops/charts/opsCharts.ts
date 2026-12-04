@@ -5,11 +5,13 @@ import { formatPercent } from '@/lib/format';
 import { escapeHtml } from '@/lib/html';
 import {
   AGREEMENT_LABELS,
+  DRIFT_OUTPUTS,
   LOWER_IS_BETTER,
   nightDate,
   nightsIn,
   patientsPerNight,
   seriesOf,
+  SLICE_GROUP_NAMES,
   SLICES,
   WRIST_FEATURES,
   type AgreementMetric,
@@ -117,17 +119,32 @@ function nightTooltip(
 
 // ---------- Overview and Model ----------
 
-/** Accuracy, OFF recall and OFF precision, every night, against the patients' check-ins. */
+/** A share axis from 40% (or lower, if a value is) to 100%. */
+const shareMin = (v: { min: number }) => Math.min(0.4, Math.floor(v.min * 10) / 10);
+
+/** Accuracy, OFF recall and precision, dyskinesia and tremor recall, against the check-ins. */
 export function agreementChart(rows: readonly MetricRow[], theme: ChartTheme): OpsChart {
   const nights = nightsIn(rows);
-  const names: AgreementMetric[] = ['accuracy', 'off_recall', 'off_precision'];
-  const colors = [theme.brand, theme.tremor, theme.dyskinesia];
+  const names: AgreementMetric[] = [
+    'accuracy',
+    'off_recall',
+    'off_precision',
+    'dyskinetic_recall',
+    'tremor_recall',
+  ];
+  const colors = [
+    theme.brand,
+    theme.palette[4] ?? theme.inkMuted,
+    theme.palette[3] ?? theme.inkMuted,
+    theme.dyskinesia,
+    theme.tremor,
+  ];
   const series = names.map((name) => seriesOf(rows, name, 'all', nights));
   return {
     option: base(theme, nights.map(nightLabel), {
       yAxis: {
         type: 'value',
-        min: 0.4,
+        min: shareMin,
         max: 1,
         axisLabel: {
           color: theme.inkMuted,
@@ -152,7 +169,8 @@ export function agreementChart(rows: readonly MetricRow[], theme: ChartTheme): O
         ),
       ),
     }),
-    label: 'Accuracy, OFF recall and OFF precision against the patients’ check-ins, by night.',
+    label:
+      'Accuracy, OFF recall, OFF precision, dyskinesia recall and tremor recall against the patients’ check-ins, by night.',
     legend: names.map((name, i) => ({
       label: AGREEMENT_LABELS[name],
       color: colors[i]!,
@@ -178,7 +196,7 @@ export function metricBySliceChart(
     option: base(theme, nights.map(nightLabel), {
       yAxis: {
         type: 'value',
-        min: brier ? 0.05 : 0.4,
+        min: brier ? 0.05 : shareMin,
         max: brier ? 0.35 : 1,
         axisLabel: {
           color: theme.inkMuted,
@@ -203,7 +221,7 @@ export function metricBySliceChart(
         ),
       ),
     }),
-    label: `${label}${LOWER_IS_BETTER.has(metric) ? ' (lower is better)' : ''} by night, ${group === 'all' ? 'for all patients' : `by ${group === 'sex' ? 'sex' : 'age group'}`}.`,
+    label: `${label}${LOWER_IS_BETTER.has(metric) ? ' (lower is better)' : ''} by night, ${group === 'all' ? 'for' : 'by'} ${SLICE_GROUP_NAMES[group]}.`,
     legend: groups.map(([, name], i) => ({
       label: name,
       color: theme.palette[i] ?? theme.brand,
@@ -253,11 +271,35 @@ export function volumeChart(rows: readonly MetricRow[], theme: ChartTheme): OpsC
   };
 }
 
-/** Prediction drift: psi_p_off each night, with the watch (0.1) and retrain (limit) lines. */
+/**
+ * Prediction drift: the PSI of P(OFF), P(dyskinesia) and P(any tremor) each night, with the
+ * watch (0.1) and retrain (limit) lines. A night over the limit gets a red dot.
+ */
 export function psiChart(rows: readonly MetricRow[], limit: number, theme: ChartTheme): OpsChart {
   const nights = nightsIn(rows);
-  const psi = seriesOf(rows, 'psi_p_off', 'all', nights);
-  const color = (v: number) => (v > limit ? theme.missed : v >= 0.1 ? theme.warning : theme.brand);
+  const outputs = DRIFT_OUTPUTS.map(([, metric, label], i) => ({
+    metric,
+    label,
+    color: [theme.brand, theme.dyskinesia, theme.tremor][i]!,
+    values: seriesOf(rows, metric, 'all', nights),
+  }));
+  const markLine = {
+    silent: true,
+    symbol: ['none', 'none'],
+    animation: false,
+    data: [
+      {
+        yAxis: 0.1,
+        lineStyle: { color: theme.warning, type: 'dashed' as const, width: 1.5 },
+        label: { show: false },
+      },
+      {
+        yAxis: limit,
+        lineStyle: { color: theme.missed, type: 'dashed' as const, width: 1.5 },
+        label: { show: false },
+      },
+    ],
+  };
   return {
     option: base(theme, nights.map(nightLabel), {
       yAxis: {
@@ -277,45 +319,30 @@ export function psiChart(rows: readonly MetricRow[], limit: number, theme: Chart
         backgroundColor: theme.surface,
         borderColor: theme.gridLine,
         textStyle: { color: theme.ink, fontFamily: theme.fontFamily, fontSize: 12 },
-        formatter: nightTooltip(nights, fixed(3), (_, i) => psi[i]?.count ?? 0),
+        formatter: nightTooltip(nights, fixed(3), (s, i) => outputs[s]?.values[i]?.count ?? 0),
       },
-      series: [
-        {
-          name: 'psi_p_off',
-          type: 'line',
-          data: psi.map((v) =>
-            v.value === null ? '-' : { value: v.value, itemStyle: { color: color(v.value) } },
-          ),
-          smooth: 0.3,
-          symbolSize: 6,
-          lineStyle: { width: 2, color: theme.inkMuted },
-          markLine: {
-            silent: true,
-            symbol: ['none', 'none'],
-            animation: false,
-            data: [
-              {
-                yAxis: 0.1,
-                lineStyle: { color: theme.warning, type: 'dashed', width: 1.5 },
-                label: { show: false },
+      series: outputs.map((o, i) => ({
+        name: o.label,
+        type: 'line' as const,
+        data: o.values.map((v) =>
+          v.value === null
+            ? '-'
+            : {
+                value: v.value,
+                itemStyle: { color: v.value > limit ? theme.missed : o.color },
+                symbolSize: v.value > limit ? 8 : 4,
               },
-              {
-                yAxis: limit,
-                lineStyle: { color: theme.missed, type: 'dashed', width: 1.5 },
-                label: { show: false },
-              },
-            ],
-          },
-        },
-      ],
+        ),
+        smooth: 0.3,
+        lineStyle: { width: 2, color: o.color },
+        itemStyle: { color: o.color },
+        ...(i === 0 ? { markLine } : {}),
+      })),
     }),
-    label: `Prediction drift (PSI of P(OFF) against the training data) by night. Over ${limit} three nights in a row asks for a retrain.`,
+    label: `Prediction drift (PSI against the training data) of P(OFF), P(dyskinesia) and P(any tremor), by night. Any of them over ${limit} three nights in a row asks for a retrain.`,
     legend: [
-      {
-        label: 'psi_p_off (dot colour: under 0.1, 0.1 to the limit, over it)',
-        color: theme.inkMuted,
-        mark: 'line',
-      },
+      ...outputs.map((o) => ({ label: o.label, color: o.color, mark: 'line' as const })),
+      { label: 'Over the retrain line', color: theme.missed, mark: 'dot' },
       { label: 'Watch: 0.1', color: theme.warning, mark: 'dashed' },
       { label: `Retrain: ${limit}`, color: theme.missed, mark: 'dashed' },
     ],

@@ -34,35 +34,57 @@ export function toMonitoringSummary(
   };
 }
 
+/*
+ * The Backend gives each output on its own scale (p_off, p_dyskinetic, p_asleep, tremor_score).
+ * A Backend from before that gives only the OFF likelihood times 4 (tremor, on 0–4): read as
+ * the OFF likelihood, with no tremor or sleep, rather than as a tremor estimate it never was.
+ */
+const offFrom = (p: number | null | undefined, legacy: number) => p ?? legacy / 4;
+
 export function toMonitoringDay(day: BackendSchemas['MonitoringDay']): MonitoringDay {
+  const windows = day.windows;
   return {
     day: day.day,
     timezone: day.timezone,
     intervalMinutes: day.interval_minutes,
-    offThreshold: day.off_threshold,
-    symptoms: day.symptoms.map((interval) => ({
-      start: toDate(interval.start),
-      tremor: interval.tremor,
-      tremorLow: interval.tremor_low,
-      tremorHigh: interval.tremor_high,
-      dyskinesia: interval.dyskinesia,
-      provisional: interval.provisional,
-    })),
+    offCutoff: day.off_cutoff,
+    symptoms: day.symptoms.map((interval) => {
+      const off = offFrom(interval.p_off, interval.tremor);
+      // The older band (tremor_low, tremor_high) is the OFF likelihood's spread times 4.
+      const spread = (interval.tremor_high - interval.tremor_low) / 8;
+      return {
+        start: toDate(interval.start),
+        off,
+        offLow: Math.max(0, off - spread),
+        offHigh: Math.min(1, off + spread),
+        dyskinesia: interval.p_dyskinetic ?? null,
+        asleep: interval.p_asleep ?? null,
+        tremor: interval.tremor_score ?? null,
+        provisional: interval.provisional,
+      };
+    }),
     doses: day.doses.map((dose) => ({
       medicineName: dose.medicine_name,
       scheduledFor: dose.scheduled_for,
       takenAt: toDateOrNull(dose.taken_at),
+      skipped: dose.skipped ?? false,
     })),
     checkIns: day.check_ins.map((checkIn) => ({
       requestedAt: toDate(checkIn.requested_at),
       answeredAt: toDateOrNull(checkIn.answered_at),
+      kinesia: checkIn.kinesia ?? null,
+      tremor: checkIn.tremor ?? null,
+      asleep: checkIn.asleep ?? null,
     })),
     complete: day.complete,
-    windows: day.windows
+    windows: windows
       ? {
-          windowSeconds: day.windows.window_seconds,
-          offsets: day.windows.offsets,
-          tremor: day.windows.tremor,
+          windowSeconds: windows.window_seconds,
+          offsets: windows.offsets,
+          off: windows.tremor.map((legacy, i) => offFrom(windows.p_off?.[i], legacy)),
+          dyskinesia: windows.offsets.map((_, i) => windows.p_dyskinetic?.[i] ?? null),
+          asleep: windows.offsets.map((_, i) => windows.p_asleep?.[i] ?? null),
+          tremor: windows.offsets.map((_, i) => windows.tremor_score?.[i] ?? null),
         }
       : null,
   };

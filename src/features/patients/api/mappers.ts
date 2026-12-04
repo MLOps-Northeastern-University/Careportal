@@ -36,6 +36,7 @@ export function toPatientSummary(dto: PatientSummaryResponse): PatientSummary {
     age: dto.age ?? undefined,
     sex: dto.sex ?? undefined,
     flag: toFlag(dto.flag),
+    archivedAt: dto.archived_at ? toDate(dto.archived_at) : undefined,
   };
 }
 
@@ -63,6 +64,7 @@ export function toPatientDetail(dto: PatientDetailResponse): PatientDetail {
     affectedSide: dto.affected_side ?? null,
     dbs: dto.dbs ?? null,
     prescription: dto.prescription.map(toMedicine),
+    archivedAt: toOptionalDate(dto.archived_at ?? null),
   };
 }
 

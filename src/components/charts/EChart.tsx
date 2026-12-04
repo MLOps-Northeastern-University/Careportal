@@ -9,20 +9,24 @@ export interface EChartProps {
   className?: string;
   /** After the reader zooms or pans (a dataZoom in the option): the view, as percents of the axis. */
   onZoom?: (start: number, end: number) => void;
+  /** A double click on the chart: where, as the first x axis's value. */
+  onDoubleClick?: (x: number) => void;
 }
 
 /**
  * One ECharts chart. Loaded on demand through ./Chart.tsx, so the library stays
  * out of the main bundle. The default export is what React.lazy needs.
  */
-export default function EChart({ option, label, className, onZoom }: EChartProps) {
+export default function EChart({ option, label, className, onZoom, onDoubleClick }: EChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
   // The latest callback, so the chart's listener needn't be added again on every render.
   const onZoomRef = useRef(onZoom);
+  const onDoubleClickRef = useRef(onDoubleClick);
   useEffect(() => {
     onZoomRef.current = onZoom;
-  }, [onZoom]);
+    onDoubleClickRef.current = onDoubleClick;
+  }, [onZoom, onDoubleClick]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -34,6 +38,12 @@ export default function EChart({ option, label, className, onZoom }: EChartProps
         .dataZoom?.[0];
       if (zoom?.start !== undefined && zoom.end !== undefined)
         onZoomRef.current?.(zoom.start, zoom.end);
+    });
+    // Anywhere on the chart, not only on a mark: the point's x value.
+    chart.getZr().on('dblclick', (event: { offsetX: number; offsetY: number }) => {
+      const value = chart.convertFromPixel({ xAxisIndex: 0 }, [event.offsetX, event.offsetY]);
+      const x = Array.isArray(value) ? value[0] : value;
+      if (typeof x === 'number' && Number.isFinite(x)) onDoubleClickRef.current?.(x);
     });
     // Follow the container's size, e.g. when the sidebar opens or the window resizes.
     const observer = new ResizeObserver(() => chart.resize());

@@ -64,20 +64,39 @@ describe('the Monitoring charts', () => {
       expect(metricBySliceChart(rows, 'accuracy', 'sex', theme).legend.map((l) => l.label)).toEqual(
         ['Female', 'Male'],
       );
+      const dbs = metricBySliceChart(rows, 'tremor_balanced_accuracy', 'dbs', theme);
+      expect(dbs.legend.map((l) => l.label)).toEqual(['DBS', 'No DBS']);
+      expect(dbs.label).toBe('Tremor balanced accuracy by night, by DBS.');
+      expect(
+        (dbs.option.series as { data: unknown[] }[]).every((s) =>
+          s.data.some((v) => typeof v === 'number'),
+        ),
+      ).toBe(true);
+      expect(agreementChart(rows, theme).legend.map((l) => l.label)).toEqual([
+        'Accuracy',
+        'OFF recall',
+        'OFF precision',
+        'Dyskinesia recall',
+        'Tremor recall',
+      ]);
     });
   }
 
-  it('colours drift by how close it is to the retrain line', () => {
-    const chart = psiChart(rows, 0.25, CHART_THEMES.light);
-    const data = (
-      chart.option.series as { data: ({ value: number; itemStyle: { color: string } } | '-')[] }[]
-    )[0]!.data;
-    const colours = new Set(
-      data
-        .filter((d) => d !== '-')
-        .map((d) => (d as { itemStyle: { color: string } }).itemStyle.color),
-    );
-    expect(colours.size).toBe(3);
+  it('draws drift for all three outputs, marking the nights over the retrain line', () => {
+    const theme = CHART_THEMES.light;
+    const chart = psiChart(rows, 0.25, theme);
+    const series = chart.option.series as {
+      name: string;
+      data: ({ value: number; itemStyle: { color: string } } | '-')[];
+    }[];
+    expect(series.map((s) => s.name)).toEqual(['P(OFF)', 'P(dyskinesia)', 'P(any tremor)']);
+    const over = (s: (typeof series)[number]) =>
+      s.data.filter((d) => d !== '-' && d.itemStyle.color === theme.missed).length;
+    // The fake data: P(OFF) over for the last two nights; the others under the line.
+    expect(over(series[0]!)).toBe(2);
+    expect(over(series[1]!)).toBe(0);
+    expect(over(series[2]!)).toBe(0);
+    expect(chart.legend.map((l) => l.label)).toContain('P(any tremor)');
   });
 
   it('says each night’s values in the tooltip, with how many rows they come from', () => {

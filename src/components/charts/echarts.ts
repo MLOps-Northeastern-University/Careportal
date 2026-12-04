@@ -1,7 +1,9 @@
 import { BarChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
   DataZoomInsideComponent,
+  DataZoomSliderComponent,
   GridComponent,
+  MarkAreaComponent,
   MarkLineComponent,
   TooltipComponent,
 } from 'echarts/components';
@@ -17,8 +19,11 @@ echarts.use([
   GridComponent,
   TooltipComponent,
   MarkLineComponent,
-  // Zooming the timeline in, by scrolling or pinching on it.
+  // Shaded stretches (sleep on the timeline).
+  MarkAreaComponent,
+  // Zooming the timeline in, by scrolling or pinching on it, or with the slider under it.
   DataZoomInsideComponent,
+  DataZoomSliderComponent,
   // SVG rather than canvas: sharp at any zoom, and lighter for charts this size.
   SVGRenderer,
 ]);

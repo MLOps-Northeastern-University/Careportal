@@ -15,7 +15,7 @@ import { renderRoute } from '@/test/render';
 
 /*
  * Text from outside the portal (names typed at registration, messages patients
- * send, the assistant's answers, the Backend's error messages) is shown as text,
+ * send, patients' check-in answers, the Backend's error messages) is shown as text,
  * never run as HTML, and never becomes a link out of the portal.
  */
 
@@ -97,36 +97,34 @@ describe('Text from outside the portal is shown, never run', () => {
     expectOnlyPortalLinks();
   });
 
-  it("the assistant's answer and its sources", async () => {
+  it("a check-in's patient name and answers, in the notifications and on the patient's page", async () => {
     const user = userEvent.setup();
-    server.use(
-      http.post(apiUrl('/v1/staff/patients/:patientId/assistant/questions'), () =>
-        HttpResponse.json({
-          answer: `Answer ${ATTACK}`,
-          sources: [
-            { kind: 'visit', label: ATTACK, visit_id: null },
-            { kind: 'javascript:alert(1)', label: 'Bad kind', visit_id: null },
-            { kind: 'https://evil.example', label: 'Elsewhere', visit_id: null },
-          ],
-        }),
-      ),
-    );
+    const checkIn = {
+      id: '0b6c1d2e-3f40-4a51-8b62-7c83d94e0f15',
+      patient_id: MARIA,
+      patient_name: ATTACK,
+      answered_at: new Date().toISOString(),
+      period_start: null,
+      trigger: ATTACK,
+      kinesia: -1,
+      tremor: 1,
+      asleep: false,
+      answers: [{ id: 'fall', question: ATTACK, answer: ATTACK }],
+    };
+    server.use(http.get(apiUrl('/v1/staff/check-ins'), () => HttpResponse.json([checkIn])));
     renderRoute(`/patients/${MARIA}`, { signedInAs: 'doctor' });
     await screen.findByRole('heading', { level: 1, name: 'Maria Alvarez' });
-    await user.click(await screen.findByRole('button', { name: 'Assistant' }));
+    await user.click(await screen.findByRole('button', { name: /^Notifications/ }));
     const pane = within(await screen.findByRole('dialog'));
-    await user.click(
-      await pane.findByRole('button', { name: 'Any falls or blood pressure problems?' }),
-    );
 
-    expect(await pane.findByText(`Answer ${ATTACK}`)).toBeInTheDocument();
-    // The one source the portal knows links to the patient's page; the others are dropped.
+    expect(await pane.findByText(ATTACK)).toBeInTheDocument();
     expect(pane.getByRole('link', { name: new RegExp(escapeRegExp(ATTACK)) })).toHaveAttribute(
       'href',
-      `/patients/${MARIA}#visits`,
+      `/patients/${MARIA}?checkIn=${checkIn.id}#check-ins`,
     );
-    expect(pane.queryByText('Bad kind')).not.toBeInTheDocument();
-    expect(pane.queryByText('Elsewhere')).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: /Slight akinesia/ }));
+    expect((await screen.findAllByText(ATTACK)).length).toBeGreaterThanOrEqual(2);
     expectOnlyPortalLinks();
   });
 

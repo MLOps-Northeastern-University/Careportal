@@ -27,14 +27,36 @@ async function openPatient(patientId: string) {
   return within(await screen.findByRole('article'));
 }
 
+/** The raw movement is collapsed at first: open it, as a clinician would. */
+async function openRawMovement(patientId: string) {
+  await openPatient(patientId);
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Show raw movement' }));
+}
+
 function region(name: string) {
   return within(screen.getByRole('region', { name }));
 }
 
 describe('Monitoring on the patient page', () => {
-  it('hides and shows each axis of the raw movement', async () => {
+  it('keeps the raw movement collapsed until asked for, and remembers it', async () => {
     const user = userEvent.setup();
     await openPatient(MARIA);
+    const toggle = await screen.findByRole('button', { name: 'Show raw movement' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Raw movement' })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(await screen.findByRole('region', { name: 'Raw movement' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide raw movement' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(window.localStorage.getItem('mednova.rawMovement')).toBe('shown');
+  });
+
+  it('hides and shows each axis of the raw movement', async () => {
+    const user = userEvent.setup();
+    await openRawMovement(MARIA);
     const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
     await panel.findByRole('img', { name: /^Raw wrist acceleration, X, Y, Z shown/ });
 
@@ -53,7 +75,7 @@ describe('Monitoring on the patient page', () => {
 
   it('shows what each uploaded chunk carried', async () => {
     const user = userEvent.setup();
-    await openPatient(MARIA);
+    await openRawMovement(MARIA);
     const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
     await panel.findByRole('img', { name: /^Raw wrist acceleration/ });
 
@@ -72,7 +94,7 @@ describe('Monitoring on the patient page', () => {
   });
 
   it('offers windows from 30 minutes to a week', async () => {
-    await openPatient(MARIA);
+    await openRawMovement(MARIA);
     const panel = within(await screen.findByRole('region', { name: 'Raw movement' }));
 
     const options = panel.getByRole('combobox', { name: 'Minutes of raw movement to show' });
@@ -85,7 +107,7 @@ describe('Monitoring on the patient page', () => {
 
   it('shows the raw movement the watch sent, and lets you pause it', async () => {
     const user = userEvent.setup();
-    await openPatient(MARIA);
+    await openRawMovement(MARIA);
 
     const panel = await screen.findByRole('region', { name: 'Raw movement' });
     expect(
@@ -122,19 +144,26 @@ describe('Monitoring on the patient page', () => {
 
     const chart = await screen.findByRole('img', { name: /^Symptom timeline, Today:/ });
     expect(chart.getAttribute('aria-label')).toMatch(/2 of 2 doses due so far taken\.$/);
-    expect(region('Symptom timeline').getByRole('radio', { name: 'Today' })).toBeChecked();
+    expect(region('Symptom timeline').getByRole('radio', { name: 'Day' })).toBeChecked();
   });
 
-  it('switches to another day', async () => {
+  it('goes back a day, and out to the whole week', async () => {
     const user = userEvent.setup();
     await openPatient(MARIA);
     await screen.findByRole('img', { name: /^Symptom timeline, Today:/ });
 
-    await user.click(region('Symptom timeline').getByRole('radio', { name: 'Yesterday' }));
-
+    await user.click(region('Symptom timeline').getByRole('button', { name: 'Earlier' }));
     expect(
       await screen.findByRole('img', { name: /^Symptom timeline, Yesterday:.*4 of 4 doses/ }),
     ).toBeInTheDocument();
+
+    await user.click(region('Symptom timeline').getByRole('radio', { name: 'Week' }));
+    expect(
+      await screen.findByRole('img', {
+        name: /^Symptom timeline, [A-Z][a-z]{2} [0-9]+ [A-Z][a-z]+ to Today:/,
+      }),
+    ).toBeInTheDocument();
+    expect(region('Symptom timeline').getByRole('button', { name: 'Later' })).toBeDisabled();
   });
 
   it('turns Live mode on and off from the timeline, and says so', async () => {
@@ -163,7 +192,7 @@ describe('Monitoring on the patient page', () => {
     await openPatient(MARIA);
     await screen.findByRole('img', { name: /^Symptom timeline, Today:/ });
     expect(
-      region('Symptom timeline').getByText(/zoom in, down to single 10-second windows/),
+      region('Symptom timeline').getByText(/down to single 10-second windows/),
     ).toBeInTheDocument();
   });
 
@@ -178,7 +207,7 @@ describe('Monitoring on the patient page', () => {
     });
 
     const rows = within(table).getAllByRole('row');
-    expect(rows[0]).toHaveTextContent('HourTremor estimate (average)');
+    expect(rows[0]).toHaveTextContent('HourTremor, 0 to 2 (average)Chance of being OFF (average)');
     expect(within(table).getByText(/Levodopa\/Carbidopa \(7 am\): taken/)).toBeInTheDocument();
     expect(within(table).getByText(/Levodopa\/Carbidopa \(7 pm\): to come/)).toBeInTheDocument();
   });
@@ -222,7 +251,9 @@ describe('Monitoring on the patient page', () => {
   it('shows the last days of a finished period, without a sync time', async () => {
     const patient = await openPatient(WALTER);
 
-    expect(await screen.findByRole('radio', { name: '1 Sept' })).toBeChecked();
+    expect(
+      await screen.findByRole('img', { name: /^Symptom timeline, [A-Z][a-z]{2} 1 Sept:/ }),
+    ).toBeInTheDocument();
     expect(patient.getByText('Watch on left wrist')).toBeInTheDocument();
     expect(patient.queryByText(/^Synced/)).not.toBeInTheDocument();
   });

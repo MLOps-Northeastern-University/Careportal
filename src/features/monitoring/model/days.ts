@@ -74,6 +74,29 @@ export function formatDay(day: string): string {
   return shortDay.format(dayToUtcNoon(day));
 }
 
+/** Whole days from one day to another: "2026-10-19" to "2026-10-21" is 2. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((dayToUtcNoon(to).getTime() - dayToUtcNoon(from).getTime()) / DAY_MS);
+}
+
+const weekdayDay = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/** "2026-10-19" → "Mon 19 Oct". */
+export function formatWeekday(day: string): string {
+  return weekdayDay.format(dayToUtcNoon(day)).replace(',', '');
+}
+
+/** "Today", "Yesterday" or "Mon 19 Oct", for a day on the timeline. */
+export function nameDay(day: string, now: Date, timeZone: string): string {
+  const name = describeDay(day, now, timeZone);
+  return name === 'Today' || name === 'Yesterday' ? name : formatWeekday(day);
+}
+
 /** "Today", "Yesterday" or "19 Oct", from the patient's point of view. */
 export function describeDay(day: string, now: Date, timeZone: string): string {
   const today = dayIn(now, timeZone);

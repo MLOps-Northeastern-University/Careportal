@@ -1,5 +1,6 @@
 import { config } from '@/config';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { MonitoringDay } from '../model/monitoring';
 import {
   getDoseResponse,
   getMonitoringDay,
@@ -49,6 +50,48 @@ export function useMonitoringDay(patientId: string, day: string | null, live = f
     enabled: day !== null,
     placeholderData: keepPreviousData,
     refetchInterval: live ? LIVE_REFRESH_MS : config.liveRefreshMs,
+  });
+}
+
+/** Several days, loaded together, and how far they've got. */
+export interface MonitoringDays {
+  /** The days loaded so far, in the order asked for. */
+  days: MonitoringDay[];
+  /** No day loaded yet. */
+  isPending: boolean;
+  /** Any day still loading. */
+  isFetching: boolean;
+  error: Error | null;
+  refetch: () => void;
+}
+
+function combineDays(results: UseQueryResult<MonitoringDay>[]): MonitoringDays {
+  return {
+    days: results.flatMap((r) => (r.data ? [r.data] : [])),
+    isPending: results.length > 0 && results.every((r) => r.isPending),
+    isFetching: results.some((r) => r.isFetching),
+    error: results.find((r) => r.error)?.error ?? null,
+    refetch: () => results.forEach((r) => void r.refetch()),
+  };
+}
+
+/**
+ * The timeline's days, each cached on its own (as useMonitoringDay). `liveDay`, today in Live
+ * mode, is refreshed every LIVE_REFRESH_MS; the others as usual.
+ */
+export function useMonitoringDays(
+  patientId: string,
+  days: readonly string[],
+  liveDay: string | null = null,
+): MonitoringDays {
+  return useQueries({
+    queries: days.map((day) => ({
+      queryKey: monitoringKeys.day(patientId, day),
+      queryFn: ({ signal }: { signal: AbortSignal }) => getMonitoringDay(patientId, day, signal),
+      staleTime: day === liveDay ? LIVE_REFRESH_MS : MONITORING_STALE_MS,
+      refetchInterval: day === liveDay ? LIVE_REFRESH_MS : config.liveRefreshMs,
+    })),
+    combine: combineDays,
   });
 }
 

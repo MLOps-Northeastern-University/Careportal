@@ -14,7 +14,7 @@ import type { PatientDetail } from '../model/patient';
 import { ParkinsonsFields } from './ParkinsonsFields';
 import { SectionCard } from './SectionCard';
 
-/** The more affected side and DBS: what the model needs before it can score the watch's data. */
+/** The more affected side (needed before the watch's data is scored) and DBS (counts as no until set). */
 export function ParkinsonsSection({ patient }: { patient: PatientDetail }) {
   const [draft, setDraft] = useState<ParkinsonsDraft>(() => parkinsonsDraft(patient));
   const [result, setResult] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function ParkinsonsSection({ patient }: { patient: PatientDetail }) {
       description={
         canBeScored(patient)
           ? "The model uses these to score the watch's data."
-          : "The watch's data isn't scored until both are set."
+          : "The watch's data isn't scored until the side is set. DBS counts as no until it's set."
       }
     >
       <form noValidate onSubmit={submit}>
