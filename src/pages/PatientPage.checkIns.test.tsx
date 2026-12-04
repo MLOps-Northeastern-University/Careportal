@@ -28,7 +28,7 @@ describe('Check-ins', () => {
   it('shows the new ones in the notifications, and opens one on the patient page', async () => {
     const user = userEvent.setup();
     const view = renderRoute('/patients', { signedInAs: 'doctor' });
-    const bell = await screen.findByRole('button', { name: /^Notifications, \d+ new$/ });
+    const bell = await screen.findByRole('button', { name: /^Notifications \d+\+? new$/ });
 
     await user.click(bell);
     const pane = within(await screen.findByRole('dialog'));

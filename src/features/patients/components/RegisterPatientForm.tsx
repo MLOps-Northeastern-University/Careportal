@@ -152,7 +152,7 @@ export function RegisterPatientForm({ onRegistered, onCancel }: RegisterPatientF
 
         <Section
           title="Parkinson's"
-          description="The model needs both to score the watch's data. If you don't know yet, set them later in the care plan."
+          description="The watch's data is scored once the side is set; DBS helps the model and counts as no until it's set. If you don't know yet, set them later in the care plan."
           divided
         >
           <ParkinsonsFields

@@ -16,18 +16,17 @@ export function NotificationsToggle() {
       variant="outline"
       size="sm"
       aria-pressed={open}
-      aria-label={fresh ? `Notifications, ${fresh} new` : 'Notifications'}
       className={cn(open && 'border-primary/50 bg-primary-wash hover:bg-primary-wash')}
       onClick={() => notificationsPanel.set(open ? 'closed' : 'open')}
     >
       <BellIcon aria-hidden="true" data-icon="inline-start" className="text-primary" />
       Notifications
+      {/* A space for the name only: the button is a flex row, so it adds no gap on screen. */}
+      {fresh > 0 && ' '}
+      {/* The badge is read out too ("Notifications 9+ new"): a name must hold the text it shows. */}
       {fresh > 0 && (
-        <span
-          aria-hidden="true"
-          className="ml-0.5 grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
-        >
-          {fresh > 9 ? '9+' : fresh}
+        <span className="ml-0.5 grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+          {fresh > 9 ? '9+' : fresh} <span className="sr-only">new</span>
         </span>
       )}
     </Button>

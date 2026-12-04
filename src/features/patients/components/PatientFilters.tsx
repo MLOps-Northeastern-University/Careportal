@@ -48,6 +48,8 @@ export function PatientFilters({
         variant="outline"
         size="sm"
         aria-label="Filter patients"
+        // Wraps onto a second row in the narrow list, so every filter (Archived last) stays in view.
+        className="w-full flex-wrap"
         value={filter}
         // Clicking the active chip would clear the selection. Ignore that, so one is always active.
         onValueChange={(value) => {

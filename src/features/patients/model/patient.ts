@@ -62,8 +62,8 @@ export interface PatientDetail {
   prescription: Medicine[];
   /**
    * Parkinson's: the side it affects more, and whether they have deep brain
-   * stimulation. Null until the care team knows. The model needs both to score
-   * the watch's data, so a patient without them isn't scored.
+   * stimulation. Null until the care team knows. The watch's data isn't scored
+   * without the side; DBS not set is scored as no.
    */
   affectedSide: Side | null;
   dbs: boolean | null;
