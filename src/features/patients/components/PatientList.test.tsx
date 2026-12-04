@@ -171,6 +171,33 @@ describe('PatientList', () => {
     ).toBeInTheDocument();
   });
 
+  it('lists archived patients on their own, marked as archived', async () => {
+    fakePatientsDb.archive('7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e09');
+    const user = userEvent.setup();
+    renderRoute('/patients');
+    expect(await patientList()).not.toContain('Walter Kim');
+    expect(screen.getByRole('heading', { name: /Patients \(8\)/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Archived' }));
+    const list = await screen.findByRole('list', { name: 'Archived patients' });
+    const rows = within(list).getAllByRole('link');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Walter Kim');
+    expect(within(rows[0] as HTMLElement).getByText('Archived')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'All' }));
+    expect(await patientList()).toHaveLength(8);
+  });
+
+  it('says when no one is archived', async () => {
+    const user = userEvent.setup();
+    renderRoute('/patients');
+    await patientList();
+
+    await user.click(screen.getByRole('radio', { name: 'Archived' }));
+    expect(await screen.findByText('No archived patients')).toBeInTheDocument();
+  });
+
   it('asks the clinician to pick a patient', async () => {
     renderRoute('/patients');
     expect(await screen.findByText('Select a patient')).toBeInTheDocument();

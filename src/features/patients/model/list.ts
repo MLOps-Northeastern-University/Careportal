@@ -1,12 +1,14 @@
 import { describeFlag, type FlagGroup } from './flags';
 import type { PatientSummary } from './patient';
 
-export type PatientFilterId = 'all' | 'needs_review' | 'data_issue';
+export type PatientFilterId = 'all' | 'needs_review' | 'data_issue' | 'archived';
 
 interface PatientFilter {
   id: PatientFilterId;
   label: string;
   matches: (patient: PatientSummary) => boolean;
+  /** A list of its own from the Backend (archived patients), rather than part of the main one. */
+  separateList?: true;
 }
 
 /** The group a patient belongs to, or undefined when they have no flag. */
@@ -32,7 +34,14 @@ export const PATIENT_FILTERS: readonly PatientFilter[] = [
     label: 'Data issues',
     matches: (patient) => flagGroupOf(patient) === 'data_issue',
   },
+  // The Backend leaves archived patients out of the main list and sends them on their own.
+  { id: 'archived', label: 'Archived', matches: () => true, separateList: true },
 ];
+
+/** Whether a filter shows the archived patients, which the Backend lists separately. */
+export function showsArchived(filterId: PatientFilterId): boolean {
+  return PATIENT_FILTERS.some((filter) => filter.id === filterId && filter.separateList);
+}
 
 /** Narrows a string (e.g. from a toggle group) to a known filter. */
 export function isPatientFilterId(value: string): value is PatientFilterId {
@@ -59,9 +68,17 @@ export function visiblePatients(
     .toSorted((a, b) => urgency(a) - urgency(b) || a.fullName.localeCompare(b.fullName));
 }
 
-/** How many patients each filter chip would show. */
-export function filterCounts(patients: readonly PatientSummary[]): Record<PatientFilterId, number> {
+/**
+ * How many patients each filter chip would show, from the main list. Archived patients
+ * aren't in it, so their chip has no count.
+ */
+export function filterCounts(
+  patients: readonly PatientSummary[],
+): Partial<Record<PatientFilterId, number>> {
   return Object.fromEntries(
-    PATIENT_FILTERS.map((filter) => [filter.id, patients.filter(filter.matches).length]),
-  ) as Record<PatientFilterId, number>;
+    PATIENT_FILTERS.filter((filter) => !filter.separateList).map((filter) => [
+      filter.id,
+      patients.filter(filter.matches).length,
+    ]),
+  );
 }

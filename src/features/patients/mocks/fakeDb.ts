@@ -38,6 +38,7 @@ export function toSummaryRow(patient: FakePatient, now = new Date()): PatientSum
     age: patient.age,
     sex: patient.sex,
     flag: patient.flag,
+    archived_at: patient.archived_at ?? null,
   };
 }
 
@@ -56,6 +57,7 @@ export function toDetail(patient: FakePatient, now = new Date()): PatientDetailR
     dbs: patient.dbs ?? null,
     code_expired: codeHasExpired(patient, now),
     monitoring_ends_at: monitoringEndsAt?.toISOString() ?? null,
+    archived_at: patient.archived_at ?? null,
   };
 }
 
@@ -147,6 +149,34 @@ export const fakePatientsDb = {
       patient.id === patientId ? { ...patient, code_expires_at: expiresAt } : patient,
     );
     return { code: newEnrollmentCode(), expiresAt };
+  },
+
+  /**
+   * Archive a patient, as POST .../archive does. A code they haven't used stops working.
+   * The handler checks they can be archived.
+   */
+  archive(patientId: string, now = new Date()): void {
+    patients = patients.map((patient) =>
+      patient.id === patientId
+        ? {
+            ...patient,
+            archived_at: now.toISOString(),
+            code_expires_at: patient.status === 'pending' ? null : patient.code_expires_at,
+          }
+        : patient,
+    );
+  },
+
+  /** Back in the lists, as POST .../restore does. */
+  restore(patientId: string): void {
+    patients = patients.map((patient) =>
+      patient.id === patientId ? { ...patient, archived_at: null } : patient,
+    );
+  },
+
+  /** Gone for good, as POST .../delete does. */
+  remove(patientId: string): void {
+    patients = patients.filter((patient) => patient.id !== patientId);
   },
 
   /** Back to the seed patients. */

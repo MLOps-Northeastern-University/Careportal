@@ -133,6 +133,9 @@ const getCheckIns = http.get(apiUrl('/v1/staff/check-ins'), async ({ request }) 
     if (badId) return badId;
     if (!fakePatientsDb.find(patientId)) return apiError(404, 'No patient with this ID.');
     rows = rows.filter((row) => row.patient_id === patientId);
+  } else {
+    // The notifications leave archived patients out; their own page still lists theirs.
+    rows = rows.filter((row) => !fakePatientsDb.find(row.patient_id)?.archived_at);
   }
   return HttpResponse.json(rows.slice(0, limit));
 });

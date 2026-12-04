@@ -52,6 +52,13 @@ describe('toPatientDetail', () => {
       prescription: [
         { id: 'med-1', name: 'Levodopa/Carbidopa', dose: '100/25 mg', times: ['07:00'] },
       ],
+      archivedAt: null,
+    });
+  });
+
+  it('maps when they were archived', () => {
+    expect(toPatientDetail({ ...detail, archived_at: '2026-10-18T10:00:00Z' })).toMatchObject({
+      archivedAt: new Date('2026-10-18T10:00:00Z'),
     });
   });
 

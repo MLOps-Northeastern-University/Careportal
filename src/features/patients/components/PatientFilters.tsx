@@ -10,7 +10,7 @@ interface PatientFiltersProps {
   search: string;
   onSearchChange: (search: string) => void;
   /** How many patients each chip would show, beside its label. */
-  counts?: Record<PatientFilterId, number>;
+  counts?: Partial<Record<PatientFilterId, number>>;
 }
 
 /** The search box and filter chips above the patient list. Holds no state of its own. */
@@ -57,7 +57,7 @@ export function PatientFilters({
         {PATIENT_FILTERS.map(({ id, label }) => (
           <ToggleGroupItem key={id} value={id} className="gap-1.5">
             {label}
-            {counts && (
+            {counts?.[id] !== undefined && (
               // The list announces how many are shown, so the count is for the eye only.
               <span aria-hidden="true" className="text-xs text-muted-foreground tabular-nums">
                 {counts[id]}

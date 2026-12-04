@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Badge } from '@/components/ui/badge';
 import { initialsOf } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { describeAgeAndSex, type PatientSummary } from '../model/patient';
@@ -43,8 +44,9 @@ export function PatientListItem({ patient, selected }: PatientListItemProps) {
               </span>
             )}
           </span>
-          <span className="mt-0.5 block">
+          <span className="mt-0.5 flex items-center gap-2">
             <PatientStatusLine patient={patient} />
+            {patient.archivedAt && <Badge variant="outline">Archived</Badge>}
           </span>
         </span>
       </Link>

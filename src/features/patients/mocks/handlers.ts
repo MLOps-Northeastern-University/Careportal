@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import type { BackendSchemas } from '@/api/schemas';
-import { requireClinician } from '@/mocks/auth';
+import { requireClinician, requireDoctor } from '@/mocks/auth';
 import { fakeAudit } from '@/mocks/fakeAudit';
 import { apiError, apiUrl, fakeLatency } from '@/mocks/http';
 import { invalidUuid, IssueList, readJson, validationFailed } from '@/mocks/validation';
@@ -56,13 +56,26 @@ function monitoringDayToday(patient: FakePatient, now: Date): number {
   return Math.floor((now.getTime() - new Date(patient.enrolled_at).getTime()) / DAY_MS) + 1;
 }
 
+/** FastAPI's bool query parameters: true/false, 1/0, yes/no, on/off. */
+function boolParam(params: URLSearchParams, name: string): boolean | null {
+  const raw = params.get(name);
+  if (raw === null) return false;
+  const value = raw.toLowerCase();
+  if (['true', '1', 'yes', 'on'].includes(value)) return true;
+  if (['false', '0', 'no', 'off'].includes(value)) return false;
+  return null;
+}
+
 function intParam(params: URLSearchParams, name: string, fallback: number): number | null {
   const raw = params.get(name);
   if (raw === null) return fallback;
   return /^-?\d+$/.test(raw) ? Number(raw) : null;
 }
 
-/** GET /v1/staff/patients: status filter, case-insensitive name search, newest first. */
+/**
+ * GET /v1/staff/patients: status filter, case-insensitive name search, newest first.
+ * Archived patients only with archived=true, and then only them.
+ */
 const listPatients = http.get(apiUrl('/v1/staff/patients'), async ({ request }) => {
   await fakeLatency();
   const staff = requireClinician(request);
@@ -85,10 +98,15 @@ const listPatients = http.get(apiUrl('/v1/staff/patients'), async ({ request }) 
   if (offset === null || offset < 0) {
     return queryIssue('offset', 'Input should be greater than or equal to 0');
   }
+  const archived = boolParam(params, 'archived');
+  if (archived === null) {
+    return queryIssue('archived', 'Input should be a valid boolean, unable to interpret input');
+  }
 
   const term = search?.trim().toLowerCase();
   const matching = fakePatientsDb
     .all()
+    .filter((p) => Boolean(p.archived_at) === archived)
     .filter((p) => status === null || p.status === status)
     .filter((p) => !term || p.full_name.toLowerCase().includes(term))
     .toSorted((a, b) => b.created_at.localeCompare(a.created_at));
@@ -272,12 +290,92 @@ const replacePrescription = http.put<{ patientId: string }>(
   },
 );
 
+/** The patient, or the error to send: 422 for a bad id, 404 for an unknown one. */
+function findPatient(patientId: string): FakePatient | Response {
+  const badId = invalidUuid(patientId, 'patient_id');
+  if (badId) return badId;
+  return fakePatientsDb.find(patientId) ?? apiError(404, NOT_FOUND);
+}
+
+/** POST /v1/staff/patients/{id}/archive: not while monitoring is active, nor twice. */
+const archivePatient = http.post<{ patientId: string }>(
+  apiUrl('/v1/staff/patients/:patientId/archive'),
+  async ({ params, request }) => {
+    await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
+    const patient = findPatient(params.patientId);
+    if (patient instanceof Response) return patient;
+    if (patient.archived_at) return apiError(409, 'This patient is already archived.');
+    if (patient.status === 'active') {
+      return apiError(409, 'End monitoring before archiving this patient.');
+    }
+
+    fakePatientsDb.archive(patient.id);
+    fakeAudit.record(staff, 'patient.archived', { patientId: patient.id });
+    return HttpResponse.json(toDetail(fakePatientsDb.find(patient.id)!));
+  },
+);
+
+/** POST /v1/staff/patients/{id}/restore: back in the lists. */
+const restorePatient = http.post<{ patientId: string }>(
+  apiUrl('/v1/staff/patients/:patientId/restore'),
+  async ({ params, request }) => {
+    await fakeLatency();
+    const staff = requireClinician(request);
+    if (staff instanceof Response) return staff;
+    const patient = findPatient(params.patientId);
+    if (patient instanceof Response) return patient;
+    if (!patient.archived_at) return apiError(409, "This patient isn't archived.");
+
+    fakePatientsDb.restore(patient.id);
+    fakeAudit.record(staff, 'patient.restored', { patientId: patient.id });
+    return HttpResponse.json(toDetail(fakePatientsDb.find(patient.id)!));
+  },
+);
+
+/**
+ * POST /v1/staff/patients/{id}/delete: doctors only, an archived patient only, with
+ * their full name typed to confirm (case and spaces at either end don't matter).
+ */
+const deletePatient = http.post<{ patientId: string }>(
+  apiUrl('/v1/staff/patients/:patientId/delete'),
+  async ({ params, request }) => {
+    await fakeLatency();
+    const doctor = requireDoctor(request);
+    if (doctor instanceof Response) return doctor;
+    const badId = invalidUuid(params.patientId, 'patient_id');
+    if (badId) return badId;
+    const body = await readJson(request);
+    const check = new IssueList();
+    if (check.object(body, [])) {
+      check.string(body.confirm_name, ['confirm_name'], { min: 1, max: 200 });
+    }
+    if (check.issues.length > 0) return validationFailed(check.issues);
+
+    const patient = fakePatientsDb.find(params.patientId);
+    if (!patient) return apiError(404, NOT_FOUND);
+    if (!patient.archived_at) return apiError(409, 'Archive this patient before deleting them.');
+    const typed = (body as BackendSchemas['DeletePatient']).confirm_name;
+    if (typed.trim().toLowerCase() !== patient.full_name.trim().toLowerCase()) {
+      return apiError(422, "The name doesn't match this patient's.");
+    }
+
+    fakePatientsDb.remove(patient.id);
+    fakeAudit.record(doctor, 'patient.deleted', { patientId: patient.id });
+    return new HttpResponse(null, { status: 204 });
+  },
+);
+
 export const patientHandlers = [
   listPatients,
   getPatient,
   registerPatient,
   updatePatient,
   replacePrescription,
+  archivePatient,
+  restorePatient,
+  deletePatient,
   ...carePlanHandlers,
   ...followUpHandlers,
 ];

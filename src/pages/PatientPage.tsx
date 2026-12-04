@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  ArchivedBanner,
+  ArchivePatientButton,
   MedicinesNow,
   PatientFacts,
   PatientHeader,
@@ -108,6 +110,7 @@ function PatientView({ patient }: { patient: PatientDetail }) {
                 Care plan
               </Link>
             </Button>
+            {!patient.archivedAt && <ArchivePatientButton patient={patient} />}
           </>
         }
         badges={
@@ -119,6 +122,7 @@ function PatientView({ patient }: { patient: PatientDetail }) {
           />
         }
       />
+      <ArchivedBanner patient={patient} now={now} />
       <VisitInProgressBanner patientId={patient.id} now={now} />
       <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {[

@@ -488,6 +488,9 @@
               "patient.viewed",
               "patient.registered",
               "patient.updated",
+              "patient.archived",
+              "patient.restored",
+              "patient.deleted",
               "prescription.replaced",
               "care_plan.replaced",
               "monitoring.ended",
@@ -1288,6 +1291,22 @@
           "monitoring_days"
         ],
         "title": "CreatePatientResponse",
+        "type": "object"
+      },
+      "DeletePatient": {
+        "description": "The patient's full name, typed by the doctor as they see it, to confirm. In the body, so it\nstays out of URLs and logs.",
+        "properties": {
+          "confirm_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Confirm Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm_name"
+        ],
+        "title": "DeletePatient",
         "type": "object"
       },
       "DoctorList": {
@@ -3172,6 +3191,18 @@
             "title": "Age",
             "type": "integer"
           },
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
           "code_expired": {
             "title": "Code Expired",
             "type": "boolean"
@@ -3393,6 +3424,11 @@
       "PatientSearch": {
         "description": "POST /v1/staff/patients/search: the list's filters in the body, so names stay out of URLs and logs.",
         "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
           "flag_group": {
             "anyOf": [
               {
@@ -3466,6 +3502,18 @@
               }
             ],
             "title": "Age"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           },
           "code_expired": {
             "title": "Code Expired",
@@ -6811,6 +6859,9 @@
                     "patient.viewed",
                     "patient.registered",
                     "patient.updated",
+                    "patient.archived",
+                    "patient.restored",
+                    "patient.deleted",
                     "prescription.replaced",
                     "care_plan.replaced",
                     "monitoring.ended",
@@ -9195,7 +9246,7 @@
     },
     "/v1/staff/patients": {
       "get": {
-        "description": "The dashboard's patient list, most urgent first. A search here puts the name in the URL;\nPOST /v1/staff/patients/search keeps it out of logs.",
+        "description": "The dashboard's patient list, most urgent first. A search here puts the name in the URL;\nPOST /v1/staff/patients/search keeps it out of logs. Archived patients only with archived=true.",
         "operationId": "list_patients_v1_staff_patients_get",
         "parameters": [
           {
@@ -9260,6 +9311,18 @@
               ],
               "description": "Only patients who need review, or have a data issue",
               "title": "Flag Group"
+            }
+          },
+          {
+            "description": "Only archived patients (default: only the others)",
+            "in": "query",
+            "name": "archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only archived patients (default: only the others)",
+              "title": "Archived",
+              "type": "boolean"
             }
           },
           {
@@ -9823,6 +9886,67 @@
         ]
       }
     },
+    "/v1/staff/patients/{patient_id}/archive": {
+      "post": {
+        "description": "Archive a patient: out of the patient list, the notifications, the inbox and the appointment\nqueue, with every record kept. Not while monitoring is active: end it first. A code the patient\nhasn't used stops working. POST .../restore undoes it.",
+        "operationId": "archive_patient_v1_staff_patients__patient_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Monitoring is active, or already archived"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Archive Patient",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
     "/v1/staff/patients/{patient_id}/assistant/questions": {
       "post": {
         "description": "Answer a question about one patient from that patient's MedNova data only. Changes nothing.",
@@ -10195,6 +10319,63 @@
           }
         ],
         "summary": "Request Check In",
+        "tags": [
+          "Care portal"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/delete": {
+      "post": {
+        "description": "Delete an archived patient for good, doctors only: every record (monitoring data, the clinical\nrecord, the enrollment, the patient), the stored watch data and the engine's hours. It can't be\nundone. The doctor types the patient's full name to confirm. The audit log keeps one entry, IDs only.",
+        "operationId": "delete_patient_v1_staff_patients__patient_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletePatient"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Not archived yet"
+          },
+          "422": {
+            "description": "The name typed doesn't match"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Patient",
         "tags": [
           "Care portal"
         ]
@@ -11532,6 +11713,67 @@
         "summary": "Answer Request",
         "tags": [
           "Care portal: appointments"
+        ]
+      }
+    },
+    "/v1/staff/patients/{patient_id}/restore": {
+      "post": {
+        "description": "Bring an archived patient back into the lists. A patient who never enrolled needs a new code,\nas archiving cancelled theirs.",
+        "operationId": "restore_patient_v1_staff_patients__patient_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in to Firebase"
+          },
+          "403": {
+            "description": "Not a hospital account, or not a nurse or doctor"
+          },
+          "404": {
+            "description": "No patient with this ID"
+          },
+          "409": {
+            "description": "Not archived"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Restore Patient",
+        "tags": [
+          "Care portal"
         ]
       }
     },

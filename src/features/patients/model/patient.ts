@@ -35,6 +35,8 @@ export interface PatientSummary {
   age?: number;
   sex?: Sex;
   flag?: PatientFlag;
+  /** When they were archived. Only archived patients have it. */
+  archivedAt?: Date;
 }
 
 /** Everything about one patient, for their page. */
@@ -65,6 +67,8 @@ export interface PatientDetail {
    */
   affectedSide: Side | null;
   dbs: boolean | null;
+  /** When they were archived: out of the lists and notifications, records kept. Null if not. */
+  archivedAt: Date | null;
 }
 
 /** One page of the patient list, plus how many patients match in total. */
