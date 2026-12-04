@@ -19,7 +19,9 @@ const PREFERENCE_KEYS = [
   'mednova.theme',
   'mednova.sidebar',
   'mednova.patient-list',
-  'mednova.assistant',
+  'mednova.notifications',
+  // When the newest check-in seen was answered: a time, nothing about who.
+  'mednova.checkInsSeen',
 ];
 
 /** What identifies a patient: their names (whole and in parts) and phone numbers. */
@@ -72,7 +74,7 @@ afterEach(() => {
   server.events.removeListener('request:start', record);
 });
 
-/** A doctor's session touching every kind of patient data: list, overview, messages, care plan, assistant. */
+/** A doctor's session touching every kind of patient data: list, overview, check-ins, messages, care plan. */
 async function busySession() {
   const user = userEvent.setup();
   const view = renderRoute('/patients', { signedInAs: 'doctor' });
@@ -91,13 +93,12 @@ async function busySession() {
   // Display choices are allowed in storage.
   await user.click(screen.getByRole('button', { name: /^Theme:/ }));
 
-  await user.click(await screen.findByRole('button', { name: 'Assistant' }));
+  await user.click(await screen.findByRole('button', { name: /^Notifications/ }));
   const pane = within(await screen.findByRole('dialog'));
-  await user.click(
-    await pane.findByRole('button', { name: 'Any falls or blood pressure problems?' }),
-  );
-  await pane.findByRole('link', { name: /Visit/ });
-  await user.keyboard('{Escape}');
+  const [firstCheckIn] = await pane.findAllByRole('link');
+  if (firstCheckIn) await user.click(firstCheckIn);
+  await screen.findByRole('heading', { name: 'Check-ins' });
+  note();
 
   await act(() => view.router.navigate(`/patients/${MARIA}/messages`));
   const box = await screen.findByRole('textbox', { name: 'Message to Maria Alvarez' });

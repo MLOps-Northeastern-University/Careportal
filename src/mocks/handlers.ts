@@ -1,6 +1,6 @@
 import { adminHandlers, resetAdminData } from '@/features/admin/mocks/handlers';
 import { appointmentHandlers, resetAppointmentData } from '@/features/appointments/mocks/handlers';
-import { assistantHandlers } from '@/features/assistant/mocks/handlers';
+import { checkInHandlers } from '@/features/checkIns/mocks/handlers';
 import { messageHandlers, resetMessageData } from '@/features/messages/mocks/handlers';
 import { monitoringHandlers } from '@/features/monitoring/mocks/handlers';
 import { opsHandlers, resetOpsData } from '@/features/ops/mocks/handlers';
@@ -20,12 +20,12 @@ export const handlers = [
   ...systemHandlers,
   ...patientHandlers,
   ...monitoringHandlers,
+  ...checkInHandlers,
   ...messageHandlers,
   ...appointmentHandlers,
   ...adminHandlers,
   ...opsHandlers,
   ...visitHandlers,
-  ...assistantHandlers,
   ...notFakedHandlers,
 ];
 

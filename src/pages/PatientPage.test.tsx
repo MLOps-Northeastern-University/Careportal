@@ -40,8 +40,9 @@ describe('PatientPage', () => {
 
     expect(await screen.findByRole('article', { name: 'Maria Alvarez' })).toBeInTheDocument();
     expect(screen.getByText("68 F · Parkinson's disease")).toBeInTheDocument();
-    expect(screen.getByText('Day 23 of 30')).toBeInTheDocument();
-    expect(screen.getByText('Day 23 of 30 · ends 29 Oct')).toBeInTheDocument();
+    // Once, in the header: the overview no longer repeats it while monitoring runs.
+    expect(screen.getAllByText('Day 23 of 30 · ends 29 Oct')).toHaveLength(1);
+    expect(screen.queryByText('Day 23 of 30')).not.toBeInTheDocument();
     expect(screen.getByText('+1 555 0101')).toBeInTheDocument();
     expect(document.title).toBe('Patient · MedNova');
   });
@@ -135,63 +136,84 @@ describe('Editing medicines', () => {
 
   it('starts in the first field, not on a remove button', async () => {
     const { dialog } = await openEditor();
-    expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    expect(dialog.getByRole('combobox', { name: 'Medicine' })).toHaveFocus();
   });
 
   it('starts from the saved medicines, and saves changes', async () => {
     const { user, dialog } = await openEditor();
 
-    const times = dialog.getByRole('textbox', { name: 'Times' });
-    expect(times).toHaveValue('7 am, 11 am, 3 pm, 7 pm');
+    // The saved Levodopa/Carbidopa is the listed medicine; its 100/25 mg isn't a listed strength.
+    expect(dialog.getByRole('combobox', { name: 'Medicine' })).toHaveValue('Carbidopa/levodopa');
+    expect(dialog.getByRole('combobox', { name: 'Strength' })).toHaveValue('other');
+    expect(dialog.getByRole('textbox', { name: 'Dose' })).toHaveValue('100/25 mg');
+    expect(
+      dialog.getAllByLabelText(/^Dose time \d/).map((input) => (input as HTMLInputElement).value),
+    ).toEqual(['07:00', '11:00', '15:00', '19:00']);
 
-    await user.clear(times);
-    await user.type(times, '8 am, 14:00, 8 pm');
+    // Three times a day, from the quick choices.
+    await user.click(dialog.getByRole('button', { name: '3 times' }));
+    expect(
+      dialog.getAllByLabelText(/^Dose time \d/).map((input) => (input as HTMLInputElement).value),
+    ).toEqual(['08:00', '14:00', '20:00']);
+
+    // A second medicine: a listed one, which starts at its usual strength and times.
     await user.click(dialog.getByRole('button', { name: 'Add medicine' }));
-    const names = dialog.getAllByRole('textbox', { name: 'Name' });
-    await user.type(names[1]!, 'Rasagiline');
-    await user.type(dialog.getAllByRole('textbox', { name: 'Dose' })[1]!, '1 mg');
-    await user.type(dialog.getAllByRole('textbox', { name: 'Times' })[1]!, '8 am');
+    const second = dialog.getAllByRole('group', { name: /^Medicine 2/ })[0]!;
+    await user.selectOptions(
+      within(second).getByRole('combobox', { name: 'Medicine' }),
+      'Rasagiline',
+    );
+    await user.selectOptions(within(second).getByRole('combobox', { name: 'Strength' }), '1 mg');
+    expect(
+      within(second)
+        .getAllByLabelText(/^Dose time \d/)
+        .map((input) => (input as HTMLInputElement).value),
+    ).toEqual(['08:00']);
     await user.click(dialog.getByRole('button', { name: 'Save medicines' }));
 
     expect(await screen.findByText(/Medicines saved/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     const items = within(medicinesSection()).getAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual([
-      'Levodopa/Carbidopa 100/25 mg8 am, 2 pm, 8 pm',
+      'Carbidopa/levodopa 100/25 mg8 am, 2 pm, 8 pm',
       'Rasagiline 1 mg8 am',
     ]);
+  });
+
+  it('adds and removes single times', async () => {
+    const { user, dialog } = await openEditor();
+
+    await user.click(dialog.getByRole('button', { name: 'Remove 7 pm' }));
+    await user.click(dialog.getByRole('button', { name: 'Add time' }));
+    expect(
+      dialog.getAllByLabelText(/^Dose time \d/).map((input) => (input as HTMLInputElement).value),
+    ).toEqual(['07:00', '11:00', '15:00', '19:00']); // four hours after 3 pm
   });
 
   it('points out problems before saving, starting with the first', async () => {
     const { user, dialog } = await openEditor();
 
-    const times = dialog.getByRole('textbox', { name: 'Times' });
-    await user.clear(times);
-    await user.type(times, 'after lunch');
+    await user.click(dialog.getByRole('button', { name: 'Add medicine' }));
     await user.click(dialog.getByRole('button', { name: 'Save medicines' }));
 
-    expect(dialog.getByText(`"after lunch" isn't a time. Use 7 am or 07:00.`)).toBeInTheDocument();
-    expect(times).toHaveAttribute('aria-invalid', 'true');
-    expect(times).toHaveFocus();
-    expect(fakePatientsDb.find(MARIA)?.prescription[0]?.times).toEqual([
-      '07:00',
-      '11:00',
-      '15:00',
-      '19:00',
-    ]);
+    const second = within(dialog.getAllByRole('group', { name: /^Medicine 2/ })[0]!);
+    expect(second.getByText('Choose the medicine.')).toBeInTheDocument();
+    expect(second.getByText('Add at least one time.')).toBeInTheDocument();
+    expect(second.getByRole('combobox', { name: 'Medicine' })).toHaveFocus();
+    expect(fakePatientsDb.find(MARIA)?.prescription).toHaveLength(1);
   });
 
   it('can remove every medicine', async () => {
     const { user, dialog } = await openEditor();
 
-    await user.click(dialog.getByRole('button', { name: 'Remove Levodopa/Carbidopa' }));
+    await user.click(dialog.getByRole('button', { name: 'Remove Carbidopa/levodopa' }));
     expect(dialog.getByText(/Saving an empty list stops every reminder/)).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Save medicines' }));
 
     expect(await within(medicinesSection()).findByText(/No medicines yet/)).toBeInTheDocument();
   });
 
-  it("shows the Backend's message when it refuses, and keeps what was typed", async () => {
+  it("shows the Backend's message when it refuses, and keeps what was entered", async () => {
     server.use(
       http.put(apiUrl('/v1/staff/patients/:patientId/prescription'), () =>
         apiError(403, 'Only clinicians can change medicines.'),
@@ -202,18 +224,18 @@ describe('Editing medicines', () => {
     await user.click(dialog.getByRole('button', { name: 'Save medicines' }));
 
     expect(await dialog.findByText('Only clinicians can change medicines.')).toBeInTheDocument();
-    expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Levodopa/Carbidopa');
+    expect(dialog.getByRole('combobox', { name: 'Medicine' })).toHaveValue('Carbidopa/levodopa');
   });
 
   it('throws away unsaved changes on cancel', async () => {
     const { user, dialog } = await openEditor();
 
-    await user.clear(dialog.getByRole('textbox', { name: 'Name' }));
+    await user.selectOptions(dialog.getByRole('combobox', { name: 'Medicine' }), 'Rasagiline');
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: 'Edit medicines' }));
 
     expect(
-      within(await screen.findByRole('dialog')).getByRole('textbox', { name: 'Name' }),
-    ).toHaveValue('Levodopa/Carbidopa');
+      within(await screen.findByRole('dialog')).getByRole('combobox', { name: 'Medicine' }),
+    ).toHaveValue('Carbidopa/levodopa');
   });
 });

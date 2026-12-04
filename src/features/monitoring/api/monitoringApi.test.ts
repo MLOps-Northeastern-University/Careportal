@@ -7,6 +7,7 @@ import {
   getMonitoringDay,
   getMonitoringSummary,
   getMonitoringTrend,
+  getRawMovement,
 } from './monitoringApi';
 
 const MARIA = '7f3c2a1e-4b6d-4c8a-9e1f-0a1b2c3d4e01';
@@ -29,11 +30,11 @@ afterEach(() => {
 });
 
 /** The tremor estimate at a time of day (UTC in tests), from the interval that covers it. */
-function tremorAt(day: MonitoringDay, time: string) {
+function offAt(day: MonitoringDay, time: string) {
   const at = new Date(`${day.day}T${time}:00Z`).getTime();
   return day.symptoms.find(
     (s) => s.start.getTime() <= at && at < s.start.getTime() + day.intervalMinutes * 60_000,
-  )?.tremor;
+  )?.off;
 }
 
 describe('getMonitoringSummary', () => {
@@ -76,8 +77,8 @@ describe('getMonitoringDay', () => {
   it('shows a patient OFF before the first dose and ON after it', async () => {
     const day = await getMonitoringDay(MARIA, YESTERDAY);
 
-    expect(tremorAt(day, '06:30')).toBeGreaterThan(day.offThreshold);
-    expect(tremorAt(day, '08:30')).toBeLessThan(day.offThreshold);
+    expect(offAt(day, '06:30')).toBeGreaterThan(day.offCutoff);
+    expect(offAt(day, '08:30')).toBeLessThan(day.offCutoff);
     expect(day.complete).toBe(true);
   });
 
@@ -98,18 +99,29 @@ describe('getMonitoringDay', () => {
     expect(day.complete).toBe(false);
   });
 
-  it('keeps the estimate inside its uncertainty band, on the 0–4 scale', async () => {
+  it('keeps each output on its own scale, the OFF likelihood inside its band', async () => {
     const day = await getMonitoringDay(DANIEL, YESTERDAY);
 
     for (const s of day.symptoms) {
-      expect(s.tremorLow).toBeLessThanOrEqual(s.tremor);
-      expect(s.tremor).toBeLessThanOrEqual(s.tremorHigh);
-      expect(s.tremorLow).toBeGreaterThanOrEqual(0);
-      expect(s.tremorHigh).toBeLessThanOrEqual(4);
-      expect(s.dyskinesia).toBeGreaterThanOrEqual(0);
-      expect(s.dyskinesia).toBeLessThanOrEqual(1);
+      expect(s.offLow).toBeLessThanOrEqual(s.off);
+      expect(s.off).toBeLessThanOrEqual(s.offHigh);
+      expect(s.offLow).toBeGreaterThanOrEqual(0);
+      expect(s.offHigh).toBeLessThanOrEqual(1);
+      expect(s.dyskinesia ?? 0).toBeGreaterThanOrEqual(0);
+      expect(s.dyskinesia ?? 0).toBeLessThanOrEqual(1);
+      expect(s.tremor ?? 0).toBeLessThanOrEqual(2);
     }
-    expect(Math.max(...day.symptoms.map((s) => s.dyskinesia))).toBeGreaterThan(0.5);
+    expect(Math.max(...day.symptoms.map((s) => s.dyskinesia ?? 0))).toBeGreaterThan(0.5);
+  });
+
+  it("carries each answered check-in's answers", async () => {
+    const day = await getMonitoringDay(MARIA, YESTERDAY);
+    const answered = day.checkIns.filter((c) => c.answeredAt !== null);
+    expect(answered.length).toBeGreaterThan(0);
+    for (const c of answered) {
+      expect(c.kinesia).not.toBeNull();
+      expect([0, 1, 2]).toContain(c.tremor);
+    }
   });
 
   it('leaves gaps while the watch is off', async () => {
@@ -175,5 +187,34 @@ describe('getDoseResponse', () => {
       points.find((p) => p.minutes === minutes)?.tremor ?? Number.NaN;
     expect(at(response.points, 60)).toBeLessThan(response.offThreshold);
     expect(at(response.points, 210)).toBeGreaterThan(at(response.baselinePoints ?? [], 210));
+  });
+});
+
+describe('getRawMovement', () => {
+  it('returns the newest finished chunks, joined, in g', async () => {
+    const raw = await getRawMovement(MARIA, 30);
+
+    expect(raw.rateHz).toBe(25);
+    expect(raw.chunks.length).toBeGreaterThanOrEqual(2);
+    expect(raw.x).toHaveLength(raw.y.length);
+    expect(raw.x).toHaveLength(raw.z.length);
+    // 25 samples a second for every minute the chunks cover.
+    const covered = raw.chunks.reduce((sum, c) => sum + (c.end.getTime() - c.start.getTime()), 0);
+    expect(raw.x).toHaveLength((covered / 1000) * 25);
+    expect(raw.chunks.at(-1)!.receivedAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('covers a week in averaged points, no more than an hour holds', async () => {
+    const raw = await getRawMovement(MARIA, 7 * 24 * 60);
+
+    expect(raw.intervalMs).toBe(6720);
+    expect(raw.x.length).toBeLessThanOrEqual(90_000);
+    expect(raw.chunks.length).toBeGreaterThan(100);
+  });
+
+  it('asks for the minutes it wants and refuses nonsense', async () => {
+    await expect(getRawMovement(MARIA, 0)).rejects.toMatchObject({ status: 422 });
+    await expect(getRawMovement(MARIA, 10081)).rejects.toMatchObject({ status: 422 });
+    await expect(getRawMovement(UNKNOWN, 10)).rejects.toMatchObject({ status: 404 });
   });
 });

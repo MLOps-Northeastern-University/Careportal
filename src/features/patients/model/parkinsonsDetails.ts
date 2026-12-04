@@ -44,8 +44,9 @@ export function describeParkinsonsDetails(
 }
 
 /** True when the model has what it needs to score this patient's watch data. */
+// The side is needed (the watch's orientation depends on it); DBS not set is scored as no.
 export const canBeScored = (patient: Pick<PatientDetail, 'affectedSide' | 'dbs'>): boolean =>
-  patient.affectedSide !== null && patient.dbs !== null;
+  patient.affectedSide !== null;
 
 export interface ParkinsonsDraft {
   affectedSide: SideChoice;

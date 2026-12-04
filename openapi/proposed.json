@@ -148,6 +148,47 @@
           }
         }
       }
+    },
+    "/v1/staff/patients/{patient_id}/monitoring/raw": {
+      "get": {
+        "summary": "The newest raw wrist movement the watch has sent",
+        "description": "Raw samples from the stored watch chunks (the bytes the phone uploaded), for watching data arrive. The Backend decodes the chunks that end inside the last `minutes` minutes. Each point is the average of the samples in its `interval_ms`: 40 ms (25 a second) up to an hour, longer after that, so the answer holds about an hour's 90,000 points per axis (a little more, as a chunk that ended in the window can start before it). Nothing is scored or filtered.",
+        "operationId": "getRawMovement",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientId"
+          },
+          {
+            "name": "minutes",
+            "in": "query",
+            "required": false,
+            "description": "How many of the most recent minutes to return, up to a week (10080). 30 when left out.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10080
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The newest samples. Empty arrays when no chunk is that recent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RawMovement"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -354,6 +395,108 @@
             "minLength": 1,
             "maxLength": 500,
             "description": "What was done, for the record. Optional."
+          }
+        }
+      },
+      "RawChunk": {
+        "type": "object",
+        "description": "One stored watch chunk, without its samples.",
+        "required": [
+          "client_id",
+          "start",
+          "end",
+          "samples",
+          "rate_hz",
+          "worn_minutes",
+          "received_at"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "samples": {
+            "type": "integer",
+            "description": "Samples in the chunk before thinning."
+          },
+          "rate_hz": {
+            "type": "integer"
+          },
+          "worn_minutes": {
+            "type": "integer"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the Backend stored it."
+          }
+        }
+      },
+      "RawMovement": {
+        "type": "object",
+        "required": [
+          "wrist",
+          "units",
+          "rate_hz",
+          "interval_ms",
+          "start_ms",
+          "x",
+          "y",
+          "z",
+          "chunks"
+        ],
+        "properties": {
+          "wrist": {
+            "type": ["string", "null"],
+            "description": "The wrist the newest chunk says it came from."
+          },
+          "units": {
+            "type": "string",
+            "description": "Always g."
+          },
+          "rate_hz": {
+            "type": "number",
+            "description": "Points a second in x, y and z: 25 up to an hour, fewer for longer windows (below 1 for a week)."
+          },
+          "start_ms": {
+            "type": "integer",
+            "description": "Epoch milliseconds of the first sample. Chunks are joined in time order; a gap between chunks is filled with null."
+          },
+          "x": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            }
+          },
+          "y": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            }
+          },
+          "z": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            }
+          },
+          "chunks": {
+            "type": "array",
+            "description": "The chunks used, newest last.",
+            "items": {
+              "$ref": "#/components/schemas/RawChunk"
+            }
+          },
+          "interval_ms": {
+            "type": "integer",
+            "description": "Milliseconds each point covers. The point is the average of the samples in it."
           }
         }
       }

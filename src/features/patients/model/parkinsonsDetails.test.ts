@@ -26,14 +26,15 @@ describe("Parkinson's side and DBS", () => {
     });
   });
 
-  it('says what is missing, since the model needs both', () => {
+  it('says what is missing: the side is needed, DBS counts as no until set', () => {
     expect(describeParkinsonsDetails({ affectedSide: 'right', dbs: false })).toBe(
       'Right side, no DBS',
     );
     expect(describeParkinsonsDetails({ affectedSide: null, dbs: null })).toBe(
       'Side not set, DBS not set',
     );
-    expect(canBeScored({ affectedSide: 'right', dbs: null })).toBe(false);
+    expect(canBeScored({ affectedSide: 'right', dbs: null })).toBe(true); // DBS not set counts as no
+    expect(canBeScored({ affectedSide: null, dbs: true })).toBe(false);
     expect(canBeScored({ affectedSide: 'right', dbs: true })).toBe(true);
   });
 });

@@ -29,7 +29,8 @@ const getInbox = http.get(apiUrl('/v1/staff/inbox'), async ({ request }) => {
     const patient = fakePatientsDb.find(patientId);
     const thread = fakeMessagesDb.thread(patientId);
     const last = thread.at(-1);
-    if (!patient || !last) continue;
+    // Archived patients are left out of the inbox.
+    if (!patient || patient.archived_at || !last) continue;
     conversations.push({
       patient_id: patientId,
       patient_name: patient.full_name,

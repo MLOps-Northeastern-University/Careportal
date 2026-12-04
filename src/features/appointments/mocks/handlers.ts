@@ -185,6 +185,11 @@ const waitingRequests = http.get(apiUrl('/v1/staff/appointment-requests'), async
     requests: fakeAppointments
       .requests()
       .filter((r) => BOOKABLE.includes(r.type) && (status === 'all' || r.status === status))
+      // Archived patients are left out of the queue, as are any deleted since.
+      .filter((r) => {
+        const patient = fakePatientsDb.find(r.patient_id);
+        return patient !== undefined && !patient.archived_at;
+      })
       .sort(urgentThenOldest),
   };
   return HttpResponse.json(list);

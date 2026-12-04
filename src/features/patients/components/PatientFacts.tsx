@@ -9,13 +9,19 @@ interface PatientFactsProps {
   now: Date;
 }
 
-/** Monitoring period, enrollment code, phone, side and DBS, and reminders, as label and value. */
+/**
+ * Monitoring period, enrollment code, phone, side and DBS, and reminders, as label and value. While monitoring
+ * runs, the header's badge already says the day and the end, so the period shows here only before and after.
+ */
 export function PatientFacts({ patient, now }: PatientFactsProps) {
+  const progress = monitoringProgress(patient, now);
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-x-8">
-      <Fact label="Monitoring">
-        <MonitoringPeriod patient={patient} now={now} />
-      </Fact>
+      {(!progress || progress.over) && (
+        <Fact label="Monitoring">
+          <MonitoringPeriod patient={patient} now={now} />
+        </Fact>
+      )}
       {patient.status === 'pending' && (
         <Fact label="Enrollment code">
           {patient.codeExpiresAt === null
@@ -38,12 +44,9 @@ function MonitoringPeriod({ patient, now }: PatientFactsProps) {
   const progress = monitoringProgress(patient, now);
   if (!progress) return <>{patient.monitoringDays} days, from when they enroll</>;
 
-  const range = `${formatDate(progress.startedAt, now)} to ${formatDate(progress.endsAt, now)}`;
-  return progress.over ? (
-    <>{range}</>
-  ) : (
+  return (
     <>
-      Day {progress.day} of {progress.totalDays} · ends {formatDate(progress.endsAt, now)}
+      {formatDate(progress.startedAt, now)} to {formatDate(progress.endsAt, now)}
     </>
   );
 }

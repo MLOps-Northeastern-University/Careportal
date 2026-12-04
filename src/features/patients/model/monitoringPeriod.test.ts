@@ -66,3 +66,15 @@ describe('describeCondition', () => {
     );
   });
 });
+
+describe('monitoring stopped early', () => {
+  it('ends when it was stopped, on the day it was stopped', () => {
+    const enrolled = new Date('2026-11-06T09:00:00Z');
+    const stopped = new Date('2026-12-02T15:00:00Z');
+    const progress = monitoringProgress(
+      { status: 'ended', enrolledAt: enrolled, monitoringDays: 30, monitoringEndsAt: stopped },
+      new Date('2026-12-03T10:00:00Z'),
+    );
+    expect(progress).toMatchObject({ over: true, stoppedEarly: true, day: 27, endsAt: stopped });
+  });
+});

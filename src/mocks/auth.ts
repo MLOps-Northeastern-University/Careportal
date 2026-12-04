@@ -37,6 +37,14 @@ export function requireClinician(request: Request): FakeAccount | Response {
   return requireRoles(request, CLINICIANS);
 }
 
+/** For what only a doctor may do (app/auth.py, current_doctor), such as deleting a patient for good. */
+export function requireDoctor(request: Request): FakeAccount | Response {
+  const account = requireClinician(request);
+  if (account instanceof Response) return account;
+  if (account.role !== 'doctor') return apiError(403, 'Only doctors can do this.');
+  return account;
+}
+
 /** For /v1/admin/... endpoints: admins only. */
 export function requireAdmin(request: Request): FakeAccount | Response {
   const account = requireRoles(request, ADMINS);

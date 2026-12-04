@@ -157,7 +157,9 @@ export interface paths {
         put?: never;
         /**
          * Acknowledge Alert
-         * @description Mark an alert as seen. It stays open until its source closes it (an incident that ends).
+         * @description Mark an alert as seen. An incident or a drift alert stays open until its source closes it (the
+         *     incident ends, drift goes back under the line); a CI alert has nothing that would close it, so seeing
+         *     it closes it.
          */
         post: operations["acknowledge_alert_v1_admin_monitoring_alerts__alert_id__acknowledge_post"];
         delete?: never;
@@ -829,6 +831,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/check-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answered Check Ins
+         * @description The check-ins patients answered, newest first: every patient's (the portal's notifications),
+         *     or one patient's. `since` keeps only those answered after it.
+         */
+        get: operations["answered_check_ins_v1_staff_check_ins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/doctors": {
         parameters: {
             query?: never;
@@ -880,7 +903,7 @@ export interface paths {
         /**
          * List Patients
          * @description The dashboard's patient list, most urgent first. A search here puts the name in the URL;
-         *     POST /v1/staff/patients/search keeps it out of logs.
+         *     POST /v1/staff/patients/search keeps it out of logs. Archived patients only with archived=true.
          */
         get: operations["list_patients_v1_staff_patients_get"];
         put?: never;
@@ -1006,6 +1029,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Patient
+         * @description Archive a patient: out of the patient list, the notifications, the inbox and the appointment
+         *     queue, with every record kept. Not while monitoring is active: end it first. The nightly job also
+         *     archives patients ARCHIVE_AFTER_DAYS (1) after their monitoring ends. A code the patient
+         *     hasn't used stops working. POST .../restore undoes it.
+         */
+        post: operations["archive_patient_v1_staff_patients__patient_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/patients/{patient_id}/assistant/questions": {
         parameters: {
             query?: never;
@@ -1089,6 +1135,28 @@ export interface paths {
          * @description Ask the patient for a check-in now. The app opens the check-in from the message.
          */
         post: operations["request_check_in_v1_staff_patients__patient_id__check_in_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Patient
+         * @description Delete an archived patient for good, doctors only: every record (monitoring data, the clinical
+         *     record, the enrollment, the patient), the stored watch data and the engine's hours. It can't be
+         *     undone. The doctor types the patient's full name to confirm. The audit log keeps one entry, IDs only.
+         */
+        post: operations["delete_patient_v1_staff_patients__patient_id__delete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1240,6 +1308,29 @@ export interface paths {
          *     the model; an hour with no score is left out.
          */
         get: operations["monitoring_dose_response_v1_staff_patients__patient_id__monitoring_dose_response_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/patients/{patient_id}/monitoring/raw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring Raw
+         * @description The raw wrist samples of the chunks that ended in the last `minutes` minutes (up to a
+         *     week), in g, joined in time order. Each point is the average of the samples in its
+         *     `interval_ms`: 40 ms (25 a second) up to an hour, longer after that, so the answer stays
+         *     the size of an hour's. A stretch with no chunk is null.
+         */
+        get: operations["monitoring_raw_v1_staff_patients__patient_id__monitoring_raw_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1418,6 +1509,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Patient
+         * @description Bring an archived patient back into the lists. A patient who never enrolled needs a new code,
+         *     as archiving cancelled theirs.
+         */
+        post: operations["restore_patient_v1_staff_patients__patient_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff/patients/{patient_id}/visits": {
         parameters: {
             query?: never;
@@ -1562,6 +1674,47 @@ export interface components {
             off_hours_increase: number;
         };
         /**
+         * AnsweredCheckIn
+         * @description One check-in a patient answered: for the portal's notifications, and the patient's own list.
+         */
+        AnsweredCheckIn: {
+            /**
+             * Answered At
+             * Format: date-time
+             */
+            answered_at: string;
+            /** Answers */
+            answers: components["schemas"]["CheckInAnswer"][];
+            /** Asleep */
+            asleep?: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kinesia */
+            kinesia?: number | null;
+            /** Model P Dyskinetic */
+            model_p_dyskinetic?: number | null;
+            /** Model P Off */
+            model_p_off?: number | null;
+            /** Model Tremor Score */
+            model_tremor_score?: number | null;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string;
+            /** Period Start */
+            period_start: string | null;
+            /** Tremor */
+            tremor?: number | null;
+            /** Trigger */
+            trigger: string | null;
+        };
+        /**
          * AppointmentChange
          * @description Send only what changes. Changing to video needs a link; to in person, the link goes.
          */
@@ -1637,7 +1790,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued" | "system_alert.acknowledged";
+            action: "signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "patient.archived" | "patient.restored" | "patient.deleted" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued" | "system_alert.acknowledged";
             /** Actor Email */
             actor_email: string;
             /** Actor Name */
@@ -1820,11 +1973,26 @@ export interface components {
         CheckIn: {
             /** Answered At */
             answered_at: string | null;
+            /** Asleep */
+            asleep?: boolean | null;
+            /** Kinesia */
+            kinesia?: number | null;
             /**
              * Requested At
              * Format: date-time
              */
             requested_at: string;
+            /** Tremor */
+            tremor?: number | null;
+        };
+        /** CheckInAnswer */
+        CheckInAnswer: {
+            /** Answer */
+            answer: string;
+            /** Id */
+            id: string;
+            /** Question */
+            question: string;
         };
         /** ClinicSettings */
         ClinicSettings: {
@@ -1928,6 +2096,15 @@ export interface components {
              */
             patient_id: string;
         };
+        /**
+         * DeletePatient
+         * @description The patient's full name, typed by the doctor as they see it, to confirm. In the body, so it
+         *     stays out of URLs and logs.
+         */
+        DeletePatient: {
+            /** Confirm Name */
+            confirm_name: string;
+        };
         /** DoctorList */
         DoctorList: {
             /** Doctors */
@@ -1967,6 +2144,11 @@ export interface components {
             medicine_name: string;
             /** Scheduled For */
             scheduled_for: string | null;
+            /**
+             * Skipped
+             * @default false
+             */
+            skipped: boolean;
             /** Taken At */
             taken_at: string | null;
         };
@@ -2009,6 +2191,24 @@ export interface components {
             /** Saved */
             saved: number;
         };
+        /**
+         * DriftOutput
+         * @description One output's drift: P(OFF), P(dyskinetic) or P(any tremor) (app/scoring/drift.py, OUTPUTS).
+         */
+        DriftOutput: {
+            /** Checked */
+            checked: boolean;
+            /** Latest Night */
+            latest_night: string | null;
+            /** Latest Psi */
+            latest_psi: number | null;
+            /** Metric */
+            metric: string;
+            /** Nights Over */
+            nights_over: number;
+            /** Output */
+            output: string;
+        };
         /** DriftReport */
         DriftReport: {
             /** Location */
@@ -2037,6 +2237,11 @@ export interface components {
             nights_needed: number;
             /** Nights Over */
             nights_over: number;
+            /**
+             * Outputs
+             * @default []
+             */
+            outputs: components["schemas"]["DriftOutput"][];
         };
         /** DueVisit */
         DueVisit: {
@@ -2450,6 +2655,11 @@ export interface components {
             doses: components["schemas"]["DoseEvent"][];
             /** Interval Minutes */
             interval_minutes: number;
+            /**
+             * Off Cutoff
+             * @default 0.5
+             */
+            off_cutoff: number;
             /** Off Threshold */
             off_threshold: number;
             /** Symptoms */
@@ -2606,6 +2816,8 @@ export interface components {
             affected_side?: ("left" | "right") | null;
             /** Age */
             age: number;
+            /** Archived At */
+            archived_at?: string | null;
             /** Code Expired */
             code_expired: boolean;
             /** Code Expires At */
@@ -2689,6 +2901,11 @@ export interface components {
          * @description POST /v1/staff/patients/search: the list's filters in the body, so names stay out of URLs and logs.
          */
         PatientSearch: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
             /** Flag Group */
             flag_group?: ("needs_review" | "data_issue") | null;
             /**
@@ -2713,6 +2930,8 @@ export interface components {
         PatientSummary: {
             /** Age */
             age?: number | null;
+            /** Archived At */
+            archived_at?: string | null;
             /** Code Expired */
             code_expired: boolean;
             /** Conditions */
@@ -2865,6 +3084,56 @@ export interface components {
         PushTokenRequest: {
             /** Push Token */
             push_token: string;
+        };
+        /** RawChunk */
+        RawChunk: {
+            /** Client Id */
+            client_id: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Rate Hz */
+            rate_hz: number;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Samples */
+            samples: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Worn Minutes */
+            worn_minutes: number;
+        };
+        /** RawMovement */
+        RawMovement: {
+            /** Chunks */
+            chunks: components["schemas"]["RawChunk"][];
+            /** Interval Ms */
+            interval_ms: number;
+            /** Rate Hz */
+            rate_hz: number;
+            /** Start Ms */
+            start_ms: number;
+            /**
+             * Units
+             * @default g
+             */
+            units: string;
+            /** Wrist */
+            wrist: string | null;
+            /** X */
+            x: (number | null)[];
+            /** Y */
+            y: (number | null)[];
+            /** Z */
+            z: (number | null)[];
         };
         /**
          * ReadingUpload
@@ -3410,6 +3679,12 @@ export interface components {
         SymptomInterval: {
             /** Dyskinesia */
             dyskinesia: number;
+            /** P Asleep */
+            p_asleep?: number | null;
+            /** P Dyskinetic */
+            p_dyskinetic?: number | null;
+            /** P Off */
+            p_off?: number | null;
             /**
              * Provisional
              * @default false
@@ -3426,6 +3701,8 @@ export interface components {
             tremor_high: number;
             /** Tremor Low */
             tremor_low: number;
+            /** Tremor Score */
+            tremor_score?: number | null;
         };
         /** SystemAlertOut */
         SystemAlertOut: {
@@ -3766,6 +4043,12 @@ export interface components {
         WindowScores: {
             /** Offsets */
             offsets: number[];
+            /** P Asleep */
+            p_asleep?: (number | null)[] | null;
+            /** P Dyskinetic */
+            p_dyskinetic?: (number | null)[] | null;
+            /** P Off */
+            p_off?: (number | null)[] | null;
             /**
              * Start
              * Format: date-time
@@ -3773,6 +4056,8 @@ export interface components {
             start: string;
             /** Tremor */
             tremor: number[];
+            /** Tremor Score */
+            tremor_score?: (number | null)[] | null;
             /** Window Seconds */
             window_seconds: number;
         };
@@ -3877,7 +4162,7 @@ export interface operations {
     list_audit_v1_admin_audit_get: {
         parameters: {
             query?: {
-                action?: ("signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued" | "system_alert.acknowledged") | null;
+                action?: ("signed_in" | "patient.viewed" | "patient.registered" | "patient.updated" | "patient.archived" | "patient.restored" | "patient.deleted" | "prescription.replaced" | "care_plan.replaced" | "monitoring.ended" | "message.sent" | "check_in.requested" | "staff.invited" | "staff.updated" | "model.rollout" | "model.rollback" | "settings.replaced" | "note.signed" | "note.addendum" | "visit.started" | "visit.signed" | "visit.discarded" | "assistant.asked" | "request.answered" | "alert.reviewed" | "enrollment.code_reissued" | "system_alert.acknowledged") | null;
                 /** @description Part of an email */
                 actor?: string | null;
                 patient_id?: string | null;
@@ -5732,6 +6017,60 @@ export interface operations {
             };
         };
     };
+    answered_check_ins_v1_staff_check_ins_get: {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+                since?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnsweredCheckIn"][];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     doctors_v1_staff_doctors_get: {
         parameters: {
             query?: never;
@@ -5823,6 +6162,8 @@ export interface operations {
                 search?: string | null;
                 /** @description Only patients who need review, or have a data issue */
                 flag_group?: ("needs_review" | "data_issue") | null;
+                /** @description Only archived patients (default: only the others) */
+                archived?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -6305,6 +6646,65 @@ export interface operations {
             };
         };
     };
+    archive_patient_v1_staff_patients__patient_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientDetail"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Monitoring is active, or already archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ask_v1_staff_patients__patient_id__assistant_questions_post: {
         parameters: {
             query?: never;
@@ -6633,6 +7033,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    delete_patient_v1_staff_patients__patient_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletePatient"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not archived yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name typed doesn't match */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7106,6 +7565,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoseResponse"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitoring_raw_v1_staff_patients__patient_id__monitoring_raw_get: {
+        parameters: {
+            query?: {
+                minutes?: number;
+            };
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RawMovement"];
                 };
             };
             /** @description Not signed in to Firebase */
@@ -7695,6 +8208,65 @@ export interface operations {
                 content?: never;
             };
             /** @description Answered already, or monitoring has ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_patient_v1_staff_patients__patient_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientDetail"];
+                };
+            };
+            /** @description Not signed in to Firebase */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a hospital account, or not a nurse or doctor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient with this ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not archived */
             409: {
                 headers: {
                     [name: string]: unknown;

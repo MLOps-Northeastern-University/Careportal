@@ -1,11 +1,18 @@
-import { backend, unwrap } from '@/api/client';
+import { backend, proposedBackend, unwrap } from '@/api/client';
 import type {
   DoseResponse,
   MonitoringDay,
   MonitoringSummary,
   MonitoringTrend,
+  RawMovement,
 } from '../model/monitoring';
-import { toDoseResponse, toMonitoringDay, toMonitoringSummary, toMonitoringTrend } from './mappers';
+import {
+  toDoseResponse,
+  toMonitoringDay,
+  toMonitoringSummary,
+  toMonitoringTrend,
+  toRawMovement,
+} from './mappers';
 
 /*
  * The monitoring endpoints (openapi/backend.json). The only code that knows
@@ -75,4 +82,22 @@ export async function getDoseResponse(
     }),
   );
   return toDoseResponse(data);
+}
+
+/** The window the raw view shows by default, in minutes. */
+export const RAW_MINUTES = 30;
+
+/** GET /v1/staff/patients/{id}/monitoring/raw: the newest raw samples, for watching data arrive. */
+export async function getRawMovement(
+  patientId: string,
+  minutes = RAW_MINUTES,
+  signal?: AbortSignal,
+): Promise<RawMovement> {
+  const data = await unwrap(
+    proposedBackend.GET('/v1/staff/patients/{patient_id}/monitoring/raw', {
+      params: { ...patientPath(patientId), query: { minutes } },
+      signal,
+    }),
+  );
+  return toRawMovement(data);
 }

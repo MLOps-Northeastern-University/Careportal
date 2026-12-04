@@ -55,6 +55,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff/patients/{patient_id}/monitoring/raw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The newest raw wrist movement the watch has sent
+         * @description Raw samples from the stored watch chunks (the bytes the phone uploaded), for watching data arrive. The Backend decodes the chunks that end inside the last `minutes` minutes. Each point is the average of the samples in its `interval_ms`: 40 ms (25 a second) up to an hour, longer after that, so the answer holds about an hour's 90,000 points per axis (a little more, as a chunk that ended in the window can start before it). Nothing is scored or filtered.
+         */
+        get: operations["getRawMovement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -115,6 +135,40 @@ export interface components {
         AlertReview: {
             /** @description What was done, for the record. Optional. */
             note?: string;
+        };
+        /** @description One stored watch chunk, without its samples. */
+        RawChunk: {
+            client_id: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @description Samples in the chunk before thinning. */
+            samples: number;
+            rate_hz: number;
+            worn_minutes: number;
+            /**
+             * Format: date-time
+             * @description When the Backend stored it.
+             */
+            received_at: string;
+        };
+        RawMovement: {
+            /** @description The wrist the newest chunk says it came from. */
+            wrist: string | null;
+            /** @description Always g. */
+            units: string;
+            /** @description Points a second in x, y and z: 25 up to an hour, fewer for longer windows (below 1 for a week). */
+            rate_hz: number;
+            /** @description Epoch milliseconds of the first sample. Chunks are joined in time order; a gap between chunks is filled with null. */
+            start_ms: number;
+            x: (number | null)[];
+            y: (number | null)[];
+            z: (number | null)[];
+            /** @description The chunks used, newest last. */
+            chunks: components["schemas"]["RawChunk"][];
+            /** @description Milliseconds each point covers. The point is the average of the samples in it. */
+            interval_ms: number;
         };
     };
     responses: {
@@ -249,6 +303,33 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
+        };
+    };
+    getRawMovement: {
+        parameters: {
+            query?: {
+                /** @description How many of the most recent minutes to return, up to a week (10080). 30 when left out. */
+                minutes?: number;
+            };
+            header?: never;
+            path: {
+                patient_id: components["parameters"]["PatientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The newest samples. Empty arrays when no chunk is that recent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RawMovement"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
         };
     };
 }

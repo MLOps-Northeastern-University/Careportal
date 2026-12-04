@@ -67,6 +67,9 @@ export type AuditAction =
   | 'patient.viewed'
   | 'patient.registered'
   | 'patient.updated'
+  | 'patient.archived'
+  | 'patient.restored'
+  | 'patient.deleted'
   | 'prescription.replaced'
   | 'care_plan.replaced'
   | 'monitoring.ended'
@@ -94,6 +97,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   'patient.viewed': 'Opened a patient',
   'patient.registered': 'Registered a patient',
   'patient.updated': "Changed a patient's details",
+  'patient.archived': 'Archived a patient',
+  'patient.restored': 'Restored a patient',
+  'patient.deleted': 'Deleted a patient for good',
   'prescription.replaced': 'Changed medicines',
   'care_plan.replaced': 'Changed a care plan',
   'monitoring.ended': 'Ended monitoring',

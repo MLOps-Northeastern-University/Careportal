@@ -35,6 +35,8 @@ export interface PatientSummary {
   age?: number;
   sex?: Sex;
   flag?: PatientFlag;
+  /** When they were archived. Only archived patients have it. */
+  archivedAt?: Date;
 }
 
 /** Everything about one patient, for their page. */
@@ -60,11 +62,13 @@ export interface PatientDetail {
   prescription: Medicine[];
   /**
    * Parkinson's: the side it affects more, and whether they have deep brain
-   * stimulation. Null until the care team knows. The model needs both to score
-   * the watch's data, so a patient without them isn't scored.
+   * stimulation. Null until the care team knows. The watch's data isn't scored
+   * without the side; DBS not set is scored as no.
    */
   affectedSide: Side | null;
   dbs: boolean | null;
+  /** When they were archived: out of the lists and notifications, records kept. Null if not. */
+  archivedAt: Date | null;
 }
 
 /** One page of the patient list, plus how many patients match in total. */

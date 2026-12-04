@@ -52,13 +52,17 @@ function StatusBadge({ patient, now }: { patient: PatientDetail; now: Date }) {
   if (!progress || progress.over) {
     return (
       <Badge variant="secondary">
-        {progress ? `Monitoring ended ${formatDate(progress.endsAt, now)}` : 'Monitoring ended'}
+        {!progress
+          ? 'Monitoring ended'
+          : progress.stoppedEarly
+            ? `Monitoring stopped ${formatDate(progress.endsAt, now)} · day ${progress.day} of ${progress.totalDays}`
+            : `Monitoring ended ${formatDate(progress.endsAt, now)}`}
       </Badge>
     );
   }
   return (
     <Badge variant="outline">
-      Day {progress.day} of {progress.totalDays}
+      Day {progress.day} of {progress.totalDays} · ends {formatDate(progress.endsAt, now)}
     </Badge>
   );
 }
