@@ -88,7 +88,7 @@ export interface Release {
   splitHash: string | null;
   driftReference: boolean;
   testHours: number | null;
-  /** off_auc_within, dyskinetic_auc_within, any_tremor_auc_within, asleep_auc: those it has. */
+  /** off_auc_per_patient, dyskinetic_auc_per_patient, any_tremor_auc_per_patient, asleep_auc: those it has. */
   headline: Partial<Record<HeadlineMetric, number>>;
   biasPassed: boolean | null;
   biasFailed: BiasCheck[];
@@ -110,17 +110,17 @@ export interface DriftReport {
 // ---------- Labels ----------
 
 export const HEADLINE_METRICS = [
-  'off_auc_within',
-  'dyskinetic_auc_within',
-  'any_tremor_auc_within',
+  'off_auc_per_patient',
+  'dyskinetic_auc_per_patient',
+  'any_tremor_auc_per_patient',
   'asleep_auc',
 ] as const;
 export type HeadlineMetric = (typeof HEADLINE_METRICS)[number];
 
 export const HEADLINE_LABELS: Record<HeadlineMetric, string> = {
-  off_auc_within: 'OFF, within each patient',
-  dyskinetic_auc_within: 'Dyskinesia, within each patient',
-  any_tremor_auc_within: 'Tremor, within each patient',
+  off_auc_per_patient: 'OFF, per patient',
+  dyskinetic_auc_per_patient: 'Dyskinesia, per patient',
+  any_tremor_auc_per_patient: 'Tremor, per patient',
   asleep_auc: 'Asleep',
 };
 
