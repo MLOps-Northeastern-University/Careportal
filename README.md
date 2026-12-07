@@ -6,19 +6,22 @@
 
 The clinician and admin web portal for MedNova, our Parkinson's monitoring system. Neurologists and nurses use it to follow each patient's symptoms between visits and adjust their care. Admins use it to manage staff, audit access and control model rollouts.
 
-> **Status:** in development. Every screen works against the fake API with synthetic data, on desktop and on phones, in light and dark: sign-in with demo accounts; the patient list with who is due today; registration and the discharge sheet; the patient page (an overview first, then the monitoring charts, visits, notes and medicines); visits started by anyone on the care team and signed by a doctor; messages and the inbox; the care plan; the assistant pane; and the admin area (staff, audit log, models, settings). Every staff patient endpoint in the Backend (list, details, register, prescription) is connected and faked. Endpoints the Backend doesn't have yet are proposed in [openapi/PROPOSED.md](openapi/PROPOSED.md), with their definitions in `openapi/proposed.json`. Against a real Backend, staff sign in through Firebase once its web settings are set (see Configuration).
+> **Status:** live at <https://mednova-portal.web.app> (see [Hosting](#hosting)), against the deployed Backend, with staff signing in through Firebase. Every screen also works against the fake API with synthetic data, on desktop and on phones, in light and dark: sign-in with demo accounts; the patient list with who is due today, and archived patients; registration and the discharge sheet; the patient page (an overview first, then the symptom timeline, raw movement, check-ins, visits, notes and medicines); visits started by anyone on the care team and signed by a doctor; messages and the inbox; appointments; notifications of answered check-ins; the care plan; and the admin area (staff, audit log, Monitoring with the phone models' rollouts, settings). Every Backend endpoint a screen uses is connected and faked. Two the portal still needs (alerts, and a new enrollment code) are proposed in [openapi/PROPOSED.md](openapi/PROPOSED.md), with their definitions in `openapi/proposed.json`.
 
 ## What this repo does
 
 - Registers patients and prints their one-time enrollment code
 - Lists patients with flags for who needs review or has data problems
 - Shows each patient's daily OFF time, dyskinesia, dose adherence and watch wear time against their baseline
-- Shows a symptom timeline (tremor with the model's uncertainty, dyskinesia, doses, check-ins) that zooms from the whole day down to the model's single 10-second windows, with a Live mode that streams the watch a minute at a time; dose response and OFF time trends
+- Shows a symptom timeline (OFF likelihood, dyskinesia and tremor each on its own scale, sleep, doses taken late or skipped, the patient's check-in answers) that zooms from a week down to the model's single 10-second windows, with a Live mode that streams the watch a minute at a time; dose response and OFF time trends
+- Shows the watch's raw movement (X, Y and Z in g, from the last 30 minutes to a week) and every chunk it sent, under the timeline
 - Shows who is due to be seen today, and an overview of each patient to read before seeing them
 - Runs each visit: anyone on the care team starts it and takes the intake, a doctor rates the motor exam, writes the plan and signs. Compares the doctor's tremor rating with the watch's
 - Keeps the care team's notes: each visit's own note, plus phone and general notes (drafts only the author sees, signed notes with addenda)
-- Answers questions about the open patient from their data, with sources, in an assistant pane
-- Lets admins manage staff accounts and roles, read the audit log, and follow the scoring model on a Monitoring page: its status, agreement with check-ins by group, drift against the retrain rule, watch-data health, every system alert, and every release with its test results
+- Messages patients, and books the appointments they ask for from the app
+- Notifies the care team of each check-in a patient answers, opening on that patient, with a Check-ins panel that puts every answer beside the watch's estimate
+- Archives and restores patients, and lets a doctor delete an archived patient for good
+- Lets admins manage staff accounts and roles, read the audit log, roll the phone models out or back, and follow the scoring model on a Monitoring page: its status, agreement with check-ins by group, drift on each output against the retrain rule, watch-data health, every system alert, and every release with its test results
 
 ## Screenshots
 
@@ -28,7 +31,7 @@ All data in the portal is synthetic.
 
 ![The Careportal sign-in page: on the left, what the portal does and an example day of tremor and dyskinesia with doses and OFF time; on the right, the sign-in card](docs/images/sign-in.png)
 
-**A patient**, as a doctor sees them: who is due today and the patient list on the left, the patient's overview in the middle (the watch's last 14 days, medicines now, the last visit and its plan), and the assistant on the right answering a question with its sources.
+**A patient**, as a doctor sees them: who is due today and the patient list on the left, the patient's overview in the middle (the watch's last 14 days, medicines now, the last visit and its plan), and the assistant on the right answering a question with its sources. The screenshot is from before 2026-12-03, when the Notifications pane replaced the assistant.
 
 ![The patient page for Daniel Okafor: the patient list with who is due today, the overview with OFF time, dyskinesia, dose adherence and wear time, medicines and the last visit, and the assistant pane answering what changed since the last visit](docs/images/patient.png)
 
@@ -217,8 +220,10 @@ Newest first. One row per milestone, not per small change.
 
 | Date | Who | What changed | PR |
 |---|---|---|---|
+| 2026-12-06 | Shaikh Basim | README brought up to date: the status (live, with only alerts and a new code still proposed), what the portal does now (raw movement, appointments, notifications in place of the assistant, archiving), and a note on the patient screenshot | (this PR) |
 | 2026-12-04 | Sam Selvaraj | Patients archive and restore (clinicians) and delete for good (doctors: archived first, the full name typed), with an Archived filter. The Monitoring page shows the state's and tremor's balanced accuracy, dyskinetic and tremor recall, their 3x3 tables, and a drift chart with a line per output. Fixes: the filter chips wrap, the notifications button's name matches its text, and DBS is optional for scoring | (this PR) |
 | 2026-12-04 | Sam Selvaraj | The patient page: the timeline shows OFF likelihood, dyskinesia and tremor each on its own scale, sleep shaded, check-ins at the patient's answers, and doses taken late or skipped; zoom buttons (1 h, 3 h, Day), a slider, and a week strip that zooms. Medicines are chosen from a list of Parkinson's medicines with their strengths, at times from a time picker. Notifications replace the assistant: each answered check-in opens on its patient, and a Check-ins panel puts every answer beside the watch's estimate | (this PR) |
+| 2026-12-01 | Ayush Varma | A Raw movement panel under the symptom timeline: the watch's X, Y and Z in g, refreshed every 5 s while Live is on, over the last 30 minutes up to a week, each axis shown or hidden, and "Show what was sent" listing every chunk with its upload delay. The monitoring day is said once | #23 |
 | 2026-12-01 | Sam Selvaraj | The admin area's Monitoring page, in place of Models: a status strip (engine, scoring, drift, alerts) and tabs for the model (accuracy, OFF recall and precision, Brier score by night, all patients or by sex or age, and the confusion matrix), drift and retraining (psi_p_off against the 3-night rule, wrist-feature shifts, drift reports), data (wear, chunk delay, hours scored), every system alert with acknowledgement, releases (what the engine serves, test results and bias checks by version) and the phone models. Open alerts are counted in the sidebar | — |
 | 2026-12-01 | Sam Selvaraj | Sign-in page: three facts under the headline (every 10-s window scored, Live updates each minute, the patient's own week), "Monitoring online" above the card from the Backend's `GET /health`, and "Hospital accounts only" under it | — |
 | 2026-11-29 | Sam Selvaraj | The symptom timeline zooms (scroll or pinch, drag to pan, "Whole day" to go back): the model's 10-s windows in 10-minute, 5-minute, 1-minute steps, down to each window, the line their average and the band their range. A Live toggle beside the days turns on a chunk and a score a minute, and refreshes every 15 s | — |
